@@ -296,7 +296,7 @@ export default function SamplePortfolioPage() {
     return calculateFutureCompoundWealth(sliderDcaAmount, annualRate);
   }, [sliderDcaAmount, currentTelemetry, activeScenario]);
 
-  // "Bizden Size Not" için 10. cümlede katlama
+  // "Bizden Size Not" için "Peki fon nedir" öncesine kadar (p1, p2, p3) katlama
   const collapsedNarrative = useMemo(() => {
     const paragraphs = currentTelemetry.narrativeParagraphs || [
       currentTelemetry.investorPersona,
@@ -305,14 +305,11 @@ export default function SamplePortfolioPage() {
     const p1 = paragraphs[0] || "";
     const p2 = paragraphs[1] || "";
     const p3 = paragraphs[2] || "";
-    
-    // 10. Cümle: p3'ün ilk cümlesidir: "Şimdi gelelim senin için hazırladığımız bu portföy dağılımının arkasındaki mantığa."
-    const s10 = "Şimdi gelelim senin için hazırladığımız bu portföy dağılımının arkasındaki mantığa.";
 
     return {
       p1,
       p2,
-      p3Teaser: s10
+      p3
     };
   }, [currentTelemetry]);
 
@@ -441,14 +438,14 @@ export default function SamplePortfolioPage() {
                 </div>
               </div>
 
-              {/* Salt Metin ve Paragraflar (Kutusuz, Karartmasız, 10 Cümle Sonrası Satır İçi Açılma) */}
+              {/* Salt Metin ve Paragraflar (Kutusuz, Karartmasız, "Peki fon nedir" öncesine kadar açılma) */}
               <div className="space-y-3.5 text-xs sm:text-[13px] clash-desc font-[225] text-white/90 leading-relaxed">
                 {!isNarrativeExpanded ? (
                   <>
                     <p className="tracking-wide">{collapsedNarrative.p1}</p>
                     <p className="tracking-wide">{collapsedNarrative.p2}</p>
                     <p className="tracking-wide">
-                      {collapsedNarrative.p3Teaser}
+                      {collapsedNarrative.p3}
                       <button
                         type="button"
                         onClick={() => setIsNarrativeExpanded(true)}
