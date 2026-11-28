@@ -296,7 +296,7 @@ export default function SamplePortfolioPage() {
     return calculateFutureCompoundWealth(sliderDcaAmount, annualRate);
   }, [sliderDcaAmount, currentTelemetry, activeScenario]);
 
-  // "Bizden Size Not" için 5. veya 7. cümlede katlama
+  // "Bizden Size Not" için 10. cümlede katlama
   const collapsedNarrative = useMemo(() => {
     const paragraphs = currentTelemetry.narrativeParagraphs || [
       currentTelemetry.investorPersona,
@@ -304,20 +304,15 @@ export default function SamplePortfolioPage() {
     ];
     const p1 = paragraphs[0] || "";
     const p2 = paragraphs[1] || "";
+    const p3 = paragraphs[2] || "";
     
-    // 7. Cümle: "en belirgin çelişkin."
-    const s7Match = p2.indexOf("en belirgin çelişkin.");
-    if (s7Match !== -1) {
-      const p2Cut = p2.slice(0, s7Match + "en belirgin çelişkin.".length);
-      return {
-        p1,
-        p2: p2Cut,
-      };
-    }
+    // 10. Cümle: p3'ün ilk cümlesidir: "Şimdi gelelim senin için hazırladığımız bu portföy dağılımının arkasındaki mantığa."
+    const s10 = "Şimdi gelelim senin için hazırladığımız bu portföy dağılımının arkasındaki mantığa.";
 
     return {
       p1,
-      p2
+      p2,
+      p3Teaser: s10
     };
   }, [currentTelemetry]);
 
@@ -446,13 +441,14 @@ export default function SamplePortfolioPage() {
                 </div>
               </div>
 
-              {/* Salt Metin ve Paragraflar (Kutusuz, Karartmasız, 7. Cümlede Satır İçi Açılma) */}
+              {/* Salt Metin ve Paragraflar (Kutusuz, Karartmasız, 10 Cümle Sonrası Satır İçi Açılma) */}
               <div className="space-y-3.5 text-xs sm:text-[13px] clash-desc font-[225] text-white/90 leading-relaxed">
                 {!isNarrativeExpanded ? (
                   <>
                     <p className="tracking-wide">{collapsedNarrative.p1}</p>
+                    <p className="tracking-wide">{collapsedNarrative.p2}</p>
                     <p className="tracking-wide">
-                      {collapsedNarrative.p2}
+                      {collapsedNarrative.p3Teaser}
                       <button
                         type="button"
                         onClick={() => setIsNarrativeExpanded(true)}
@@ -493,41 +489,17 @@ export default function SamplePortfolioPage() {
         {/* ----------------------------------------------------------------------------------- */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch w-full">
           
-          {/* SOL: GELECEK KAZANÇ & BİLEŞİK GETİRİ SİMÜLATÖRÜ (KUTUSUZ, CANLI DCA SLİDER'LI, X&Y EKSENLİ) */}
+          {/* SOL: GELECEK KAZANÇ (KUTUSUZ, X&Y EKSENLİ) */}
           <div className="lg:col-span-6 flex flex-col justify-between p-1 sm:p-2">
-            {/* Başlık ve Canlı DCA Slider'ı */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#004BFA]/10 flex items-center justify-center text-[#004BFA] shrink-0">
-                  <Calculator className="w-4 h-4" />
+            {/* Başlık */}
+            <div className="flex items-center justify-between pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-[#004BFA]/10 flex items-center justify-center text-[#004BFA] shrink-0">
+                  <Calculator className="w-3.5 h-3.5" />
                 </div>
-                <div>
-                  <h3 className="text-sm sm:text-base clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] leading-tight">
-                    Gelecek Kazanç & Bileşik Getiri Simülatörü
-                  </h3>
-                  <span className="text-[11px] clash-desc font-[225] text-[#040989]/60 dark:text-[#F5F7FA]/60">
-                    Aylık Düzenli Tasarruf Planı (DCA)
-                  </span>
-                </div>
-              </div>
-
-              {/* Canlı DCA Slider'ı (Fikir 1) */}
-              <div className="flex items-center gap-2.5 bg-white dark:bg-white/10 px-3 py-1.5 rounded-xl border border-[#D6E4FF]/60 dark:border-white/10 shadow-2xs shrink-0 self-start sm:self-center">
-                <div className="flex flex-col">
-                  <span className="text-[10px] clash-subtitle font-[325] text-slate-400">Aylık Birikim:</span>
-                  <span className="font-numbers font-bold text-xs text-[#004BFA] dark:text-[#5B80FF]">
-                    {sliderDcaAmount.toLocaleString('tr-TR')} ₺
-                  </span>
-                </div>
-                <input 
-                  type="range"
-                  min={1000}
-                  max={100000}
-                  step={1000}
-                  value={sliderDcaAmount}
-                  onChange={(e) => setSliderDcaAmount(Number(e.target.value))}
-                  className="w-20 sm:w-28 accent-[#004BFA] cursor-pointer"
-                />
+                <h3 className="text-sm sm:text-base clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] leading-tight">
+                  Gelecek Kazanç
+                </h3>
               </div>
             </div>
 
@@ -562,15 +534,15 @@ export default function SamplePortfolioPage() {
                   {/* Sütunlar Izgarası */}
                   <div className="h-60 sm:h-64 w-full flex items-end justify-between gap-1.5 sm:gap-2 px-0.5 relative z-10 pb-7">
                     {[
-                      { label: "1. Ay", horizon: "1. Ay Sonunda", data: liveProjection.month1 },
-                      { label: "3. Ay", horizon: "3. Ay Sonunda", data: liveProjection.month3 },
-                      { label: "6. Ay", horizon: "6. Ay Sonunda", data: liveProjection.month6 },
-                      { label: "1. Yıl", horizon: "1. Yıl Sonunda", data: liveProjection.year1 },
-                      { label: "3. Yıl", horizon: "3. Yıl Sonunda", data: liveProjection.year3 },
-                      { label: "5. Yıl", horizon: "5. Yıl Sonunda", data: liveProjection.year5 },
+                      { label: "1 Ay", horizon: "1 Ay Sonunda", data: liveProjection.month1 },
+                      { label: "3 Ay", horizon: "3 Ay Sonunda", data: liveProjection.month3 },
+                      { label: "6 Ay", horizon: "6 Ay Sonunda", data: liveProjection.month6 },
+                      { label: "1 Yıl", horizon: "1 Yıl Sonunda", data: liveProjection.year1 },
+                      { label: "3 Yıl", horizon: "3 Yıl Sonunda", data: liveProjection.year3 },
+                      { label: "5 Yıl", horizon: "5 Yıl Sonunda", data: liveProjection.year5 },
                     ].map((row, idx) => {
                       const maxVal = liveProjection.year5.total;
-                      const heightPct = Math.max(16, Math.min(84, Math.round(Math.pow(row.data.total / maxVal, 0.48) * 84)));
+                      const heightPct = Math.min(92, Math.max(12, Math.round(6 + Math.pow(row.data.total / maxVal, 0.44) * 86)));
                       const principalPct = row.data.total > 0 ? (row.data.principal / row.data.total) * 100 : 100;
                       const profitPct = row.data.principal > 0 ? ((row.data.profit / row.data.principal) * 100).toFixed(1) : "0.0";
                       const isHovered = hoveredBarIndex === idx;
@@ -615,7 +587,7 @@ export default function SamplePortfolioPage() {
                                 initial={{ opacity: 0, y: 3, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
-                                className={`absolute bottom-full mb-1.5 z-40 w-44 sm:w-52 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-2.5 sm:p-3 rounded-xl shadow-2xl border border-white/20 backdrop-blur-xl pointer-events-none text-left space-y-1.5 ${
+                                className={`absolute bottom-full mb-1 z-40 w-44 sm:w-52 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-2.5 sm:p-3 rounded-xl shadow-2xl border border-white/20 backdrop-blur-xl pointer-events-none text-left space-y-1.5 ${
                                   idx === 0 
                                     ? 'left-0 translate-x-0' 
                                     : idx === 5 
@@ -662,7 +634,7 @@ export default function SamplePortfolioPage() {
                             )}
                           </div>
 
-                          {/* X-EKSENİ VADE ETİKETİ (1. Ay, 3. Ay, 6. Ay, 1. Yıl...) */}
+                          {/* X-EKSENİ VADE ETİKETİ (1 Ay, 3 Ay, 6 Ay, 1 Yıl, 3 Yıl, 5 Yıl) */}
                           <div className="absolute inset-x-0 bottom-0 h-6 flex items-center justify-center text-center">
                             <span className="text-[11px] sm:text-xs clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] block">
                               {row.label}
@@ -680,15 +652,15 @@ export default function SamplePortfolioPage() {
             </div>
           </div>
 
-          {/* SAĞ: ÇOK KATMANLI HEDEF VARLIK DAĞILIMI (GRAFİK & LİSTE) */}
-          <div className="lg:col-span-6 bg-white dark:bg-[#040989]/40 border border-[#D6E4FF]/60 dark:border-white/10 rounded-2xl min-[360px]:rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/40 dark:border-white/10">
+          {/* SAĞ: VARLIK DAĞILIMI (GRAFİK & LİSTE) */}
+          <div className="lg:col-span-6 flex flex-col justify-between p-1 sm:p-2 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-[#004BFA]/10 flex items-center justify-center text-[#004BFA] shrink-0">
                   <PieChart className="w-3.5 h-3.5" />
                 </div>
                 <h3 className="text-sm sm:text-base clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-                  Çok Katmanlı Hedef Varlık Dağılımı
+                  Varlık Dağılımı
                 </h3>
               </div>
             </div>
