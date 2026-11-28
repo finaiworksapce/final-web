@@ -804,9 +804,9 @@ export default function AssetsPage() {
                 
                 {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ */}
                 <div
-                    className="flex flex-col justify-between h-[390px] overflow-hidden"
+                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
                 >
-                    <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div className="flex items-center gap-2">
                             <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">
                                 Sektörler Yıllık Getirileri
@@ -832,8 +832,8 @@ export default function AssetsPage() {
                     <div className="relative flex-1 pt-3">
                         <div className="absolute inset-x-0 top-3 bottom-12 flex flex-col justify-between pointer-events-none" aria-hidden="true">
                             {[100, 75, 50, 25, 0].map((value) => (
-                                <div key={value} className="border-t border-dashed border-slate-200/70 relative">
-                                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-400 bg-[#F8FAFC] dark:bg-[#02041A] pr-1">%{value}</span>
+                                <div key={value} className="border-t border-dashed border-slate-100 relative">
+                                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-300 bg-white pr-1">%{value}</span>
                                 </div>
                             ))}
                         </div>
@@ -899,10 +899,10 @@ export default function AssetsPage() {
 
                 {/* SAĞ WIDGET: GÜNÜN ENLERİ (INSTITUTIONAL CLEAN TERMINAL) */}
                 <div
-                    className="flex flex-col justify-between h-[390px] overflow-hidden"
+                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
                 >
                     {/* BAŞLIK VE SEKMELER */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">Günün Enleri</h2>
 
                         {/* SEKMELER: Kutusuz Minimalist Editoryal Menü */}
@@ -1073,7 +1073,7 @@ export default function AssetsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ layout: { duration: 0.52, type: "spring", bounce: 0.14 }, opacity: { duration: 0.36, delay: 0.16 }, y: { duration: 0.36, delay: 0.16 } }}
                 ref={stockSectionRef}
-                className="w-full relative"
+                className="w-full bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-xs relative"
             >
                 <TradingViewScreenerWidget
                     market="turkey"
