@@ -28,6 +28,7 @@ import {
   Percent
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import StockLogo from "@/components/StockLogo";
 import { useUser } from "@/components/providers/UserProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { 
@@ -177,6 +178,7 @@ export default function SamplePortfolioPage() {
   const [activeMatrixTab, setActiveMatrixTab] = useState<'sectors' | 'funds'>('sectors');
   const [customAmountInput, setCustomAmountInput] = useState<string>("10000");
   const [isNarrativeExpanded, setIsNarrativeExpanded] = useState(false);
+  const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
 
   // Mevcut kullanıcı yanıtları veya varsayılanlar (10 Soru Entegrasyonu)
   const initialAnswers = useMemo(() => {
@@ -538,7 +540,11 @@ export default function SamplePortfolioPage() {
                       href={`/dashboard/data?sector=${encodeURIComponent(targetSector)}`}
                       onMouseEnter={() => {
                         setHoveredSymbol(item.name);
-                        setHoveredSliceForPopup(item);
+                        if (item.category === 'STOCK' || item.group === 'BIST_HISSE') {
+                          setHoveredSliceForPopup(item);
+                        } else {
+                          setHoveredSliceForPopup(null);
+                        }
                       }}
                       className={`flex items-center justify-between gap-2 p-2 rounded-xl transition-all cursor-pointer group ${
                         isHovered ? "bg-[#D6E4FF]/40 dark:bg-white/10 ring-1 ring-[#004BFA]/30" : "hover:bg-[#D6E4FF]/20 dark:hover:bg-white/5"
@@ -569,48 +575,48 @@ export default function SamplePortfolioPage() {
                     initial={{ opacity: 0, scale: 0.96, y: 4 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96 }}
-                    className="absolute left-0 right-0 sm:left-auto sm:right-0 top-0 sm:-top-2 z-40 w-full sm:w-72 bg-white/95 dark:bg-[#02041A]/95 backdrop-blur-md border border-[#004BFA]/30 rounded-2xl p-3.5 shadow-2xl space-y-2.5"
+                    className="absolute left-0 right-0 sm:left-auto sm:right-0 top-0 sm:-top-2 z-40 w-full sm:w-80 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/20 rounded-2xl p-4 shadow-2xl backdrop-blur-xl space-y-3"
                   >
-                    <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/60 dark:border-white/10">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hoveredSliceForPopup.color }} />
-                        <span className="text-xs clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] truncate">
+                        <span className="text-xs clash-title font-[500] text-white truncate">
                           {hoveredSliceForPopup.name}
                         </span>
                       </div>
-                      <span className="text-[11px] font-numbers font-semibold text-[#004BFA] dark:text-[#5B80FF] shrink-0">
+                      <span className="text-[11px] font-numbers font-semibold text-[#5B80FF] shrink-0">
                         %{hoveredSliceForPopup.percentage}
                       </span>
                     </div>
 
-                    <div className="text-[10px] clash-subtitle font-[325] text-slate-400 uppercase tracking-wider">
-                      En Popüler 5 Varlık & Örnekler
+                    <div className="text-[10px] clash-subtitle font-[325] text-white/50 uppercase tracking-wider">
+                      Öne Çıkan Şirketler
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       {getTopAssetsForSlice(hoveredSliceForPopup.name).map((stock, sIdx) => (
-                        <div 
+                        <Link 
                           key={sIdx}
-                          className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50 dark:bg-white/5 hover:bg-[#D6E4FF]/30 dark:hover:bg-white/10 transition-colors text-xs"
+                          href={`/dashboard/varlik/${stock.symbol}`}
+                          className="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-white/10 transition-all cursor-pointer group"
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="font-numbers font-bold text-[#004BFA] dark:text-[#5B80FF]">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <StockLogo symbol={stock.symbol} className="w-6 h-6 rounded-full shrink-0 shadow-xs ring-1 ring-white/20" />
+                            <span className="font-numbers font-semibold text-xs text-[#5B80FF] group-hover:text-white transition-colors">
                               {stock.symbol}
                             </span>
-                            <span className="text-[11px] clash-desc font-[225] text-slate-600 dark:text-slate-300 truncate max-w-[120px]">
+                            <span className="text-xs clash-desc font-[225] text-white/80 group-hover:text-white truncate">
                               {stock.name}
                             </span>
                           </div>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-white/10 text-slate-500 font-mono">
-                            {stock.tag}
-                          </span>
-                        </div>
+                          <ChevronRight className="w-3.5 h-3.5 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100 shrink-0" />
+                        </Link>
                       ))}
                     </div>
 
                     <Link
                       href={`/dashboard/data?sector=${encodeURIComponent(getTargetSectorParam(hoveredSliceForPopup.name))}`}
-                      className="w-full py-2 px-3 rounded-xl bg-[#004BFA] hover:bg-[#004BFA]/90 text-white text-xs clash-subtitle font-[325] flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 mt-1"
+                      className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#D6E4FF] hover:text-white text-xs clash-subtitle font-[325] flex items-center justify-center gap-1.5 border border-white/10 transition-all active:scale-95 mt-1"
                     >
                       <span>Varlık Sayfasında Tümünü İncele</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -624,10 +630,10 @@ export default function SamplePortfolioPage() {
         </div>
 
         {/* ----------------------------------------------------------------------------------- */}
-        {/* BÖLÜM 2: GELECEK KAZANÇ & BİLEŞİK GETİRİ SİMÜLATÖRÜ (YUKARIDAN AŞAĞIYA - KUTUSUZ) */}
+        {/* BÖLÜM 2: GELECEK KAZANÇ & BİLEŞİK GETİRİ SİMÜLATÖRÜ (FİYAT-ZAMAN SÜTUN GRAFİĞİ) */}
         {/* ----------------------------------------------------------------------------------- */}
-        <div className="space-y-3 py-3">
-          <div className="flex items-center justify-between pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
+        <div className="space-y-4 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-[#004BFA]/10 flex items-center justify-center text-[#004BFA] shrink-0">
                 <Calculator className="w-4 h-4" />
@@ -641,63 +647,140 @@ export default function SamplePortfolioPage() {
                 </span>
               </div>
             </div>
+
+            {/* Gösterge Açıklamaları (Legend) */}
+            <div className="flex items-center gap-4 text-xs clash-subtitle font-[325]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#02041A] dark:bg-white/30 border border-slate-300 dark:border-white/30" />
+                <span className="text-slate-500 dark:text-slate-400">Yatırılan Anapara</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-[#040989] to-[#004BFA]" />
+                <span className="text-slate-500 dark:text-slate-400">Bileşik Kazanç (Net Kâr)</span>
+              </div>
+            </div>
           </div>
 
-          {/* Yukarıdan Aşağıya Vade Akışı (Kutusuz, Sade Sayılar ve Metinler) */}
-          <div className="divide-y divide-[#D6E4FF]/40 dark:divide-white/10">
-            {[
-              { title: "1 Ay Sonunda", data: activeProjectionScenario.month1, horizon: "Kısa Vade" },
-              { title: "3 Ay Sonunda", data: activeProjectionScenario.month3, horizon: "Çeyreklik Dönem" },
-              { title: "6 Ay Sonunda", data: activeProjectionScenario.month6, horizon: "Yarım Yıllık Vade" },
-              { title: "1 Yıl Sonunda", data: activeProjectionScenario.year1, horizon: "Yıllık Hedef Vadesi" },
-              { title: "3 Yıl Sonunda", data: activeProjectionScenario.year3, horizon: "Bileşik Büyüme Eşiği" },
-              { title: "5 Yıl Sonunda", data: activeProjectionScenario.year5, horizon: "Maksimum Bileşik Servet" },
-            ].map((row, idx) => {
-              const profitPct = row.data.principal > 0 ? ((row.data.profit / row.data.principal) * 100).toFixed(1) : "0.0";
-              const isLongTerm = idx >= 3;
-              return (
-                <div 
-                  key={idx} 
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#D6E4FF]/10 dark:hover:bg-white/5 px-2 rounded-xl transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-[160px]">
-                    <div className={`w-2 h-2 rounded-full ${isLongTerm ? 'bg-emerald-500' : 'bg-[#004BFA]'}`} />
-                    <div>
-                      <span className="text-xs sm:text-sm clash-title font-[500] text-[#040989] dark:text-[#F5F7FA]">
-                        {row.title}
+          {/* SÜTUN GRAFİK ÇİZİM ALANI */}
+          <div className="relative pt-10 pb-2">
+            {/* Yatay Kılavuz Çizgileri */}
+            <div className="absolute inset-x-0 top-10 bottom-14 flex flex-col justify-between pointer-events-none opacity-20 dark:opacity-10">
+              <div className="border-b border-dashed border-[#040989] dark:border-white w-full" />
+              <div className="border-b border-dashed border-[#040989] dark:border-white w-full" />
+              <div className="border-b border-dashed border-[#040989] dark:border-white w-full" />
+            </div>
+
+            {/* Sütunlar Izgarası */}
+            <div className="h-72 sm:h-80 w-full flex items-end justify-between gap-3 sm:gap-6 px-1 sm:px-4 relative z-10">
+              {[
+                { label: "1 Ay", horizon: "1 Ay Sonunda", stage: "Kısa Vade", data: activeProjectionScenario.month1 },
+                { label: "3 Ay", horizon: "3 Ay Sonunda", stage: "Çeyreklik Dönem", data: activeProjectionScenario.month3 },
+                { label: "6 Ay", horizon: "6 Ay Sonunda", stage: "Yarım Yıllık Vade", data: activeProjectionScenario.month6 },
+                { label: "1 Yıl", horizon: "1 Yıl Sonunda", stage: "Yıllık Hedef", data: activeProjectionScenario.year1 },
+                { label: "3 Yıl", horizon: "3 Yıl Sonunda", stage: "Bileşik Büyüme Eşiği", data: activeProjectionScenario.year3 },
+                { label: "5 Yıl", horizon: "5 Yıl Sonunda", stage: "Maksimum Servet", data: activeProjectionScenario.year5 },
+              ].map((row, idx) => {
+                const maxVal = activeProjectionScenario.year5.total;
+                const heightPct = Math.max(16, Math.min(100, Math.round(Math.pow(row.data.total / maxVal, 0.48) * 100)));
+                const principalPct = row.data.total > 0 ? (row.data.principal / row.data.total) * 100 : 100;
+                const profitPct = row.data.principal > 0 ? ((row.data.profit / row.data.principal) * 100).toFixed(1) : "0.0";
+                const isHovered = hoveredBarIndex === idx;
+
+                return (
+                  <div
+                    key={idx}
+                    className="flex-1 flex flex-col items-center h-full justify-end relative group"
+                    onMouseEnter={() => setHoveredBarIndex(idx)}
+                    onMouseLeave={() => setHoveredBarIndex(null)}
+                  >
+                    {/* HOVER TOOLTIP */}
+                    {isHovered && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="absolute bottom-full mb-3 z-30 w-52 sm:w-60 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-3 sm:p-3.5 rounded-2xl shadow-2xl border border-white/20 backdrop-blur-xl pointer-events-none text-left space-y-2"
+                      >
+                        <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
+                          <span className="text-xs clash-title font-[500] text-white">
+                            {row.horizon}
+                          </span>
+                          <span className="text-[10px] font-numbers px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">
+                            +{profitPct}%
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5 text-[11px]">
+                          <div className="flex items-center justify-between">
+                            <span className="text-white/60 clash-desc font-[225]">Tahmini Toplam:</span>
+                            <span className="font-numbers font-bold text-white text-xs">
+                              {row.data.total.toLocaleString('tr-TR')} ₺
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <span className="text-white/60 clash-desc font-[225]">Yatırdığınız Anapara:</span>
+                            <span className="font-numbers font-medium text-slate-300">
+                              {row.data.principal.toLocaleString('tr-TR')} ₺
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1 border-t border-white/10">
+                            <span className="text-emerald-400 clash-desc font-[225]">Bileşik Kazanç (Kâr):</span>
+                            <span className="font-numbers font-bold text-emerald-400 text-xs">
+                              +{row.data.profit.toLocaleString('tr-TR')} ₺
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Tooltip Ok Ucu */}
+                        <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-[#02041A]" />
+                      </motion.div>
+                    )}
+
+                    {/* Sütun Üstü Değer (Kompakt) */}
+                    <div className="mb-2 text-center transition-transform group-hover:-translate-y-1">
+                      <span className="text-[10px] sm:text-xs font-numbers font-bold text-[#040989] dark:text-[#F5F7FA] block truncate">
+                        {row.data.total >= 1000000 
+                          ? `${(row.data.total / 1000000).toFixed(2)}M ₺` 
+                          : `${Math.round(row.data.total / 1000)}B ₺`}
                       </span>
-                      <span className="text-[10px] clash-desc font-[225] text-[#040989]/60 dark:text-[#F5F7FA]/60 block">
-                        {row.horizon}
+                    </div>
+
+                    {/* DİKEY SÜTUN (GRADYAN LACİVERT) */}
+                    <div 
+                      className={`w-full max-w-[48px] sm:max-w-[64px] rounded-t-xl sm:rounded-t-2xl relative overflow-hidden transition-all duration-300 cursor-pointer ${
+                        isHovered 
+                          ? 'ring-2 ring-[#004BFA] shadow-[0_0_20px_rgba(0,75,250,0.4)] scale-x-105' 
+                          : 'hover:brightness-110'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    >
+                      {/* Üst Kısım: Kâr Gradyanı */}
+                      <div className="w-full h-full bg-gradient-to-t from-[#02041A] via-[#040989] to-[#004BFA] flex flex-col justify-end relative">
+                        {/* Kâr Vurgusu */}
+                        {row.data.profit > 0 && (
+                          <div 
+                            className="absolute top-0 inset-x-0 bg-gradient-to-b from-[#5B80FF]/40 to-transparent pointer-events-none"
+                            style={{ height: `${Math.min(100, Math.max(20, 100 - principalPct))}%` }}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* X-EKSENİ VADE ETİKETİ */}
+                    <div className="mt-3 text-center w-full">
+                      <span className="text-xs sm:text-sm clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] block">
+                        {row.label}
+                      </span>
+                      <span className="text-[9px] sm:text-[10px] clash-desc font-[225] text-slate-400 dark:text-slate-500 block truncate">
+                        {row.stage}
                       </span>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-6 sm:gap-14 w-full sm:w-auto">
-                    <div>
-                      <span className="text-[10px] clash-desc text-slate-400 dark:text-slate-500 block">Tahmini Toplam:</span>
-                      <span className="text-sm sm:text-base font-numbers font-bold text-[#040989] dark:text-[#F5F7FA]">
-                        {row.data.total.toLocaleString('tr-TR')} ₺
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] clash-desc text-slate-400 dark:text-slate-500 block">Cebinizden Çıkan Anapara:</span>
-                      <span className="text-xs sm:text-sm font-numbers text-slate-600 dark:text-slate-300">
-                        {row.data.principal.toLocaleString('tr-TR')} ₺
-                      </span>
-                    </div>
-
-                    <div className="text-right min-w-[130px]">
-                      <span className="text-[10px] clash-desc text-slate-400 dark:text-slate-500 block">Bileşik Kazanç (Net Kâr):</span>
-                      <span className="text-xs sm:text-sm font-numbers font-semibold text-emerald-600 dark:text-emerald-400">
-                        +{row.data.profit.toLocaleString('tr-TR')} ₺
-                        <span className="text-[10px] font-normal ml-1">({Number(profitPct) > 0 ? `+${profitPct}%` : '%0'})</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
 
