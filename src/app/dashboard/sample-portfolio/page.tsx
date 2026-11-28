@@ -5,13 +5,11 @@ import Link from "next/link";
 import { 
   ArrowLeft, 
   Sparkles, 
-  PlusCircle, 
   ShieldCheck, 
   TrendingUp, 
   RefreshCw, 
   Check, 
   X, 
-  Sliders, 
   Zap, 
   Compass, 
   ChevronRight, 
@@ -308,7 +306,7 @@ export default function SamplePortfolioPage() {
           </Link>
         </div>
 
-        {/* Sağ Butonlar: 10 Soruluk Testi Yeniden Yap + Varlık Ekle */}
+        {/* Sağ Buton: 10 Soruluk Testi Yeniden Yap */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -320,14 +318,6 @@ export default function SamplePortfolioPage() {
             <RefreshCw className="w-3.5 h-3.5 text-[#004BFA] dark:text-[#D6E4FF] group-hover:rotate-180 transition-transform duration-500" />
             <span>10 Soruluk Testi Yenile</span>
           </button>
-
-          <Link
-            href="/dashboard/portfolio?openAdd=true"
-            className="px-3.5 py-1.5 rounded-xl bg-[#004BFA] hover:bg-[#004BFA]/90 text-white font-normal text-xs clash-subtitle font-[325] shadow-xs transition-all flex items-center gap-1.5 active:scale-95"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Varlık Ekle</span>
-          </Link>
         </div>
       </div>
 
@@ -368,90 +358,72 @@ export default function SamplePortfolioPage() {
           </motion.div>
         )}
 
-        {/* BAŞLIK & DÜZENLE BUTONU */}
+        {/* BAŞLIK */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
             {displayName} İçin Çok Katmanlı Portföy Modeli
           </h1>
-
-          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-            <button
-              onClick={() => {
-                setQuizStep(0);
-                setIsQuizModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white dark:bg-white/10 border border-[#D6E4FF] dark:border-white/20 text-[#040989] dark:text-[#F5F7FA] hover:bg-[#D6E4FF]/30 transition-all text-xs clash-subtitle font-[325] flex items-center gap-1.5 shadow-2xs"
-            >
-              <Sliders className="w-3.5 h-3.5 text-[#004BFA]" />
-              <span>10 Soruyu Düzenle</span>
-            </button>
-
-            <Link
-              href="/dashboard/portfolio?openAdd=true"
-              className="px-3.5 py-2 rounded-xl bg-[#004BFA] hover:bg-[#004BFA]/90 text-white transition-all text-xs clash-subtitle font-[325] flex items-center gap-1.5 shadow-xs active:scale-95"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Varlık Ekle</span>
-            </Link>
-          </div>
         </div>
 
         {/* ----------------------------------------------------------------------------------- */}
-        {/* BÖLÜM 1: 2 SÜTUNLU BENTO (Sol: Portföy Rasyoneli | Sağ: Donut Dağılımı) */}
+        {/* BÖLÜM 1: 2 SÜTUNLU BENTO (Sol: Bizden Size Not | Sağ: Donut Dağılımı) */}
         {/* ----------------------------------------------------------------------------------- */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch w-full">
           
-          {/* SOL: FinAi Portföy Rasyoneli (Yazılar Sol Tarafta) */}
+          {/* SOL: Bizden Size Not */}
           <div className="lg:col-span-6 flex flex-col justify-between">
             <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-2xl min-[360px]:rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden h-full flex flex-col justify-between">
               <div className="relative z-10 space-y-4">
-                {/* Başlık (Sade ve Doğrudan) */}
+                {/* Başlık (Bizden Size Not) */}
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#D6E4FF]" />
                     <h3 className="text-sm sm:text-base clash-title font-[500] text-white">
-                      FinAi Portföy Rasyoneli
+                      Bizden Size Not
                     </h3>
                   </div>
                 </div>
 
-                {/* Salt Metin ve Paragraflar (Kutusuz & Alt Başlıksız) */}
-                <div className="relative">
-                  <div 
-                    className={`space-y-3.5 text-xs sm:text-[13px] clash-desc font-[225] text-white/90 leading-relaxed transition-all duration-300 ${
-                      !isNarrativeExpanded ? "max-h-[240px] overflow-hidden" : "max-h-none"
-                    }`}
-                  >
-                    {(currentTelemetry.narrativeParagraphs || [
-                      currentTelemetry.investorPersona,
-                      currentTelemetry.allocationRationale
-                    ]).map((paragraph, pIdx) => (
-                      <p key={pIdx} className="tracking-wide">
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
-
-                  {/* Katlanmış görünümde yumuşak geçiş karartması */}
-                  {!isNarrativeExpanded && (
-                    <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-[#02041A] via-[#02041A]/90 to-transparent pointer-events-none" />
+                {/* Salt Metin ve Paragraflar (Kutusuz, Karartmasız, Satır İçi Açılma) */}
+                <div className="space-y-3.5 text-xs sm:text-[13px] clash-desc font-[225] text-white/90 leading-relaxed">
+                  {!isNarrativeExpanded ? (
+                    <p className="tracking-wide">
+                      {(currentTelemetry.narrativeParagraphs || [currentTelemetry.investorPersona])[0]}
+                      <button
+                        type="button"
+                        onClick={() => setIsNarrativeExpanded(true)}
+                        className="inline font-medium text-[#5B80FF] hover:text-white underline underline-offset-4 cursor-pointer transition-colors ml-1.5 whitespace-nowrap"
+                      >
+                        ... daha fazlası için
+                      </button>
+                    </p>
+                  ) : (
+                    <>
+                      {(currentTelemetry.narrativeParagraphs || [
+                        currentTelemetry.investorPersona,
+                        currentTelemetry.allocationRationale
+                      ]).map((paragraph, pIdx, arr) => (
+                        <p key={pIdx} className="tracking-wide">
+                          {paragraph}
+                          {pIdx === arr.length - 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setIsNarrativeExpanded(false)}
+                              className="inline font-medium text-[#5B80FF] hover:text-white underline underline-offset-4 cursor-pointer transition-colors ml-2 whitespace-nowrap"
+                            >
+                              (daha az göster)
+                            </button>
+                          )}
+                        </p>
+                      ))}
+                    </>
                   )}
                 </div>
-
-                {/* Daha Fazlası / Daha Az Göster Butonu */}
-                <button
-                  type="button"
-                  onClick={() => setIsNarrativeExpanded(!isNarrativeExpanded)}
-                  className="inline-flex items-center gap-1.5 text-xs clash-subtitle font-[325] text-[#D6E4FF] hover:text-white bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-xl transition-all self-start border border-white/10 active:scale-95 cursor-pointer mt-1"
-                >
-                  <span>{isNarrativeExpanded ? "Daha Az Göster" : "Daha Fazlasını Gör"}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isNarrativeExpanded ? "rotate-180" : ""}`} />
-                </button>
               </div>
             </div>
           </div>
 
-          {/* SAĞ: Çok Katmanlı Donut Dağılımı (Grafik Sağ Tarafta) */}
+          {/* SAĞ: Çok Katmanlı Donut Dağılımı (Yazılar Solda, Donut Sağda) */}
           <div className="lg:col-span-6 flex flex-col justify-between p-1 sm:p-2">
             <div className="flex items-center justify-between pb-2">
               <div className="flex items-center gap-2">
@@ -464,9 +436,108 @@ export default function SamplePortfolioPage() {
               </div>
             </div>
 
-            {/* Donut Grafik ve Liste */}
+            {/* Liste (Solda) ve Donut Grafik (Sağda) */}
             <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 my-auto py-2">
-              {/* Donut SVG */}
+              {/* Sektör ve Fon Kırılım Listesi (SOL TARAFTA) */}
+              <div 
+                className="flex-1 w-full min-w-0 space-y-2 relative"
+                onMouseLeave={() => setHoveredSliceForPopup(null)}
+              >
+                {distributionItems.map((item) => {
+                  const isHovered = hoveredSymbol === item.name || hoveredSliceForPopup?.name === item.name;
+                  const targetSector = getTargetSectorParam(item.name);
+                  return (
+                    <Link
+                      key={item.name}
+                      href={`/dashboard/data?sector=${encodeURIComponent(targetSector)}`}
+                      onMouseEnter={() => {
+                        setHoveredSymbol(item.name);
+                        if (item.category === 'STOCK' || item.group === 'BIST_HISSE') {
+                          setHoveredSliceForPopup(item);
+                        } else {
+                          setHoveredSliceForPopup(null);
+                        }
+                      }}
+                      className={`flex items-center justify-between gap-2 p-2 rounded-xl transition-all cursor-pointer group ${
+                        isHovered ? "bg-[#D6E4FF]/40 dark:bg-white/10 ring-1 ring-[#004BFA]/30" : "hover:bg-[#D6E4FF]/20 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0 group-hover:scale-125 transition-transform" style={{ backgroundColor: item.color }} />
+                        <span className={`text-xs clash-desc font-[225] truncate ${
+                          isHovered ? "text-[#004BFA] dark:text-[#5B80FF] font-normal" : "text-[#040989]/90 dark:text-[#F5F7FA]/90"
+                        }`}>
+                          {item.name}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                        <span className="text-xs font-numbers font-medium text-[#040989] dark:text-[#F5F7FA] tabular-nums">
+                          %{item.percentage}
+                        </span>
+                        <ChevronRight className="w-3 h-3 text-[#004BFA]/50 group-hover:translate-x-0.5 transition-transform opacity-0 group-hover:opacity-100" />
+                      </div>
+                    </Link>
+                  );
+                })}
+
+                {/* MOUSE İLE ÜZERİNE GELİNDİĞİNDE EN POPÜLER 5 HİSSEYİ GÖSTEREN KUTUCUK */}
+                {hoveredSliceForPopup && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.96, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="absolute inset-x-0 top-0 sm:-top-2 z-40 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/20 rounded-2xl p-4 shadow-2xl backdrop-blur-xl space-y-3"
+                  >
+                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hoveredSliceForPopup.color }} />
+                        <span className="text-xs clash-title font-[500] text-white truncate">
+                          {hoveredSliceForPopup.name}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-numbers font-semibold text-[#5B80FF] shrink-0">
+                        %{hoveredSliceForPopup.percentage}
+                      </span>
+                    </div>
+
+                    <div className="text-[10px] clash-subtitle font-[325] text-white/50 uppercase tracking-wider">
+                      Öne Çıkan Şirketler
+                    </div>
+
+                    <div className="space-y-1">
+                      {getTopAssetsForSlice(hoveredSliceForPopup.name).map((stock, sIdx) => (
+                        <Link 
+                          key={sIdx}
+                          href={`/dashboard/varlik/${stock.symbol}`}
+                          className="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-white/10 transition-all cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <StockLogo symbol={stock.symbol} className="w-6 h-6 rounded-full shrink-0 shadow-xs ring-1 ring-white/20" />
+                            <span className="font-numbers font-semibold text-xs text-[#5B80FF] group-hover:text-white transition-colors">
+                              {stock.symbol}
+                            </span>
+                            <span className="text-xs clash-desc font-[225] text-white/80 group-hover:text-white truncate">
+                              {stock.name}
+                            </span>
+                          </div>
+                          <ChevronRight className="w-3.5 h-3.5 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100 shrink-0" />
+                        </Link>
+                      ))}
+                    </div>
+
+                    <Link
+                      href={`/dashboard/data?sector=${encodeURIComponent(getTargetSectorParam(hoveredSliceForPopup.name))}`}
+                      className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#D6E4FF] hover:text-white text-xs clash-subtitle font-[325] flex items-center justify-center gap-1.5 border border-white/10 transition-all active:scale-95 mt-1"
+                    >
+                      <span>Varlık Sayfasında Tümünü İncele</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Donut SVG (SAĞ TARAFTA) */}
               <div className="flex flex-col items-center shrink-0">
                 <div className="relative w-44 h-44 sm:w-52 sm:h-52 shrink-0 flex items-center justify-center">
                   <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90 filter drop-shadow-xs">
@@ -524,105 +595,6 @@ export default function SamplePortfolioPage() {
                     Kıymetli Madenler (%{currentTelemetry.macroWeights.goldAndCash})
                   </span>
                 </div>
-              </div>
-
-              {/* Sektör ve Fon Kırılım Listesi */}
-              <div 
-                className="flex-1 w-full min-w-0 space-y-2 relative"
-                onMouseLeave={() => setHoveredSliceForPopup(null)}
-              >
-                {distributionItems.map((item) => {
-                  const isHovered = hoveredSymbol === item.name || hoveredSliceForPopup?.name === item.name;
-                  const targetSector = getTargetSectorParam(item.name);
-                  return (
-                    <Link
-                      key={item.name}
-                      href={`/dashboard/data?sector=${encodeURIComponent(targetSector)}`}
-                      onMouseEnter={() => {
-                        setHoveredSymbol(item.name);
-                        if (item.category === 'STOCK' || item.group === 'BIST_HISSE') {
-                          setHoveredSliceForPopup(item);
-                        } else {
-                          setHoveredSliceForPopup(null);
-                        }
-                      }}
-                      className={`flex items-center justify-between gap-2 p-2 rounded-xl transition-all cursor-pointer group ${
-                        isHovered ? "bg-[#D6E4FF]/40 dark:bg-white/10 ring-1 ring-[#004BFA]/30" : "hover:bg-[#D6E4FF]/20 dark:hover:bg-white/5"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-2.5 h-2.5 rounded-full shrink-0 group-hover:scale-125 transition-transform" style={{ backgroundColor: item.color }} />
-                        <span className={`text-xs clash-desc font-[225] truncate ${
-                          isHovered ? "text-[#004BFA] dark:text-[#5B80FF] font-normal" : "text-[#040989]/90 dark:text-[#F5F7FA]/90"
-                        }`}>
-                          {item.name}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                        <span className="text-xs font-numbers font-medium text-[#040989] dark:text-[#F5F7FA] tabular-nums">
-                          %{item.percentage}
-                        </span>
-                        <ChevronRight className="w-3 h-3 text-[#004BFA]/50 group-hover:translate-x-0.5 transition-transform opacity-0 group-hover:opacity-100" />
-                      </div>
-                    </Link>
-                  );
-                })}
-
-                {/* MOUSE İLE ÜZERİNE GELİNDİĞİNDE EN POPÜLER 5 HİSSEYİ GÖSTEREN KUTUCUK */}
-                {hoveredSliceForPopup && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.96, y: 4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    className="absolute left-0 right-0 sm:left-auto sm:right-0 top-0 sm:-top-2 z-40 w-full sm:w-80 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/20 rounded-2xl p-4 shadow-2xl backdrop-blur-xl space-y-3"
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hoveredSliceForPopup.color }} />
-                        <span className="text-xs clash-title font-[500] text-white truncate">
-                          {hoveredSliceForPopup.name}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-numbers font-semibold text-[#5B80FF] shrink-0">
-                        %{hoveredSliceForPopup.percentage}
-                      </span>
-                    </div>
-
-                    <div className="text-[10px] clash-subtitle font-[325] text-white/50 uppercase tracking-wider">
-                      Öne Çıkan Şirketler
-                    </div>
-
-                    <div className="space-y-1">
-                      {getTopAssetsForSlice(hoveredSliceForPopup.name).map((stock, sIdx) => (
-                        <Link 
-                          key={sIdx}
-                          href={`/dashboard/varlik/${stock.symbol}`}
-                          className="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-white/10 transition-all cursor-pointer group"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <StockLogo symbol={stock.symbol} className="w-6 h-6 rounded-full shrink-0 shadow-xs ring-1 ring-white/20" />
-                            <span className="font-numbers font-semibold text-xs text-[#5B80FF] group-hover:text-white transition-colors">
-                              {stock.symbol}
-                            </span>
-                            <span className="text-xs clash-desc font-[225] text-white/80 group-hover:text-white truncate">
-                              {stock.name}
-                            </span>
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100 shrink-0" />
-                        </Link>
-                      ))}
-                    </div>
-
-                    <Link
-                      href={`/dashboard/data?sector=${encodeURIComponent(getTargetSectorParam(hoveredSliceForPopup.name))}`}
-                      className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#D6E4FF] hover:text-white text-xs clash-subtitle font-[325] flex items-center justify-center gap-1.5 border border-white/10 transition-all active:scale-95 mt-1"
-                    >
-                      <span>Varlık Sayfasında Tümünü İncele</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </motion.div>
-                )}
               </div>
             </div>
           </div>
