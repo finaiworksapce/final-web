@@ -12,14 +12,23 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BilancoDataset, BilancoRowTuple } from "@/lib/bilanco-service";
+import { getBilancoItemExplanation } from "@/data/bilanco-item-glossary";
 
 interface DetailedFinancialStatementsTableProps {
   symbol: string;
   companyName?: string;
+  initialDataset?: BilancoDataset | null;
 }
 
 type SectionTab = "balance" | "income" | "cashflow";
 type UnitScale = "exact" | "thousand" | "million";
+
+interface ActiveTooltipState {
+  title: string;
+  description: string;
+  top: number;
+  left: number;
+}
 
 const EPS_CODES = new Set(["3ZD", "3ZE", "3ZF", "3ZG", "3ZC"]);
 
@@ -147,23 +156,29 @@ function formatCellValue(
 }
 
 export default function DetailedFinancialStatementsTable({
-  symbol
+  symbol,
+  initialDataset = null
 }: DetailedFinancialStatementsTableProps) {
-  const [dataset, setDataset] = useState<BilancoDataset | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [dataset, setDataset] = useState<BilancoDataset | null>(initialDataset);
+  const [loading, setLoading] = useState<boolean>(!initialDataset);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Varsayılan sekme: Bilanço
   const [activeSection, setActiveSection] = useState<SectionTab>("balance");
-  const [selectedPeriods, setSelectedPeriods] = useState<string[]>([]);
+  const [selectedPeriods, setSelectedPeriods] = useState<string[]>(() =>
+    initialDataset?.donemler ? initialDataset.donemler.slice(-4).reverse() : []
+  );
   const [unitScale, setUnitScale] = useState<UnitScale>("exact");
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
+  const [activeTooltip, setActiveTooltip] = useState<ActiveTooltipState | null>(null);
 
   const pickerRef = useRef<HTMLDivElement>(null);
 
   const fetchBilanco = useCallback(
-    async (forceRefresh: boolean = false, signal?: AbortSignal) => {
-      setLoading(true);
+    async (forceRefresh: boolean = false, signal?: AbortSignal, silent: boolean = false) => {
+      if (!silent) {
+        setLoading(true);
+      }
       setErrorMsg(null);
 
       try {
@@ -180,12 +195,23 @@ export default function DetailedFinancialStatementsTable({
 
         const loaded: BilancoDataset = json.data;
         setDataset(loaded);
-        setSelectedPeriods(loaded.donemler.slice(-4).reverse());
+        setSelectedPeriods((prev) => {
+          if (silent && prev.length > 0) {
+            const availableSet = new Set(loaded.donemler);
+            const kept = prev.filter((p) => availableSet.has(p));
+            if (kept.length > 0 && !(json.meta?.newQuartersAdded?.length > 0)) {
+              return kept;
+            }
+          }
+          return loaded.donemler.slice(-4).reverse();
+        });
       } catch (err: any) {
         if (err?.name === "AbortError") return;
-        setErrorMsg(err?.message || "Mali tablo verisi yüklenirken hata oluştu.");
+        if (!silent) {
+          setErrorMsg(err?.message || "Mali tablo verisi yüklenirken hata oluştu.");
+        }
       } finally {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && !silent) {
           setLoading(false);
         }
       }
@@ -195,11 +221,20 @@ export default function DetailedFinancialStatementsTable({
 
   useEffect(() => {
     const controller = new AbortController();
+    const hasMatchingInitial = initialDataset && initialDataset.hisse === symbol;
     setActiveSection("balance");
-    setSelectedPeriods([]);
-    fetchBilanco(false, controller.signal);
+    setActiveTooltip(null);
+    if (hasMatchingInitial) {
+      setDataset(initialDataset);
+      setSelectedPeriods(initialDataset.donemler.slice(-4).reverse());
+      setLoading(false);
+      fetchBilanco(false, controller.signal, true);
+    } else {
+      setSelectedPeriods([]);
+      fetchBilanco(false, controller.signal, false);
+    }
     return () => controller.abort();
-  }, [symbol, fetchBilanco]);
+  }, [symbol, initialDataset, fetchBilanco]);
 
   useEffect(() => {
     if (!isPickerOpen) return;
@@ -211,6 +246,43 @@ export default function DetailedFinancialStatementsTable({
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [isPickerOpen]);
+
+  // Sayfa kaydırıldığında pop-up'ı temizle ki konumu kaymasın
+  useEffect(() => {
+    if (!activeTooltip) return;
+    const closeOnScroll = () => setActiveTooltip(null);
+    window.addEventListener("scroll", closeOnScroll, true);
+    return () => window.removeEventListener("scroll", closeOnScroll, true);
+  }, [activeTooltip]);
+
+  const handleRowHover = (
+    e: React.MouseEvent<HTMLTableCellElement>,
+    code: string,
+    tr: string
+  ) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const tooltipWidth = 340;
+    const estimatedHeight = 132;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+
+    let left = rect.left + Math.min(rect.width - 12, 270);
+    if (left + tooltipWidth > viewportW - 16) {
+      left = Math.max(16, viewportW - tooltipWidth - 16);
+    }
+
+    let top = rect.top - 8;
+    if (top + estimatedHeight > viewportH - 16) {
+      top = Math.max(16, rect.bottom - estimatedHeight);
+    }
+
+    setActiveTooltip({
+      title: tr,
+      description: getBilancoItemExplanation(code, tr, dataset?.grup),
+      top,
+      left
+    });
+  };
 
   const periodIndexMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -251,7 +323,7 @@ export default function DetailedFinancialStatementsTable({
     return { balance, income, cashflow };
   }, [dataset]);
 
-  // 0 değerleri dahil tüm ilgili sekme satırları gösterilir
+  // 0 değerleri dahil ilgili sekmenin tüm kalemleri gösterilir
   const visibleRows = useMemo(() => {
     if (!dataset) return [] as BilancoRowTuple[];
     return dataset.kalemler.filter(([code]) => classifyRowSection(code) === activeSection);
@@ -324,28 +396,28 @@ export default function DetailedFinancialStatementsTable({
     URL.revokeObjectURL(url);
   };
 
-  const unitLabel =
-    unitScale === "exact"
-      ? "Tam TL"
-      : unitScale === "thousand"
-      ? "Bin TL"
-      : "Milyon TL";
+  const activeColumnHeading =
+    activeSection === "balance"
+      ? "Bilanço"
+      : activeSection === "income"
+      ? "Gelir Tablosu"
+      : "Nakit Akışı";
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
           <div className="h-5 w-56 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
           <div className="flex gap-2">
-            <div className="h-9 w-36 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse" />
-            <div className="h-9 w-28 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse" />
+            <div className="h-9 w-36 bg-slate-200/70 dark:bg-slate-800 rounded-xl animate-pulse" />
+            <div className="h-9 w-28 bg-slate-200/70 dark:bg-slate-800 rounded-xl animate-pulse" />
           </div>
         </div>
-        <div className="space-y-2">
+        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 space-y-2">
           {Array.from({ length: 10 }).map((_, i) => (
             <div
               key={i}
-              className="grid grid-cols-5 gap-4 py-2.5 border-b border-slate-100 dark:border-slate-800/60"
+              className="grid grid-cols-5 gap-4 py-2.5 border-b border-slate-100 dark:border-slate-800/60 last:border-b-0"
             >
               <div className="col-span-1 h-4 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
               <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
@@ -391,9 +463,9 @@ export default function DetailedFinancialStatementsTable({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-      {/* ÜST BAŞLIK & DÖNEM / ÖLÇEK / CSV KONTROLLERİ */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+    <div className="space-y-4">
+      {/* DIŞ KUTUSUZ ÜST BAŞLIK & DÖNEM / ÖLÇEK / CSV KONTROLLERİ */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
         <h3 className="text-base sm:text-lg font-semibold text-[#0E1E38] dark:text-white tracking-tight flex items-center gap-2">
           <TableIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#0E1E38] dark:text-blue-300 shrink-0" />
           <span>{symbol} Resmi Mali Tablolar</span>
@@ -497,7 +569,7 @@ export default function DetailedFinancialStatementsTable({
           </div>
 
           {/* BİRİM ÖLÇEĞİ SEÇİCİ */}
-          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200/80 dark:border-slate-700">
+          <div className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
             {(
               [
                 { id: "exact", label: "Tam TL" },
@@ -512,7 +584,7 @@ export default function DetailedFinancialStatementsTable({
                 className={cn(
                   "px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
                   unitScale === opt.id
-                    ? "bg-white dark:bg-[#0E1E38] text-[#0E1E38] dark:text-white shadow-2xs"
+                    ? "bg-[#0E1E38] text-white shadow-2xs"
                     : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
                 )}
               >
@@ -535,14 +607,17 @@ export default function DetailedFinancialStatementsTable({
       </div>
 
       {/* BÖLÜM SEKMELERİ (VARSAYILAN: BİLANÇO) */}
-      <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto border-b border-slate-200/70 dark:border-slate-800">
+      <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto border-b border-slate-200/80 dark:border-slate-800">
         {sectionTabs.map((tab) => {
           const isActive = activeSection === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveSection(tab.id)}
+              onClick={() => {
+                setActiveSection(tab.id);
+                setActiveTooltip(null);
+              }}
               className={cn(
                 "pb-2.5 text-xs sm:text-[13px] whitespace-nowrap transition-all border-b-2 flex items-center gap-1.5 cursor-pointer",
                 isActive
@@ -556,7 +631,7 @@ export default function DetailedFinancialStatementsTable({
                   "text-[10px] tabular-nums px-1.5 py-0.5 rounded-full",
                   isActive
                     ? "bg-[#0E1E38]/10 dark:bg-blue-400/20 text-[#0E1E38] dark:text-blue-200"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                    : "bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
                 )}
               >
                 {tab.count}
@@ -572,7 +647,7 @@ export default function DetailedFinancialStatementsTable({
         {orderedSelectedPeriods.map((pKey) => (
           <span
             key={pKey}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[#0E1E38] dark:text-slate-200 font-medium tabular-nums border border-slate-200/70 dark:border-slate-700"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800/80 text-[#0E1E38] dark:text-slate-200 font-medium tabular-nums border border-slate-200/80 dark:border-slate-700"
           >
             <span>{formatPeriodLabel(pKey)}</span>
             {orderedSelectedPeriods.length > 1 && (
@@ -598,13 +673,16 @@ export default function DetailedFinancialStatementsTable({
         )}
       </div>
 
-      {/* ANA MALİ TABLO (DOĞAL TAM BOY AKIŞ + SABİT SOL KALEM SÜTUNU + 0 DEĞERLERİ DAHİL) */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200/90 dark:border-slate-800 relative">
+      {/* YALNIZCA TABLONUN KENDİSİ KUTU İÇERİSİNDE */}
+      <div
+        className="overflow-x-auto rounded-2xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 shadow-xs relative"
+        onMouseLeave={() => setActiveTooltip(null)}
+      >
         <table className="w-full text-left border-collapse text-xs">
           <thead className="sticky top-0 z-20">
             <tr className="bg-slate-50 dark:bg-[#0E1833] border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              <th className="py-3 px-4 sticky left-0 z-30 bg-slate-50 dark:bg-[#0E1833] border-r border-slate-200/80 dark:border-slate-700 min-w-[260px] sm:min-w-[340px]">
-                Mali Tablo Kalemi ({dataset.paraBirimi} • {unitLabel})
+              <th className="py-3 px-4 sticky left-0 z-30 bg-slate-50 dark:bg-[#0E1833] border-r border-slate-200/80 dark:border-slate-700 min-w-[260px] sm:min-w-[340px] text-xs font-semibold text-[#0E1E38] dark:text-white">
+                {activeColumnHeading}
               </th>
               {orderedSelectedPeriods.map((pKey, idx) => (
                 <th
@@ -630,7 +708,7 @@ export default function DetailedFinancialStatementsTable({
           </thead>
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {visibleRows.map(([code, tr, en, vals], rowIdx) => {
+            {visibleRows.map(([code, tr, , vals], rowIdx) => {
               const tier = getRowVisualTier(code, tr);
               const perShare = isPerShareRow(code, tr);
 
@@ -654,9 +732,11 @@ export default function DetailedFinancialStatementsTable({
                   className={cn("group transition-colors", rowBgClass)}
                 >
                   <td
-                    title={en ? `${tr} (${en})` : tr}
+                    onMouseEnter={(e) => handleRowHover(e, code, tr)}
+                    onMouseLeave={() => setActiveTooltip(null)}
+                    onClick={(e) => handleRowHover(e, code, tr)}
                     className={cn(
-                      "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors",
+                      "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors cursor-help",
                       stickyBgClass,
                       tier === "grand" && "font-bold text-[#0E1E38] dark:text-white",
                       tier === "group" && "font-semibold text-[#0E1E38] dark:text-slate-100",
@@ -664,7 +744,9 @@ export default function DetailedFinancialStatementsTable({
                       tier === "detail" && "pl-9 font-normal text-slate-600 dark:text-slate-400"
                     )}
                   >
-                    <span className="block truncate">{tr}</span>
+                    <span className="inline-block max-w-full truncate border-b border-dotted border-slate-300/80 dark:border-slate-600/80 group-hover:border-[#0E1E38] dark:group-hover:border-blue-300 transition-colors">
+                      {tr}
+                    </span>
                   </td>
 
                   {orderedSelectedPeriods.map((pKey, colIdx) => {
@@ -705,6 +787,22 @@ export default function DetailedFinancialStatementsTable({
           </tbody>
         </table>
       </div>
+
+      {/* FİNAİ LACİVERT (#0E1E38) BEYAZ YAZILI KALEM AÇIKLAMA POP-UP'I */}
+      {activeTooltip && (
+        <div
+          role="tooltip"
+          style={{ top: activeTooltip.top, left: activeTooltip.left }}
+          className="fixed z-50 w-[340px] max-w-[calc(100vw-32px)] rounded-2xl bg-[#0E1E38] text-white border border-blue-400/30 shadow-2xl p-4 pointer-events-none"
+        >
+          <div className="text-[13px] font-semibold text-white tracking-tight mb-1.5">
+            {activeTooltip.title}
+          </div>
+          <p className="text-xs leading-relaxed text-white/95 font-normal">
+            {activeTooltip.description}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
