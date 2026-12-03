@@ -7,7 +7,9 @@
  *
  * Kullanım:
  *   node scripts/archive-bist-bilanco-2020.js                 (Eksik hisseleri tamamlar, kaldığı yerden devam eder)
- *   node scripts/archive-bist-bilanco-2020.js --sync-latest   (Hızlı mod: Sadece yeni çeyrekleri mevcut arşive ekler)
+ *   node scripts/archive-bist-bilanco-2020.js --sync-latest   (Hızlı mod: Tüm hisselerde sadece yeni çeyrekleri ekler)
+ *   node scripts/archive-bist-bilanco-2020.js --from-calendar (Takvim güdümlü: Sadece Bilanço Takvimi penceresindeki D..D+3 hisselerini çeker)
+ *   node scripts/archive-bist-bilanco-2020.js --from-calendar --window-days=5
  *   node scripts/archive-bist-bilanco-2020.js --only=LYDYE,THYAO,GARAN
  *   node scripts/archive-bist-bilanco-2020.js --force         (Tüm geçmişi baştan çeker ve üzerine yazar)
  */
@@ -28,11 +30,112 @@ const MAX_RETRIES = 3;
 
 const args = process.argv.slice(2);
 const forceOverwrite = args.includes('--force');
-const syncLatestOnly = args.includes('--sync-latest');
+const fromCalendar = args.includes('--from-calendar');
+const syncLatestOnly = args.includes('--sync-latest') || fromCalendar;
+const windowDaysArg = args.find(a => a.startsWith('--window-days='));
+const calendarWindowDays = Math.max(0, parseInt(windowDaysArg ? windowDaysArg.replace('--window-days=', '') : '3', 10) || 3);
 const onlyArg = args.find(a => a.startsWith('--only='));
 const onlySymbols = onlyArg
   ? new Set(onlyArg.replace('--only=', '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean))
   : null;
+
+function getIstanbulTodayIso() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const d = parts.find(p => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {}
+  return new Date().toISOString().slice(0, 10);
+}
+
+function parseTrDateToIso(rawDate) {
+  if (!rawDate || !rawDate.includes('.')) return null;
+  const parts = rawDate.trim().split('.');
+  if (parts.length !== 3) return null;
+  const d = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  const y = parseInt(parts[2], 10);
+  if (!d || !m || !y || d > 31 || m > 12 || y < 2020) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function diffDaysIso(todayIso, targetIso) {
+  const t0 = Date.parse(`${targetIso}T00:00:00Z`);
+  const t1 = Date.parse(`${todayIso}T00:00:00Z`);
+  if (Number.isNaN(t0) || Number.isNaN(t1)) return 999;
+  return Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
+}
+
+async function fetchCalendarWindowSymbols(windowDays) {
+  const todayIso = getIstanbulTodayIso();
+  const matched = new Map(); // symbol -> { isoDate, source }
+
+  // 1. halkarz.com/bilanco-takvimi/
+  try {
+    const res = await fetch(`https://halkarz.com/wp-content/themes/halkarz/api/bilanco.php?v=${Date.now()}`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Accept: 'application/json, text/plain, */*',
+        Referer: 'https://halkarz.com/bilanco-takvimi/'
+      },
+      signal: AbortSignal.timeout(6000)
+    });
+    if (res.ok) {
+      const raw = await res.json();
+      if (Array.isArray(raw)) {
+        for (const item of raw) {
+          const sym = String(item?.b_bistkod || '').toUpperCase().trim();
+          const iso = parseTrDateToIso(String(item?.b_tarih || ''));
+          if (!sym || !iso) continue;
+          const diff = diffDaysIso(todayIso, iso);
+          if (diff >= 0 && diff <= windowDays) {
+            matched.set(sym, { isoDate: iso, source: 'Halkarz Bilanço Takvimi' });
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // 2. TradingView BIST resmi bilanço tarihleri
+  try {
+    const tvRes = await fetch('https://scanner.tradingview.com/turkey/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filter: [{ left: 'type', operation: 'equal', right: 'stock' }],
+        columns: ['name', 'earnings_release_date', 'earnings_release_next_date'],
+        range: [0, 700]
+      }),
+      signal: AbortSignal.timeout(7000)
+    });
+    if (tvRes.ok) {
+      const tvJson = await tvRes.json();
+      for (const row of tvJson?.data || []) {
+        const [symRaw, prevSec, nextSec] = row.d || [];
+        const sym = String(symRaw || '').toUpperCase().trim();
+        if (!sym) continue;
+        for (const sec of [prevSec, nextSec]) {
+          if (typeof sec === 'number' && sec > 0) {
+            const iso = new Date(sec * 1000).toISOString().slice(0, 10);
+            const diff = diffDaysIso(todayIso, iso);
+            if (diff >= 0 && diff <= windowDays && !matched.has(sym)) {
+              matched.set(sym, { isoDate: iso, source: 'TradingView BIST Takvimi' });
+            }
+          }
+        }
+      }
+    }
+  } catch {}
+
+  return { todayIso, matched };
+}
 
 function loadUniverse() {
   const raw = fs.readFileSync(SECTOR_MAP_PATH, 'utf8');
@@ -403,6 +506,22 @@ async function main() {
 
   const universe = loadUniverse();
   let entries = Object.entries(universe);
+
+  if (fromCalendar) {
+    const { todayIso, matched } = await fetchCalendarWindowSymbols(calendarWindowDays);
+    console.log(`\n[Bilanço Takvimi] Tarih: ${todayIso} | Pencere: Son ${calendarWindowDays} gün (D..D+${calendarWindowDays})`);
+    if (matched.size === 0) {
+      console.log(`[Bilanço Takvimi] Aktif pencerede bilanço açıklayacak hisse bulunmadı. İşlem güvenle sonlandırıldı.\n`);
+      return;
+    }
+    const calendarEntries = [];
+    for (const [sym, info] of matched.entries()) {
+      console.log(`  • Hedef Hisse: ${sym} (Takvim Tarihi: ${info.isoDate} | Kaynak: ${info.source})`);
+      calendarEntries.push([sym, universe[sym] || 'BIST']);
+    }
+    entries = calendarEntries;
+  }
+
   if (onlySymbols) {
     entries = entries.filter(([sym]) => onlySymbols.has(sym));
   }
@@ -412,7 +531,10 @@ async function main() {
   console.log(`  FinAi BIST ${START_YEAR}-${CURRENT_YEAR} Çeyreklik Bilanço Arşivleyici`);
   console.log(`================================================================`);
   console.log(`Hedef Klasör   : ${OUTPUT_DIR}`);
-  console.log(`Mod            : ${syncLatestOnly ? 'Hızlı Senkronizasyon (--sync-latest)' : forceOverwrite ? 'Tam Yenileme (--force)' : 'Eksik Tamamlama'}`);
+  if (fs.existsSync(MIRROR_DIR)) {
+    console.log(`Yerel Yedek    : ${MIRROR_DIR} (Aktif Çift Kayıt)`);
+  }
+  console.log(`Mod            : ${fromCalendar ? `Bilanço Takvimi Güdümlü (--from-calendar, D..D+${calendarWindowDays})` : syncLatestOnly ? 'Hızlı Senkronizasyon (--sync-latest)' : forceOverwrite ? 'Tam Yenileme (--force)' : 'Eksik Tamamlama'}`);
   console.log(`Toplam Sembol  : ${entries.length}`);
   console.log(`Dönem Aralığı  : ${START_YEAR}/3 - ${CURRENT_YEAR} (Tüm Çeyrekler)`);
   console.log(`Depolama Stili : Okunabilir Kompakt Sütunsal JSON (.json, UTF-8)`);
@@ -496,8 +618,14 @@ async function main() {
     }))
   };
 
-  if (!onlySymbols) {
-    fs.writeFileSync(path.join(OUTPUT_DIR, '_manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  if (!onlySymbols && !fromCalendar) {
+    const manifestJson = JSON.stringify(manifest, null, 2);
+    fs.writeFileSync(path.join(OUTPUT_DIR, '_manifest.json'), manifestJson, 'utf8');
+    if (fs.existsSync(MIRROR_DIR)) {
+      try {
+        fs.writeFileSync(path.join(MIRROR_DIR, '_manifest.json'), manifestJson, 'utf8');
+      } catch {}
+    }
   }
 
   console.log(`\n================================================================`);

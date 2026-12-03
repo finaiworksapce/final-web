@@ -1,0 +1,56 @@
+name: FinAi Takvim Güdümlü Bilanço Senkronizasyonu
+
+on:
+  schedule:
+    # Her gün 21:30 TRT (18:30 UTC - KAP bilanço bildirimleri sonrası)
+    - cron: "30 18 * * *"
+    # Her gün 09:30 TRT (06:30 UTC - Ertesi sabah teyit taraması)
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+    inputs:
+      window_days:
+        description: "Takvim pencere günü (varsayılan: 3 gün, yani D ile D+3 arası)"
+        required: false
+        default: "3"
+      only_symbols:
+        description: "İsteğe bağlı özel semboller (virgülle ayırın, örn: LYDYE,THYAO)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  sync-scheduled-bilanco:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu İndir (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Node.js Kurulumu
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Bilanço Takvimi Hedef Hisselerini Senkronize Et
+        run: |
+          if [ -n "${{ github.event.inputs.only_symbols }}" ]; then
+            node scripts/archive-bist-bilanco-2020.js --sync-latest --only="${{ github.event.inputs.only_symbols }}"
+          else
+            WINDOW="${{ github.event.inputs.window_days || '3' }}"
+            node scripts/archive-bist-bilanco-2020.js --from-calendar --window-days="$WINDOW"
+          fi
+
+      - name: Yeni Bilanço Varsa public/data/bilanco Klasörüne Kaydet ve Canlıya Aktar
+        run: |
+          git config user.name "FinAi Bilanco Sync Bot"
+          git config user.email "finairesmi@gmail.com"
+          if [ -n "$(git status --porcelain public/data/bilanco)" ]; then
+            CHANGED_COUNT=$(git status --porcelain public/data/bilanco | wc -l | tr -d ' ')
+            git add public/data/bilanco
+            git commit -m "chore(bilanco): auto-sync ${CHANGED_COUNT} scheduled BIST financial statements"
+            git push origin main
+            echo "Yeni bilanço verileri kaydedildi ve Vercel canlı dağıtımı tetiklendi (${CHANGED_COUNT} dosya)."
+          else
+            echo "Takvim penceresinde yeni yayınlanan bilanço değişikliği bulunmadı."
+          fi

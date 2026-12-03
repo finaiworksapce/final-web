@@ -14,6 +14,7 @@
 import fs from "fs";
 import path from "path";
 import { sectorMapping } from "@/data/sectorMapping";
+import { getSymbolEarningsWindowStatus } from "@/lib/earnings-calendar-feed";
 
 export type BilancoRowTuple = [
   string, // itemCode (e.g., "1A", "1AA", "2N", "3C", "4B")
@@ -50,6 +51,8 @@ export interface BilancoServiceResult {
     totalQuarters: number;
     totalRows: number;
     cacheHit: boolean;
+    inEarningsWindow: boolean;
+    scheduledEarningsDate: string | null;
   };
 }
 
@@ -321,7 +324,13 @@ export async function getSelfRenewingBilanco(
   }
 
   const sector = (sectorMapping as Record<string, string>)[symbol] || "BIST";
-  const baseline = await loadBaselineArchive(symbol, options?.originUrl);
+  const [baseline, calendarWindow] = await Promise.all([
+    loadBaselineArchive(symbol, options?.originUrl),
+    getSymbolEarningsWindowStatus(symbol, 3)
+  ]);
+  const effectiveCacheTtlMs = calendarWindow.inWindow
+    ? 15 * 60 * 1000 // 15 minutes fast-capture during D..D+3 earnings window
+    : MEMORY_CACHE_TTL_MS;
   const archiveLastPeriod =
     baseline && baseline.donemler.length > 0
       ? baseline.donemler[baseline.donemler.length - 1]
@@ -343,10 +352,12 @@ export async function getSelfRenewingBilanco(
           newQuartersAdded: [],
           totalQuarters: baseline.donemler.length,
           totalRows: baseline.kalemler.length,
-          cacheHit: false
+          cacheHit: false,
+          inEarningsWindow: calendarWindow.inWindow,
+          scheduledEarningsDate: calendarWindow.scheduledDate
         }
       };
-      MEMORY_CACHE.set(symbol, { result, expiresAt: now + MEMORY_CACHE_TTL_MS });
+      MEMORY_CACHE.set(symbol, { result, expiresAt: now + effectiveCacheTtlMs });
       return result;
     }
 
@@ -401,10 +412,12 @@ export async function getSelfRenewingBilanco(
           newQuartersAdded,
           totalQuarters: merged.donemler.length,
           totalRows: merged.kalemler.length,
-          cacheHit: false
+          cacheHit: false,
+          inEarningsWindow: calendarWindow.inWindow,
+          scheduledEarningsDate: calendarWindow.scheduledDate
         }
       };
-      MEMORY_CACHE.set(symbol, { result, expiresAt: now + MEMORY_CACHE_TTL_MS });
+      MEMORY_CACHE.set(symbol, { result, expiresAt: now + effectiveCacheTtlMs });
       return result;
     }
 
@@ -420,11 +433,16 @@ export async function getSelfRenewingBilanco(
         newQuartersAdded: [],
         totalQuarters: baseline.donemler.length,
         totalRows: baseline.kalemler.length,
-        cacheHit: false
+        cacheHit: false,
+        inEarningsWindow: calendarWindow.inWindow,
+        scheduledEarningsDate: calendarWindow.scheduledDate
       }
     };
-    // Shorter cache TTL on fallback (30 mins) so live sync retries sooner
-    MEMORY_CACHE.set(symbol, { result: fallbackResult, expiresAt: now + 30 * 60 * 1000 });
+    // Shorter cache TTL on fallback (15 min in earnings window, 30 min otherwise)
+    MEMORY_CACHE.set(symbol, {
+      result: fallbackResult,
+      expiresAt: now + Math.min(effectiveCacheTtlMs, 30 * 60 * 1000)
+    });
     return fallbackResult;
   }
 
@@ -495,9 +513,11 @@ export async function getSelfRenewingBilanco(
       newQuartersAdded: merged.donemler,
       totalQuarters: merged.donemler.length,
       totalRows: merged.kalemler.length,
-      cacheHit: false
+      cacheHit: false,
+      inEarningsWindow: calendarWindow.inWindow,
+      scheduledEarningsDate: calendarWindow.scheduledDate
     }
   };
-  MEMORY_CACHE.set(symbol, { result: liveOnlyResult, expiresAt: now + MEMORY_CACHE_TTL_MS });
+  MEMORY_CACHE.set(symbol, { result: liveOnlyResult, expiresAt: now + effectiveCacheTtlMs });
   return liveOnlyResult;
 }

@@ -50,6 +50,8 @@ export async function GET(
 
     const cacheHeader = forceRefresh
       ? "no-store"
+      : result.meta.inEarningsWindow
+      ? "public, s-maxage=900, stale-while-revalidate=3600"
       : "public, s-maxage=21600, stale-while-revalidate=86400";
 
     return NextResponse.json(
