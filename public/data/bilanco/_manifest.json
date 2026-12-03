@@ -1,0 +1,6382 @@
+{
+  "generatedAt": "2026-12-03T12:20:47.114Z",
+  "source": "isyatirim.com.tr (BIST Resmi Mali Tablo)",
+  "periodRange": "2020/3 - 2026/9",
+  "storageFormat": "Okunabilir Kompakt Sütunsal JSON (.json, UTF-8)",
+  "schemaLegend": {
+    "hisse": "Hisse Kodu",
+    "sektor": "Sektör",
+    "grup": "Mali Tablo Grubu (XI_29, XI_29K, UFRS_K, UFRS, UFRS_B)",
+    "paraBirimi": "Para Birimi (TRY)",
+    "guncelleme": "Güncelleme Tarihi",
+    "donemler": "Kronolojik Çeyrek Dizisi (2020/3 ... 2026/9)",
+    "kalemler": "Her satır: [kalemKodu, turkceAd, ingilizceAd, [donemDegerleri...]]"
+  },
+  "stats": {
+    "totalUniverse": 649,
+    "archivedStocks": 626,
+    "newlySaved": 619,
+    "alreadyCached": 4,
+    "noDataOrFund": 23,
+    "durationSeconds": 278.9,
+    "totalQuarters": 14977,
+    "totalJsonBytes": 22124591,
+    "totalJsonMB": 21.1
+  },
+  "stocks": [
+    {
+      "s": "A1CAP",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 35051
+    },
+    {
+      "s": "A1YEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34454
+    },
+    {
+      "s": "AAGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19313
+    },
+    {
+      "s": "ACSEL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35104
+    },
+    {
+      "s": "ADEL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37904
+    },
+    {
+      "s": "ADESE",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38336
+    },
+    {
+      "s": "ADGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28426
+    },
+    {
+      "s": "AEFES",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 45534
+    },
+    {
+      "s": "AFYON",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36875
+    },
+    {
+      "s": "AGESA",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 409,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 102301
+    },
+    {
+      "s": "AGHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 46721
+    },
+    {
+      "s": "AGROT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30413
+    },
+    {
+      "s": "AGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34588
+    },
+    {
+      "s": "AHGAZ",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 35371
+    },
+    {
+      "s": "AHSGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25301
+    },
+    {
+      "s": "AKBNK",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 50571
+    },
+    {
+      "s": "AKCNS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39885
+    },
+    {
+      "s": "AKENR",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39634
+    },
+    {
+      "s": "AKFGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38953
+    },
+    {
+      "s": "AKFIS",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27118
+    },
+    {
+      "s": "AKFYE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33498
+    },
+    {
+      "s": "AKGRT",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 10,
+      "rows": 409,
+      "from": "2021/12",
+      "to": "2024/9",
+      "bytes": 59467
+    },
+    {
+      "s": "AKHAN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 22017
+    },
+    {
+      "s": "AKMGY",
+      "sec": "Gayrimenkul",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34449
+    },
+    {
+      "s": "AKSA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41341
+    },
+    {
+      "s": "AKSEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41609
+    },
+    {
+      "s": "AKSGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39805
+    },
+    {
+      "s": "AKSUE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34545
+    },
+    {
+      "s": "AKYHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36283
+    },
+    {
+      "s": "ALARK",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44346
+    },
+    {
+      "s": "ALBRK",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 175,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 47446
+    },
+    {
+      "s": "ALBTN",
+      "sec": "Taş, Toprak, Çimento",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19582
+    },
+    {
+      "s": "ALCAR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38663
+    },
+    {
+      "s": "ALCTL",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36736
+    },
+    {
+      "s": "ALFAS",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33951
+    },
+    {
+      "s": "ALGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36312
+    },
+    {
+      "s": "ALKA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36632
+    },
+    {
+      "s": "ALKIM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37865
+    },
+    {
+      "s": "ALKLC",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27019
+    },
+    {
+      "s": "ALTNY",
+      "sec": "Teknoloji",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28248
+    },
+    {
+      "s": "ALVES",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/6",
+      "bytes": 27123
+    },
+    {
+      "s": "ANELE",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39895
+    },
+    {
+      "s": "ANGEN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 35984
+    },
+    {
+      "s": "ANHYT",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 409,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 100556
+    },
+    {
+      "s": "ANSGR",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 409,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 98031
+    },
+    {
+      "s": "ARASE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 37540
+    },
+    {
+      "s": "ARCLK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44694
+    },
+    {
+      "s": "ARDYZ",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36763
+    },
+    {
+      "s": "ARENA",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 37733
+    },
+    {
+      "s": "ARFYE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 20906
+    },
+    {
+      "s": "ARMGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26194
+    },
+    {
+      "s": "ARSAN",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38560
+    },
+    {
+      "s": "ARTMS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28792
+    },
+    {
+      "s": "ARZUM",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36939
+    },
+    {
+      "s": "ASELS",
+      "sec": "Teknoloji",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44331
+    },
+    {
+      "s": "ASGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30183
+    },
+    {
+      "s": "ASTOR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34043
+    },
+    {
+      "s": "ASUZU",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40370
+    },
+    {
+      "s": "ATAGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31771
+    },
+    {
+      "s": "ATAKP",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31000
+    },
+    {
+      "s": "ATATP",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36976
+    },
+    {
+      "s": "ATATR",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 22192
+    },
+    {
+      "s": "ATEKS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37771
+    },
+    {
+      "s": "ATLAS",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30460
+    },
+    {
+      "s": "ATSYH",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31792
+    },
+    {
+      "s": "AVGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32343
+    },
+    {
+      "s": "AVHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35087
+    },
+    {
+      "s": "AVOD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37912
+    },
+    {
+      "s": "AVPGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30424
+    },
+    {
+      "s": "AVTUR",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32322
+    },
+    {
+      "s": "AYCES",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35070
+    },
+    {
+      "s": "AYDEM",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38251
+    },
+    {
+      "s": "AYEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40339
+    },
+    {
+      "s": "AYES",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 24310
+    },
+    {
+      "s": "AYGAZ",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41871
+    },
+    {
+      "s": "AZTEK",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34722
+    },
+    {
+      "s": "BAGFS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38871
+    },
+    {
+      "s": "BAHKM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26502
+    },
+    {
+      "s": "BAKAB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37693
+    },
+    {
+      "s": "BALAT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 22121
+    },
+    {
+      "s": "BALSU",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 13,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/3",
+      "bytes": 24373
+    },
+    {
+      "s": "BANVT",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40307
+    },
+    {
+      "s": "BARMA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33277
+    },
+    {
+      "s": "BASCM",
+      "sec": "Taş, Toprak, Çimento",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 25010
+    },
+    {
+      "s": "BASGZ",
+      "sec": "Utilities",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38714
+    },
+    {
+      "s": "BAYRK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34944
+    },
+    {
+      "s": "BEGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28764
+    },
+    {
+      "s": "BERA",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42339
+    },
+    {
+      "s": "BESLR",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41324
+    },
+    {
+      "s": "BESTE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 20714
+    },
+    {
+      "s": "BETAE",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19956
+    },
+    {
+      "s": "BEYAZ",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35817
+    },
+    {
+      "s": "BFREN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35850
+    },
+    {
+      "s": "BIENY",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33354
+    },
+    {
+      "s": "BIGCH",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30920
+    },
+    {
+      "s": "BIGEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25169
+    },
+    {
+      "s": "BIGTK",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34698
+    },
+    {
+      "s": "BIMAS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42669
+    },
+    {
+      "s": "BINBN",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26300
+    },
+    {
+      "s": "BINHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 18,
+      "rows": 147,
+      "from": "2022/6",
+      "to": "2026/9",
+      "bytes": 26711
+    },
+    {
+      "s": "BIOEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37607
+    },
+    {
+      "s": "BIZIM",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38933
+    },
+    {
+      "s": "BJKAS",
+      "sec": "Spor",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 37481
+    },
+    {
+      "s": "BKRGY",
+      "sec": "Gayrimenkul",
+      "fg": "XI_29",
+      "q": 6,
+      "rows": 147,
+      "from": "2024/12",
+      "to": "2026/9",
+      "bytes": 16290
+    },
+    {
+      "s": "BLCYT",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37685
+    },
+    {
+      "s": "BLUME",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34954
+    },
+    {
+      "s": "BMSCH",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35520
+    },
+    {
+      "s": "BMSTL",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33936
+    },
+    {
+      "s": "BNTAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35482
+    },
+    {
+      "s": "BOBET",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37133
+    },
+    {
+      "s": "BORLS",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 30006
+    },
+    {
+      "s": "BORSK",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/6",
+      "bytes": 29185
+    },
+    {
+      "s": "BOSSA",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38299
+    },
+    {
+      "s": "BRISA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41836
+    },
+    {
+      "s": "BRKO",
+      "sec": "Consumer Durables",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33900
+    },
+    {
+      "s": "BRKSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36212
+    },
+    {
+      "s": "BRKVY",
+      "sec": "Finans",
+      "fg": "UFRS_B",
+      "q": 21,
+      "rows": 192,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34388
+    },
+    {
+      "s": "BRLSM",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36974
+    },
+    {
+      "s": "BRMEN",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33180
+    },
+    {
+      "s": "BRSAN",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40560
+    },
+    {
+      "s": "BRYAT",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34456
+    },
+    {
+      "s": "BSOKE",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37994
+    },
+    {
+      "s": "BTCIM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40216
+    },
+    {
+      "s": "BUCIM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41146
+    },
+    {
+      "s": "BULGS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 23343
+    },
+    {
+      "s": "BURCE",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36720
+    },
+    {
+      "s": "BURVA",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34125
+    },
+    {
+      "s": "BVSAN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31183
+    },
+    {
+      "s": "BYDNR",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31055
+    },
+    {
+      "s": "CANTE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 37618
+    },
+    {
+      "s": "CASA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30719
+    },
+    {
+      "s": "CATES",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28825
+    },
+    {
+      "s": "CCOLA",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44167
+    },
+    {
+      "s": "CELHA",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36758
+    },
+    {
+      "s": "CEMAS",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38232
+    },
+    {
+      "s": "CEMTS",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38206
+    },
+    {
+      "s": "CEMZY",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27304
+    },
+    {
+      "s": "CEOEM",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34691
+    },
+    {
+      "s": "CGCAM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25750
+    },
+    {
+      "s": "CIMSA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42313
+    },
+    {
+      "s": "CITAS",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19520
+    },
+    {
+      "s": "CLEBI",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41393
+    },
+    {
+      "s": "CMBTN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36152
+    },
+    {
+      "s": "CMENT",
+      "sec": "Non-Energy Minerals",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40627
+    },
+    {
+      "s": "CONSE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33865
+    },
+    {
+      "s": "COSMO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34842
+    },
+    {
+      "s": "CRDFA",
+      "sec": "Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38708
+    },
+    {
+      "s": "CRFSA",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39306
+    },
+    {
+      "s": "CUSAN",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38567
+    },
+    {
+      "s": "CVKMD",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32366
+    },
+    {
+      "s": "CWENE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32625
+    },
+    {
+      "s": "DAGI",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37015
+    },
+    {
+      "s": "DAPGM",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/9",
+      "to": "2026/9",
+      "bytes": 35808
+    },
+    {
+      "s": "DARDL",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38193
+    },
+    {
+      "s": "DCTTR",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27785
+    },
+    {
+      "s": "DENGE",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 36186
+    },
+    {
+      "s": "DERHL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36689
+    },
+    {
+      "s": "DERIM",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35257
+    },
+    {
+      "s": "DESA",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38474
+    },
+    {
+      "s": "DESPC",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36026
+    },
+    {
+      "s": "DEVA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40549
+    },
+    {
+      "s": "DGATE",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37023
+    },
+    {
+      "s": "DGGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35605
+    },
+    {
+      "s": "DGNMO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39032
+    },
+    {
+      "s": "DIRIT",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30022
+    },
+    {
+      "s": "DITAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37157
+    },
+    {
+      "s": "DMRGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 29171
+    },
+    {
+      "s": "DMSAS",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37038
+    },
+    {
+      "s": "DNISI",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36046
+    },
+    {
+      "s": "DOAS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42441
+    },
+    {
+      "s": "DOFER",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28080
+    },
+    {
+      "s": "DOFRB",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 12,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 22336
+    },
+    {
+      "s": "DOGUB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32022
+    },
+    {
+      "s": "DOHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 45767
+    },
+    {
+      "s": "DOKTA",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39154
+    },
+    {
+      "s": "DSTKF",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 15,
+      "rows": 184,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 30440
+    },
+    {
+      "s": "DUNYH",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33727
+    },
+    {
+      "s": "DURDO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38005
+    },
+    {
+      "s": "DURKN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26257
+    },
+    {
+      "s": "DYOBY",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39862
+    },
+    {
+      "s": "DZGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35259
+    },
+    {
+      "s": "EBEBK",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32144
+    },
+    {
+      "s": "ECILC",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41345
+    },
+    {
+      "s": "ECOGR",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 12,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 23405
+    },
+    {
+      "s": "ECZYT",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33350
+    },
+    {
+      "s": "EDATA",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35560
+    },
+    {
+      "s": "EDIP",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35975
+    },
+    {
+      "s": "EFOR",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28002
+    },
+    {
+      "s": "EGEEN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39297
+    },
+    {
+      "s": "EGEGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26029
+    },
+    {
+      "s": "EGEPO",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34955
+    },
+    {
+      "s": "EGGUB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38290
+    },
+    {
+      "s": "EGPRO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39819
+    },
+    {
+      "s": "EGSER",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38220
+    },
+    {
+      "s": "EKDMR",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19963
+    },
+    {
+      "s": "EKGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39605
+    },
+    {
+      "s": "EKIM",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19890
+    },
+    {
+      "s": "EKIZ",
+      "sec": "Process Industries",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32130
+    },
+    {
+      "s": "EKOS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30779
+    },
+    {
+      "s": "EKSUN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32567
+    },
+    {
+      "s": "ELITE",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34872
+    },
+    {
+      "s": "EMKEL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 35708
+    },
+    {
+      "s": "EMNIS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34024
+    },
+    {
+      "s": "EMPAE",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21514
+    },
+    {
+      "s": "ENDAE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26114
+    },
+    {
+      "s": "ENERY",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33408
+    },
+    {
+      "s": "ENJSA",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41854
+    },
+    {
+      "s": "ENKAI",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44416
+    },
+    {
+      "s": "ENPRA",
+      "sec": "Banka",
+      "fg": "UFRS",
+      "q": 11,
+      "rows": 192,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 26313
+    },
+    {
+      "s": "ENSRI",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32573
+    },
+    {
+      "s": "ENTRA",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28267
+    },
+    {
+      "s": "EPLAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38339
+    },
+    {
+      "s": "ERBOS",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36312
+    },
+    {
+      "s": "ERCB",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 36677
+    },
+    {
+      "s": "EREGL",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 45158
+    },
+    {
+      "s": "ERSU",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33243
+    },
+    {
+      "s": "ESCAR",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36632
+    },
+    {
+      "s": "ESCOM",
+      "sec": "Electronic Technology",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31192
+    },
+    {
+      "s": "ESEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38093
+    },
+    {
+      "s": "ETILR",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35417
+    },
+    {
+      "s": "ETYAT",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30441
+    },
+    {
+      "s": "EUHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32635
+    },
+    {
+      "s": "EUKYO",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30297
+    },
+    {
+      "s": "EUPWR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32547
+    },
+    {
+      "s": "EUREN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 35309
+    },
+    {
+      "s": "EUYO",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30623
+    },
+    {
+      "s": "EYGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2021/9",
+      "to": "2026/9",
+      "bytes": 30384
+    },
+    {
+      "s": "FADE",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36729
+    },
+    {
+      "s": "FENER",
+      "sec": "Spor",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 37397
+    },
+    {
+      "s": "FLAP",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35146
+    },
+    {
+      "s": "FMIZP",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35028
+    },
+    {
+      "s": "FONET",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35250
+    },
+    {
+      "s": "FORMT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36299
+    },
+    {
+      "s": "FORTE",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31184
+    },
+    {
+      "s": "FRIGO",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36565
+    },
+    {
+      "s": "FRMPL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21626
+    },
+    {
+      "s": "FROTO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44163
+    },
+    {
+      "s": "FZLGY",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31111
+    },
+    {
+      "s": "GARAN",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 52825
+    },
+    {
+      "s": "GARFA",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39858
+    },
+    {
+      "s": "GATEG",
+      "sec": "Commercial Services",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32913
+    },
+    {
+      "s": "GEDIK",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39190
+    },
+    {
+      "s": "GEDZA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36604
+    },
+    {
+      "s": "GENIL",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38905
+    },
+    {
+      "s": "GENKM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21740
+    },
+    {
+      "s": "GENTS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39332
+    },
+    {
+      "s": "GEREL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37525
+    },
+    {
+      "s": "GESAN",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39178
+    },
+    {
+      "s": "GIPTA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30179
+    },
+    {
+      "s": "GLBMD",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36134
+    },
+    {
+      "s": "GLCVY",
+      "sec": "Finans",
+      "fg": "UFRS_B",
+      "q": 26,
+      "rows": 192,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 38520
+    },
+    {
+      "s": "GLRMK",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28003
+    },
+    {
+      "s": "GLRYH",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41365
+    },
+    {
+      "s": "GLYHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44569
+    },
+    {
+      "s": "GMTAS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 33776
+    },
+    {
+      "s": "GOKNR",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33256
+    },
+    {
+      "s": "GOLDA",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19522
+    },
+    {
+      "s": "GOLTS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39322
+    },
+    {
+      "s": "GOODY",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38094
+    },
+    {
+      "s": "GOZDE",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34010
+    },
+    {
+      "s": "GRNYO",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30996
+    },
+    {
+      "s": "GRSEL",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/9",
+      "to": "2026/9",
+      "bytes": 36614
+    },
+    {
+      "s": "GRTHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31319
+    },
+    {
+      "s": "GSDDE",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36671
+    },
+    {
+      "s": "GSDHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40270
+    },
+    {
+      "s": "GSRAY",
+      "sec": "Spor",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 38270
+    },
+    {
+      "s": "GUBRF",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42199
+    },
+    {
+      "s": "GUNDG",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/6",
+      "bytes": 25523
+    },
+    {
+      "s": "GWIND",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37126
+    },
+    {
+      "s": "GZNMI",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34090
+    },
+    {
+      "s": "HALKB",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 52589
+    },
+    {
+      "s": "HATEK",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37194
+    },
+    {
+      "s": "HATSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31595
+    },
+    {
+      "s": "HDFGS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32908
+    },
+    {
+      "s": "HEDEF",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 32663
+    },
+    {
+      "s": "HEKTS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41451
+    },
+    {
+      "s": "HKTM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34084
+    },
+    {
+      "s": "HLGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36975
+    },
+    {
+      "s": "HOROZ",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27963
+    },
+    {
+      "s": "HRKET",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28677
+    },
+    {
+      "s": "HTTBT",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/9",
+      "to": "2026/9",
+      "bytes": 34099
+    },
+    {
+      "s": "HUBVC",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31238
+    },
+    {
+      "s": "HUNER",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/9",
+      "to": "2026/9",
+      "bytes": 34590
+    },
+    {
+      "s": "HURGZ",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39275
+    },
+    {
+      "s": "ICBCT",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43514
+    },
+    {
+      "s": "ICUGS",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31732
+    },
+    {
+      "s": "IDGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32472
+    },
+    {
+      "s": "IEYHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39329
+    },
+    {
+      "s": "IHAAS",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34293
+    },
+    {
+      "s": "IHEVA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38258
+    },
+    {
+      "s": "IHGZT",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37638
+    },
+    {
+      "s": "IHLAS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41691
+    },
+    {
+      "s": "IHLGM",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38414
+    },
+    {
+      "s": "IHYAY",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39271
+    },
+    {
+      "s": "IMASM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33803
+    },
+    {
+      "s": "INDES",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40216
+    },
+    {
+      "s": "INFO",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37816
+    },
+    {
+      "s": "INGRM",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36895
+    },
+    {
+      "s": "INTEK",
+      "sec": "Process Industries",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 22736
+    },
+    {
+      "s": "INTEM",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36508
+    },
+    {
+      "s": "INTET",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 7,
+      "rows": 147,
+      "from": "2024/12",
+      "to": "2026/9",
+      "bytes": 18404
+    },
+    {
+      "s": "INVEO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34519
+    },
+    {
+      "s": "INVES",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32218
+    },
+    {
+      "s": "ISBIR",
+      "sec": "Process Industries",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 25877
+    },
+    {
+      "s": "ISBTR",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38029
+    },
+    {
+      "s": "ISCTR",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 54167
+    },
+    {
+      "s": "ISDMR",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42297
+    },
+    {
+      "s": "ISFIN",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43581
+    },
+    {
+      "s": "ISGSY",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32748
+    },
+    {
+      "s": "ISGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38313
+    },
+    {
+      "s": "ISKPL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37298
+    },
+    {
+      "s": "ISMEN",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42518
+    },
+    {
+      "s": "ISSEN",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 36963
+    },
+    {
+      "s": "ISVEA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19635
+    },
+    {
+      "s": "ISYAT",
+      "sec": "Miscellaneous",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32026
+    },
+    {
+      "s": "IZENR",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31362
+    },
+    {
+      "s": "IZFAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34657
+    },
+    {
+      "s": "IZINV",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34007
+    },
+    {
+      "s": "IZMDC",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41425
+    },
+    {
+      "s": "JANTS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39063
+    },
+    {
+      "s": "KAPLM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35741
+    },
+    {
+      "s": "KARCL",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20195
+    },
+    {
+      "s": "KAREL",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40538
+    },
+    {
+      "s": "KARSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40467
+    },
+    {
+      "s": "KARTN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38550
+    },
+    {
+      "s": "KATMR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38713
+    },
+    {
+      "s": "KAYSE",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/3",
+      "bytes": 32890
+    },
+    {
+      "s": "KBORU",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30114
+    },
+    {
+      "s": "KCAER",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 36704
+    },
+    {
+      "s": "KCHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 49069
+    },
+    {
+      "s": "KENT",
+      "sec": "Consumer Non-Durables",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38317
+    },
+    {
+      "s": "KERVN",
+      "sec": "Consumer Services",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37030
+    },
+    {
+      "s": "KFEIN",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38538
+    },
+    {
+      "s": "KGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36382
+    },
+    {
+      "s": "KIMMR",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 35369
+    },
+    {
+      "s": "KLGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37707
+    },
+    {
+      "s": "KLKIM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38659
+    },
+    {
+      "s": "KLMSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39489
+    },
+    {
+      "s": "KLNMA",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 24,
+      "rows": 192,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 41902
+    },
+    {
+      "s": "KLRHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 37064
+    },
+    {
+      "s": "KLSER",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33649
+    },
+    {
+      "s": "KLSYN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34349
+    },
+    {
+      "s": "KLYPV",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25870
+    },
+    {
+      "s": "KMPUR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34781
+    },
+    {
+      "s": "KNFRT",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36944
+    },
+    {
+      "s": "KOCMT",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27291
+    },
+    {
+      "s": "KONKA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 35618
+    },
+    {
+      "s": "KONTR",
+      "sec": "Utilities",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 39213
+    },
+    {
+      "s": "KONYA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38113
+    },
+    {
+      "s": "KOPOL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31651
+    },
+    {
+      "s": "KORDS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42573
+    },
+    {
+      "s": "KOTON",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 29244
+    },
+    {
+      "s": "KPEKS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20229
+    },
+    {
+      "s": "KRDMA",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40389
+    },
+    {
+      "s": "KRDMB",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39624
+    },
+    {
+      "s": "KRDMD",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41774
+    },
+    {
+      "s": "KRGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33602
+    },
+    {
+      "s": "KRONT",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36538
+    },
+    {
+      "s": "KRPLS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31829
+    },
+    {
+      "s": "KRSTL",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36407
+    },
+    {
+      "s": "KRTEK",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37026
+    },
+    {
+      "s": "KRVGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40365
+    },
+    {
+      "s": "KSTUR",
+      "sec": "Consumer Services",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 23052
+    },
+    {
+      "s": "KTLEV",
+      "sec": "Finans",
+      "fg": "XI_29K",
+      "q": 20,
+      "rows": 184,
+      "from": "2020/12",
+      "to": "2026/6",
+      "bytes": 31021
+    },
+    {
+      "s": "KTSKR",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35432
+    },
+    {
+      "s": "KUTPO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37991
+    },
+    {
+      "s": "KUVVA",
+      "sec": "Consumer Durables",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34246
+    },
+    {
+      "s": "KUYAS",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 36307
+    },
+    {
+      "s": "KZBGY",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 33065
+    },
+    {
+      "s": "KZGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28262
+    },
+    {
+      "s": "LIDER",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33125
+    },
+    {
+      "s": "LIDFA",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38895
+    },
+    {
+      "s": "LILAK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28617
+    },
+    {
+      "s": "LINK",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34568
+    },
+    {
+      "s": "LKMNH",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37960
+    },
+    {
+      "s": "LMKDC",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28837
+    },
+    {
+      "s": "LOGO",
+      "sec": "Technology Services",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39883
+    },
+    {
+      "s": "LRSHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40919
+    },
+    {
+      "s": "LUKSK",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36055
+    },
+    {
+      "s": "LXGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21508
+    },
+    {
+      "s": "LYDHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34323
+    },
+    {
+      "s": "LYDYE",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32446
+    },
+    {
+      "s": "MAALT",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34248
+    },
+    {
+      "s": "MACKO",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30901
+    },
+    {
+      "s": "MAGEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 36319
+    },
+    {
+      "s": "MAKIM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32072
+    },
+    {
+      "s": "MAKTK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35906
+    },
+    {
+      "s": "MANAS",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 33945
+    },
+    {
+      "s": "MARBL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30816
+    },
+    {
+      "s": "MARMR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 5,
+      "rows": 147,
+      "from": "2025/9",
+      "to": "2026/9",
+      "bytes": 14942
+    },
+    {
+      "s": "MARTI",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 38029
+    },
+    {
+      "s": "MASFN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20030
+    },
+    {
+      "s": "MAVI",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 40136
+    },
+    {
+      "s": "MCARD",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21786
+    },
+    {
+      "s": "MEDTR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37623
+    },
+    {
+      "s": "MEGAP",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 33481
+    },
+    {
+      "s": "MEGMT",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31441
+    },
+    {
+      "s": "MEKAG",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 29810
+    },
+    {
+      "s": "MEPET",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36982
+    },
+    {
+      "s": "MERCN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37651
+    },
+    {
+      "s": "MERIT",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 31867
+    },
+    {
+      "s": "MERKO",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 35148
+    },
+    {
+      "s": "METEN",
+      "sec": "Utilities",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19816
+    },
+    {
+      "s": "METRO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32919
+    },
+    {
+      "s": "MEYSU",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21734
+    },
+    {
+      "s": "MGROS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42654
+    },
+    {
+      "s": "MHRGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27768
+    },
+    {
+      "s": "MIATK",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34998
+    },
+    {
+      "s": "MMCAS",
+      "sec": "Transportation",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 29962
+    },
+    {
+      "s": "MNDRS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40212
+    },
+    {
+      "s": "MNDTR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38642
+    },
+    {
+      "s": "MOBTL",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 37230
+    },
+    {
+      "s": "MOGAN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31608
+    },
+    {
+      "s": "MOPAS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25958
+    },
+    {
+      "s": "MPARK",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41208
+    },
+    {
+      "s": "MRGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 34485
+    },
+    {
+      "s": "MRSHL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37736
+    },
+    {
+      "s": "MSGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34263
+    },
+    {
+      "s": "MTRKS",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34219
+    },
+    {
+      "s": "MTRYO",
+      "sec": "Miscellaneous",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30661
+    },
+    {
+      "s": "MZHLD",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38490
+    },
+    {
+      "s": "NATEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38821
+    },
+    {
+      "s": "NETAS",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39746
+    },
+    {
+      "s": "NETCD",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 10,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20286
+    },
+    {
+      "s": "NIBAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34134
+    },
+    {
+      "s": "NTGAZ",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36348
+    },
+    {
+      "s": "NTHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42071
+    },
+    {
+      "s": "NUGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36128
+    },
+    {
+      "s": "NUHCM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41137
+    },
+    {
+      "s": "OBAMS",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 29932
+    },
+    {
+      "s": "OBASE",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32670
+    },
+    {
+      "s": "ODAS",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41485
+    },
+    {
+      "s": "ODINE",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27502
+    },
+    {
+      "s": "OFSYM",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32035
+    },
+    {
+      "s": "ONCSM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30306
+    },
+    {
+      "s": "ONRYT",
+      "sec": "Teknoloji",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27152
+    },
+    {
+      "s": "ORCAY",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34104
+    },
+    {
+      "s": "ORGE",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36870
+    },
+    {
+      "s": "ORMA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 24724
+    },
+    {
+      "s": "ORZAX",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20165
+    },
+    {
+      "s": "OSMEN",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36862
+    },
+    {
+      "s": "OSTIM",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37366
+    },
+    {
+      "s": "OTKAR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41875
+    },
+    {
+      "s": "OTTO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33193
+    },
+    {
+      "s": "OYAKC",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41696
+    },
+    {
+      "s": "OYAYO",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 29611
+    },
+    {
+      "s": "OYLUM",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35649
+    },
+    {
+      "s": "OYYAT",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39538
+    },
+    {
+      "s": "OZATD",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 16,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26728
+    },
+    {
+      "s": "OZGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34660
+    },
+    {
+      "s": "OZKGY",
+      "sec": "Gayrimenkul",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39413
+    },
+    {
+      "s": "OZRDN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34696
+    },
+    {
+      "s": "OZSUB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33697
+    },
+    {
+      "s": "OZYSR",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28179
+    },
+    {
+      "s": "PAGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34742
+    },
+    {
+      "s": "PAHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20371
+    },
+    {
+      "s": "PAMEL",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33878
+    },
+    {
+      "s": "PAPIL",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 34207
+    },
+    {
+      "s": "PARSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39319
+    },
+    {
+      "s": "PASEU",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30788
+    },
+    {
+      "s": "PATEK",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 19,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 29914
+    },
+    {
+      "s": "PCILT",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 35759
+    },
+    {
+      "s": "PEKGY",
+      "sec": "Gayrimenkul",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 36030
+    },
+    {
+      "s": "PENGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36528
+    },
+    {
+      "s": "PENTA",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37431
+    },
+    {
+      "s": "PETKM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 42776
+    },
+    {
+      "s": "PETUN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39636
+    },
+    {
+      "s": "PGSUS",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43086
+    },
+    {
+      "s": "PINSU",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37435
+    },
+    {
+      "s": "PKART",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34550
+    },
+    {
+      "s": "PKENT",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34419
+    },
+    {
+      "s": "PLTUR",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32016
+    },
+    {
+      "s": "PNLSN",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/9",
+      "to": "2026/9",
+      "bytes": 35620
+    },
+    {
+      "s": "PNSUT",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39554
+    },
+    {
+      "s": "POLHO",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40503
+    },
+    {
+      "s": "POLTK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34294
+    },
+    {
+      "s": "PRDGS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2021/6",
+      "to": "2026/9",
+      "bytes": 26506
+    },
+    {
+      "s": "PRKAB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38181
+    },
+    {
+      "s": "PRKME",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37087
+    },
+    {
+      "s": "PRZMA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34017
+    },
+    {
+      "s": "PSDTC",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34697
+    },
+    {
+      "s": "PSGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 34806
+    },
+    {
+      "s": "QNBFK",
+      "sec": "Banka",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40483
+    },
+    {
+      "s": "QNBTR",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 49971
+    },
+    {
+      "s": "QUAGR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39068
+    },
+    {
+      "s": "QUICK",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 7,
+      "rows": 409,
+      "from": "2023/12",
+      "to": "2026/6",
+      "bytes": 54759
+    },
+    {
+      "s": "RALYH",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37557
+    },
+    {
+      "s": "RAYSG",
+      "sec": "Finans",
+      "fg": "UFRS",
+      "q": 27,
+      "rows": 405,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 88559
+    },
+    {
+      "s": "REEDR",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32843
+    },
+    {
+      "s": "RGYAS",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 29672
+    },
+    {
+      "s": "RNPOL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 34440
+    },
+    {
+      "s": "RODRG",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33225
+    },
+    {
+      "s": "RTALB",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37687
+    },
+    {
+      "s": "RUBNS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32757
+    },
+    {
+      "s": "RUZYE",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35588
+    },
+    {
+      "s": "RYGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37180
+    },
+    {
+      "s": "RYSAS",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39940
+    },
+    {
+      "s": "SAFKR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36700
+    },
+    {
+      "s": "SAHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 50495
+    },
+    {
+      "s": "SAMAT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33293
+    },
+    {
+      "s": "SANEL",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34517
+    },
+    {
+      "s": "SANFM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36911
+    },
+    {
+      "s": "SANKO",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35941
+    },
+    {
+      "s": "SARAE",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20312
+    },
+    {
+      "s": "SARKY",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41144
+    },
+    {
+      "s": "SASA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41011
+    },
+    {
+      "s": "SAYAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37103
+    },
+    {
+      "s": "SDTTR",
+      "sec": "Teknoloji",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32480
+    },
+    {
+      "s": "SEGMN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27395
+    },
+    {
+      "s": "SEGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32173
+    },
+    {
+      "s": "SEKFK",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39799
+    },
+    {
+      "s": "SEKUR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36627
+    },
+    {
+      "s": "SELEC",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40100
+    },
+    {
+      "s": "SELVA",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35811
+    },
+    {
+      "s": "SERNT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 26002
+    },
+    {
+      "s": "SEYKM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34550
+    },
+    {
+      "s": "SILVR",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36288
+    },
+    {
+      "s": "SISE",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 46812
+    },
+    {
+      "s": "SKBNK",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 48389
+    },
+    {
+      "s": "SKTAS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39270
+    },
+    {
+      "s": "SKYLP",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35174
+    },
+    {
+      "s": "SKYMD",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 31090
+    },
+    {
+      "s": "SMART",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 34906
+    },
+    {
+      "s": "SMRTG",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 35478
+    },
+    {
+      "s": "SMRVA",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "UFRS_B",
+      "q": 15,
+      "rows": 192,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 30293
+    },
+    {
+      "s": "SNGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39205
+    },
+    {
+      "s": "SNICA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 23,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32646
+    },
+    {
+      "s": "SNPAM",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36209
+    },
+    {
+      "s": "SODSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 23034
+    },
+    {
+      "s": "SOHOE",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19366
+    },
+    {
+      "s": "SOKE",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32642
+    },
+    {
+      "s": "SOKM",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39871
+    },
+    {
+      "s": "SONME",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33052
+    },
+    {
+      "s": "SRVGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37774
+    },
+    {
+      "s": "SSAAT",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19990
+    },
+    {
+      "s": "SUMAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 23000
+    },
+    {
+      "s": "SUNTK",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 36171
+    },
+    {
+      "s": "SURGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 18,
+      "rows": 147,
+      "from": "2022/6",
+      "to": "2026/9",
+      "bytes": 25713
+    },
+    {
+      "s": "SUWEN",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 33932
+    },
+    {
+      "s": "SVGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 20000
+    },
+    {
+      "s": "TABGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32146
+    },
+    {
+      "s": "TARKM",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 29859
+    },
+    {
+      "s": "TATEN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 30948
+    },
+    {
+      "s": "TATGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38764
+    },
+    {
+      "s": "TAVHL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44659
+    },
+    {
+      "s": "TBORG",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40358
+    },
+    {
+      "s": "TCELL",
+      "sec": "İletişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 47844
+    },
+    {
+      "s": "TCKRC",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 27665
+    },
+    {
+      "s": "TDGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33010
+    },
+    {
+      "s": "TEHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 33485
+    },
+    {
+      "s": "TEKTU",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35844
+    },
+    {
+      "s": "TERA",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 21,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/6",
+      "bytes": 31846
+    },
+    {
+      "s": "TEZOL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 36740
+    },
+    {
+      "s": "TGSAS",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33885
+    },
+    {
+      "s": "THYAO",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 46035
+    },
+    {
+      "s": "TKFEN",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44990
+    },
+    {
+      "s": "TKNKA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19818
+    },
+    {
+      "s": "TKNSA",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38841
+    },
+    {
+      "s": "TLMAN",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35933
+    },
+    {
+      "s": "TMPOL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36454
+    },
+    {
+      "s": "TMSN",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38775
+    },
+    {
+      "s": "TNZTP",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 22,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 32897
+    },
+    {
+      "s": "TOASO",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43760
+    },
+    {
+      "s": "TRALT",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40179
+    },
+    {
+      "s": "TRCAS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36242
+    },
+    {
+      "s": "TRENJ",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41767
+    },
+    {
+      "s": "TRGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39043
+    },
+    {
+      "s": "TRHOL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/6",
+      "bytes": 31760
+    },
+    {
+      "s": "TRILC",
+      "sec": "Health Technology",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35417
+    },
+    {
+      "s": "TRMET",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41736
+    },
+    {
+      "s": "TSGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33810
+    },
+    {
+      "s": "TSKB",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 48627
+    },
+    {
+      "s": "TSPOR",
+      "sec": "Spor",
+      "fg": "XI_29",
+      "q": 25,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/3",
+      "bytes": 37077
+    },
+    {
+      "s": "TTKOM",
+      "sec": "İletişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 45333
+    },
+    {
+      "s": "TTRAK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40583
+    },
+    {
+      "s": "TUCLK",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37121
+    },
+    {
+      "s": "TUKAS",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38658
+    },
+    {
+      "s": "TUPRS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 44884
+    },
+    {
+      "s": "TUREX",
+      "sec": "Ulaştırma",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36317
+    },
+    {
+      "s": "TURGG",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31364
+    },
+    {
+      "s": "TURSG",
+      "sec": "Finans",
+      "fg": "UFRS_K",
+      "q": 26,
+      "rows": 409,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 92305
+    },
+    {
+      "s": "UCAYM",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 21731
+    },
+    {
+      "s": "UFUK",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33163
+    },
+    {
+      "s": "ULAS",
+      "sec": "Turizm",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32610
+    },
+    {
+      "s": "ULKER",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43134
+    },
+    {
+      "s": "ULUFA",
+      "sec": "Finans",
+      "fg": "XI_29K",
+      "q": 26,
+      "rows": 184,
+      "from": "2020/6",
+      "to": "2026/9",
+      "bytes": 37993
+    },
+    {
+      "s": "ULUSE",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37675
+    },
+    {
+      "s": "ULUUN",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 41522
+    },
+    {
+      "s": "UNLU",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37920
+    },
+    {
+      "s": "USAK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36923
+    },
+    {
+      "s": "USHOL",
+      "sec": "Distribution Services",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 32915
+    },
+    {
+      "s": "VAKBN",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 52870
+    },
+    {
+      "s": "VAKFA",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29K",
+      "q": 15,
+      "rows": 184,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 28895
+    },
+    {
+      "s": "VAKFN",
+      "sec": "Finans",
+      "fg": "XI_29K",
+      "q": 27,
+      "rows": 184,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38977
+    },
+    {
+      "s": "VAKKO",
+      "sec": "Ticaret",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38643
+    },
+    {
+      "s": "VANGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31159
+    },
+    {
+      "s": "VBTYZ",
+      "sec": "Bilişim",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37006
+    },
+    {
+      "s": "VERTU",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 31115
+    },
+    {
+      "s": "VERUS",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38587
+    },
+    {
+      "s": "VESBE",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 40775
+    },
+    {
+      "s": "VESTL",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43744
+    },
+    {
+      "s": "VEYAS",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 9,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 20195
+    },
+    {
+      "s": "VKFYO",
+      "sec": "Aracı Kurum ve Finans",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 30450
+    },
+    {
+      "s": "VKGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36738
+    },
+    {
+      "s": "VKING",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37150
+    },
+    {
+      "s": "VRGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 20,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 27285
+    },
+    {
+      "s": "VSNMD",
+      "sec": "Madencilik",
+      "fg": "XI_29",
+      "q": 15,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 25482
+    },
+    {
+      "s": "YAPRK",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35862
+    },
+    {
+      "s": "YATAS",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 39896
+    },
+    {
+      "s": "YAYLA",
+      "sec": "İnşaat",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 33616
+    },
+    {
+      "s": "YBTAS",
+      "sec": "Taş, Toprak, Çimento",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 23132
+    },
+    {
+      "s": "YEOTK",
+      "sec": "Hizmetler",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 38666
+    },
+    {
+      "s": "YESIL",
+      "sec": "Holding",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 29263
+    },
+    {
+      "s": "YGGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37656
+    },
+    {
+      "s": "YIGIT",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 17,
+      "rows": 147,
+      "from": "2021/12",
+      "to": "2026/9",
+      "bytes": 28366
+    },
+    {
+      "s": "YKBNK",
+      "sec": "Banka",
+      "fg": "UFRS_K",
+      "q": 27,
+      "rows": 192,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 51946
+    },
+    {
+      "s": "YKSLN",
+      "sec": "Metal Ana",
+      "fg": "XI_29",
+      "q": 26,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35796
+    },
+    {
+      "s": "YONGA",
+      "sec": "Sınai",
+      "fg": "XI_29",
+      "q": 14,
+      "rows": 147,
+      "from": "2020/6",
+      "to": "2026/6",
+      "bytes": 23513
+    },
+    {
+      "s": "YUNSA",
+      "sec": "Tekstil",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37720
+    },
+    {
+      "s": "YYAPI",
+      "sec": "Industrial Services",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 36372
+    },
+    {
+      "s": "YYLGD",
+      "sec": "Gıda",
+      "fg": "XI_29",
+      "q": 24,
+      "rows": 147,
+      "from": "2020/12",
+      "to": "2026/9",
+      "bytes": 35428
+    },
+    {
+      "s": "ZEDUR",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 35585
+    },
+    {
+      "s": "ZERGY",
+      "sec": "Finans",
+      "fg": "XI_29",
+      "q": 10,
+      "rows": 147,
+      "from": "2023/12",
+      "to": "2026/9",
+      "bytes": 19679
+    },
+    {
+      "s": "ZGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 11,
+      "rows": 147,
+      "from": "2022/12",
+      "to": "2026/9",
+      "bytes": 20485
+    },
+    {
+      "s": "ZOREN",
+      "sec": "Elektrik",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 43052
+    },
+    {
+      "s": "ZRGYO",
+      "sec": "Gayrimenkul Yatırım Ortaklığı",
+      "fg": "XI_29",
+      "q": 27,
+      "rows": 147,
+      "from": "2020/3",
+      "to": "2026/9",
+      "bytes": 37900
+    }
+  ],
+  "skipped": [
+    {
+      "s": "ALTIN",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "APBDL",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "APX30",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "DMLKT",
+      "sec": "Sertifika / Gayrimenkul Sertifikası"
+    },
+    {
+      "s": "DOCO",
+      "sec": "Turizm"
+    },
+    {
+      "s": "GLDTR",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "GMSTR",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "ISGLK",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "OPK30",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "OPT25",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "OPTGY",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "OPTLR",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "OPX30",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "QTEMZ",
+      "sec": "Miscellaneous"
+    },
+    {
+      "s": "USDTR",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "Z30KE",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "Z30KP",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "ZGOLD",
+      "sec": "Borsa Yatırım Fonu / Sertifika"
+    },
+    {
+      "s": "ZPBDL",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "ZPLIB",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "ZPT10",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "ZRE20",
+      "sec": "Borsa Yatırım Fonu"
+    },
+    {
+      "s": "ZSR25",
+      "sec": "Borsa Yatırım Fonu"
+    }
+  ]
+}
