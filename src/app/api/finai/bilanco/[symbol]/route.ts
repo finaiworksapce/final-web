@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeSymbol } from "@/lib/api/finai-symbol";
 import { getSelfRenewingBilanco } from "@/lib/bilanco-service";
+import { getQuarterlyUsdTryRates } from "@/lib/usdtry-quarterly-rates";
 
 export async function GET(
   request: NextRequest,
@@ -54,11 +55,14 @@ export async function GET(
       ? "public, s-maxage=900, stale-while-revalidate=3600"
       : "public, s-maxage=21600, stale-while-revalidate=86400";
 
+    const fxRates = await getQuarterlyUsdTryRates(result.data.donemler);
+
     return NextResponse.json(
       {
         success: true,
         symbol,
         data: result.data,
+        fxRates,
         meta: result.meta
       },
       {

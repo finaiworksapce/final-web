@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BarChart3,
   Calendar,
   Check,
   ChevronDown,
   Download,
+  HelpCircle,
   RefreshCw,
   Table as TableIcon,
   X
@@ -13,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { BilancoDataset, BilancoRowTuple } from "@/lib/bilanco-service";
 import { getBilancoItemExplanation } from "@/data/bilanco-item-glossary";
+import { BASELINE_USDTRY_QUARTER_RATES } from "@/lib/usdtry-quarterly-rates";
 
 interface DetailedFinancialStatementsTableProps {
   symbol: string;
@@ -22,6 +25,10 @@ interface DetailedFinancialStatementsTableProps {
 
 type SectionTab = "balance" | "income" | "cashflow";
 type UnitScale = "exact" | "thousand" | "million";
+type CurrencyMode = "TRY" | "USD";
+type AnalysisViewMode = "amount" | "change" | "share";
+type FlowAggregationMode = "cumulative" | "isolated";
+type RowVisibilityMode = "active" | "all";
 
 interface ActiveTooltipState {
   title: string;
@@ -31,6 +38,9 @@ interface ActiveTooltipState {
 }
 
 const EPS_CODES = new Set(["3ZD", "3ZE", "3ZF", "3ZG", "3ZC"]);
+
+// Nakit akışı & dipnotlarda kümülatif akış DEĞİL anlık dönem sonu bakiye (snapshot) olan satırlar
+const SNAPSHOT_FLOW_CODES = new Set(["4BE", "4BEA", "4BEB", "4CBK", "4CBL"]);
 
 const GRAND_TOTAL_CODES = new Set([
   "1BL", // TOPLAM VARLIKLAR (XI_29)
@@ -126,33 +136,67 @@ function formatPeriodLabel(periodKey: string): string {
   return periodKey;
 }
 
-function formatCellValue(
+function formatAmountValue(
   val: number | null | undefined,
   unitScale: UnitScale,
-  perShare: boolean
+  perShare: boolean,
+  currency: CurrencyMode
 ): string {
   if (val === null || val === undefined || !Number.isFinite(val)) return "—";
   if (val === 0) return "0";
 
-  if (perShare || unitScale === "exact") {
-    return new Intl.NumberFormat("tr-TR", {
-      maximumFractionDigits: perShare ? 2 : 0
-    }).format(val);
+  const prefix = currency === "USD" ? "$" : "";
+
+  if (perShare) {
+    return (
+      prefix +
+      new Intl.NumberFormat("tr-TR", {
+        minimumFractionDigits: currency === "USD" ? 2 : 0,
+        maximumFractionDigits: 2
+      }).format(val)
+    );
+  }
+
+  if (unitScale === "exact") {
+    return (
+      prefix +
+      new Intl.NumberFormat("tr-TR", {
+        maximumFractionDigits: 0
+      }).format(val)
+    );
   }
 
   if (unitScale === "thousand") {
     const scaled = val / 1_000;
-    return new Intl.NumberFormat("tr-TR", {
-      minimumFractionDigits: Math.abs(scaled) < 10 ? 1 : 0,
-      maximumFractionDigits: Math.abs(scaled) < 10 ? 1 : 0
-    }).format(scaled);
+    const dec = Math.abs(scaled) < 10 ? 1 : 0;
+    return (
+      prefix +
+      new Intl.NumberFormat("tr-TR", {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      }).format(scaled)
+    );
   }
 
   const scaled = val / 1_000_000;
-  return new Intl.NumberFormat("tr-TR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(scaled);
+  return (
+    prefix +
+    new Intl.NumberFormat("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(scaled)
+  );
+}
+
+function formatPercentValue(val: number | null | undefined, signed: boolean): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  if (Math.abs(val) < 0.05) return "%0,0";
+  const sign = signed ? (val > 0 ? "+" : "-") : val < 0 ? "-" : "";
+  const absFormatted = new Intl.NumberFormat("tr-TR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }).format(Math.abs(val));
+  return `${sign}%${absFormatted}`;
 }
 
 export default function DetailedFinancialStatementsTable({
@@ -160,25 +204,31 @@ export default function DetailedFinancialStatementsTable({
   initialDataset = null
 }: DetailedFinancialStatementsTableProps) {
   const [dataset, setDataset] = useState<BilancoDataset | null>(initialDataset);
+  const [fxRates, setFxRates] = useState<Record<string, number>>(BASELINE_USDTRY_QUARTER_RATES);
   const [loading, setLoading] = useState<boolean>(!initialDataset);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Varsayılan sekme: Bilanço
+  // Varsayılan ayarlar: Bilanço sekmesi + Sadece Aktif Kalemler + Tutar + TL + Kümülatif
   const [activeSection, setActiveSection] = useState<SectionTab>("balance");
   const [selectedPeriods, setSelectedPeriods] = useState<string[]>(() =>
     initialDataset?.donemler ? initialDataset.donemler.slice(-4).reverse() : []
   );
+  const [currency, setCurrency] = useState<CurrencyMode>("TRY");
   const [unitScale, setUnitScale] = useState<UnitScale>("exact");
+  const [viewMode, setViewMode] = useState<AnalysisViewMode>("amount");
+  const [flowMode, setFlowMode] = useState<FlowAggregationMode>("cumulative");
+  const [rowVisibility, setRowVisibility] = useState<RowVisibilityMode>("active");
+
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltipState | null>(null);
+  const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
 
   const pickerRef = useRef<HTMLDivElement>(null);
 
   const fetchBilanco = useCallback(
     async (forceRefresh: boolean = false, signal?: AbortSignal, silent: boolean = false) => {
-      if (!silent) {
-        setLoading(true);
-      }
+      if (!silent) setLoading(true);
       setErrorMsg(null);
 
       try {
@@ -195,6 +245,10 @@ export default function DetailedFinancialStatementsTable({
 
         const loaded: BilancoDataset = json.data;
         setDataset(loaded);
+        if (json.fxRates && typeof json.fxRates === "object") {
+          setFxRates((prev) => ({ ...prev, ...json.fxRates }));
+        }
+
         setSelectedPeriods((prev) => {
           if (silent && prev.length > 0) {
             const availableSet = new Set(loaded.donemler);
@@ -223,6 +277,10 @@ export default function DetailedFinancialStatementsTable({
     const controller = new AbortController();
     const hasMatchingInitial = initialDataset && initialDataset.hisse === symbol;
     setActiveSection("balance");
+    setFlowMode("cumulative");
+    setViewMode("amount");
+    setRowVisibility("active");
+    setExpandedRowKey(null);
     setActiveTooltip(null);
     if (hasMatchingInitial) {
       setDataset(initialDataset);
@@ -247,7 +305,6 @@ export default function DetailedFinancialStatementsTable({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [isPickerOpen]);
 
-  // Sayfa kaydırıldığında pop-up'ı temizle ki konumu kaymasın
   useEffect(() => {
     if (!activeTooltip) return;
     const closeOnScroll = () => setActiveTooltip(null);
@@ -255,33 +312,30 @@ export default function DetailedFinancialStatementsTable({
     return () => window.removeEventListener("scroll", closeOnScroll, true);
   }, [activeTooltip]);
 
-  const handleRowHover = (
-    e: React.MouseEvent<HTMLTableCellElement>,
-    code: string,
-    tr: string
+  const showFloatingTooltip = (
+    anchorEl: HTMLElement,
+    title: string,
+    description: string,
+    preferBelow: boolean = false
   ) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = anchorEl.getBoundingClientRect();
     const tooltipWidth = 340;
     const estimatedHeight = 132;
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
 
-    let left = rect.left + Math.min(rect.width - 12, 270);
+    let left = preferBelow ? rect.left - 80 : rect.left + Math.min(rect.width - 12, 270);
     if (left + tooltipWidth > viewportW - 16) {
       left = Math.max(16, viewportW - tooltipWidth - 16);
     }
+    if (left < 16) left = 16;
 
-    let top = rect.top - 8;
+    let top = preferBelow ? rect.bottom + 8 : rect.top - 8;
     if (top + estimatedHeight > viewportH - 16) {
-      top = Math.max(16, rect.bottom - estimatedHeight);
+      top = Math.max(16, rect.top - estimatedHeight - 8);
     }
 
-    setActiveTooltip({
-      title: tr,
-      description: getBilancoItemExplanation(code, tr, dataset?.grup),
-      top,
-      left
-    });
+    setActiveTooltip({ title, description, top, left });
   };
 
   const periodIndexMap = useMemo(() => {
@@ -290,6 +344,100 @@ export default function DetailedFinancialStatementsTable({
     dataset.donemler.forEach((p, idx) => map.set(p, idx));
     return map;
   }, [dataset]);
+
+  // Core Value Resolver: applies Isolated 3A (if applicable) + USD conversion (if selected)
+  const resolveEffectiveValue = useCallback(
+    (code: string, vals: Array<number | null>, pKey: string): number | null => {
+      const idx = periodIndexMap.get(pKey);
+      if (idx === undefined) return null;
+      const raw = vals[idx];
+      if (raw === null || raw === undefined || !Number.isFinite(raw)) return null;
+
+      let computed = raw;
+      const sec = classifyRowSection(code);
+      const normCode = normalizeCodePrefix(code);
+
+      // İzole 3A hesabı: Yalnızca Gelir Tablosu & akış olan Nakit Akışı satırlarında
+      if (
+        flowMode === "isolated" &&
+        (sec === "income" || (sec === "cashflow" && !SNAPSHOT_FLOW_CODES.has(normCode)))
+      ) {
+        const [yrStr, mStr] = pKey.split("/");
+        const m = Number(mStr);
+        if (m === 6 || m === 9 || m === 12) {
+          const prevCumulativeKey = `${yrStr}/${m - 3}`;
+          const prevIdx = periodIndexMap.get(prevCumulativeKey);
+          if (prevIdx === undefined) return null;
+          const prevRaw = vals[prevIdx];
+          if (prevRaw === null || prevRaw === undefined || !Number.isFinite(prevRaw)) return null;
+          computed = raw - prevRaw;
+        }
+      }
+
+      if (currency === "USD") {
+        const rate = fxRates[pKey];
+        if (!rate || rate <= 0) return null;
+        return computed / rate;
+      }
+
+      return computed;
+    },
+    [periodIndexMap, flowMode, currency, fxRates]
+  );
+
+  // Returns the financially comparable previous period key for horizontal (% change) and smart alert math
+  const getComparablePrevPeriodKey = useCallback(
+    (pKey: string, section: SectionTab): string | null => {
+      if (!dataset) return null;
+      const idx = periodIndexMap.get(pKey);
+      if (idx === undefined) return null;
+
+      // Bilanço veya İzole 3A modunda: bir önceki kronolojik çeyrek (QoQ)
+      if (section === "balance" || flowMode === "isolated") {
+        return idx > 0 ? dataset.donemler[idx - 1] : null;
+      }
+
+      // Kümülatif Gelir Tablosu / Nakit Akışı modunda: geçen yılın aynı kümülatif dönemi (YoY — örn. 2026/9 vs 2025/9)
+      const [yrStr, mStr] = pKey.split("/");
+      const prevYearKey = `${Number(yrStr) - 1}/${mStr}`;
+      return periodIndexMap.has(prevYearKey) ? prevYearKey : null;
+    },
+    [dataset, periodIndexMap, flowMode]
+  );
+
+  // Common-Size (% Pay) Denominators per period
+  const verticalDenominators = useMemo(() => {
+    const totalAssetsByPeriod = new Map<string, number>();
+    const revenueByPeriod = new Map<string, number>();
+    if (!dataset) return { totalAssetsByPeriod, revenueByPeriod };
+
+    const assetRow =
+      dataset.kalemler.find(([c]) => {
+        const n = normalizeCodePrefix(c);
+        return n === "1BL" || n === "1Z";
+      }) ||
+      dataset.kalemler.find(([c]) => {
+        const n = normalizeCodePrefix(c);
+        return n === "2ODB" || n === "2Z";
+      });
+
+    const revRow =
+      dataset.kalemler.find(([c]) => normalizeCodePrefix(c) === "3C") ||
+      dataset.kalemler.find(([c]) => normalizeCodePrefix(c) === "3A");
+
+    for (const pKey of dataset.donemler) {
+      if (assetRow) {
+        const v = resolveEffectiveValue(assetRow[0], assetRow[3], pKey);
+        if (v !== null && v !== 0) totalAssetsByPeriod.set(pKey, Math.abs(v));
+      }
+      if (revRow) {
+        const v = resolveEffectiveValue(revRow[0], revRow[3], pKey);
+        if (v !== null && v !== 0) revenueByPeriod.set(pKey, Math.abs(v));
+      }
+    }
+
+    return { totalAssetsByPeriod, revenueByPeriod };
+  }, [dataset, resolveEffectiveValue]);
 
   const periodsByYear = useMemo(() => {
     if (!dataset) return [];
@@ -307,28 +455,6 @@ export default function DetailedFinancialStatementsTable({
       }));
   }, [dataset]);
 
-  const sectionCounts = useMemo(() => {
-    if (!dataset) {
-      return { balance: 0, income: 0, cashflow: 0 };
-    }
-    let balance = 0;
-    let income = 0;
-    let cashflow = 0;
-    for (const row of dataset.kalemler) {
-      const sec = classifyRowSection(row[0]);
-      if (sec === "balance") balance++;
-      else if (sec === "income") income++;
-      else if (sec === "cashflow") cashflow++;
-    }
-    return { balance, income, cashflow };
-  }, [dataset]);
-
-  // 0 değerleri dahil ilgili sekmenin tüm kalemleri gösterilir
-  const visibleRows = useMemo(() => {
-    if (!dataset) return [] as BilancoRowTuple[];
-    return dataset.kalemler.filter(([code]) => classifyRowSection(code) === activeSection);
-  }, [dataset, activeSection]);
-
   const orderedSelectedPeriods = useMemo(() => {
     return [...selectedPeriods].sort((a, b) => {
       const [ay, ap] = a.split("/").map(Number);
@@ -337,6 +463,36 @@ export default function DetailedFinancialStatementsTable({
       return bp - ap;
     });
   }, [selectedPeriods]);
+
+  const sectionRowsMap = useMemo(() => {
+    const result: Record<SectionTab, { all: BilancoRowTuple[]; active: BilancoRowTuple[] }> = {
+      balance: { all: [], active: [] },
+      income: { all: [], active: [] },
+      cashflow: { all: [], active: [] }
+    };
+    if (!dataset) return result;
+
+    for (const row of dataset.kalemler) {
+      const sec = classifyRowSection(row[0]);
+      if (sec === "other") continue;
+      result[sec].all.push(row);
+
+      const tier = getRowVisualTier(row[0], row[1]);
+      const hasNonZero = orderedSelectedPeriods.some((pKey) => {
+        const v = resolveEffectiveValue(row[0], row[3], pKey);
+        return v !== null && v !== 0;
+      });
+      if (hasNonZero || tier === "grand") {
+        result[sec].active.push(row);
+      }
+    }
+    return result;
+  }, [dataset, orderedSelectedPeriods, resolveEffectiveValue]);
+
+  const visibleRows = useMemo(() => {
+    const bucket = sectionRowsMap[activeSection];
+    return rowVisibility === "active" ? bucket.active : bucket.all;
+  }, [sectionRowsMap, activeSection, rowVisibility]);
 
   const togglePeriod = (pKey: string) => {
     setSelectedPeriods((prev) => {
@@ -373,13 +529,26 @@ export default function DetailedFinancialStatementsTable({
     const headers = ["Kalem Adı", ...orderedSelectedPeriods];
     const lines = [headers.join(";")];
 
-    for (const [, tr, , vals] of visibleRows) {
+    for (const [code, tr, , vals] of visibleRows) {
       const safeName = `"${(tr || "").replace(/"/g, '""')}"`;
-      const rowCells = orderedSelectedPeriods.map((p) => {
-        const idx = periodIndexMap.get(p);
-        const raw = idx !== undefined ? vals[idx] : null;
-        if (raw === null || raw === undefined) return "";
-        return String(raw);
+      const rowCells = orderedSelectedPeriods.map((pKey) => {
+        const eff = resolveEffectiveValue(code, vals, pKey);
+        if (eff === null) return "";
+        if (viewMode === "amount") {
+          return String(Number(eff.toFixed(2)));
+        }
+        if (viewMode === "change") {
+          const prevKey = getComparablePrevPeriodKey(pKey, activeSection);
+          const prevVal = prevKey ? resolveEffectiveValue(code, vals, prevKey) : null;
+          if (prevVal === null || prevVal === 0) return "";
+          return (((eff - prevVal) / Math.abs(prevVal)) * 100).toFixed(2);
+        }
+        const denom =
+          activeSection === "balance"
+            ? verticalDenominators.totalAssetsByPeriod.get(pKey)
+            : verticalDenominators.revenueByPeriod.get(pKey);
+        if (!denom) return "";
+        return ((eff / denom) * 100).toFixed(2);
       });
       lines.push([safeName, ...rowCells].join(";"));
     }
@@ -389,19 +558,52 @@ export default function DetailedFinancialStatementsTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${symbol}_${activeSection}_${orderedSelectedPeriods[0]?.replace("/", "-") || "rapor"}.csv`;
+    const modeSuffix =
+      activeSection !== "balance" && flowMode === "isolated" ? "_izole3A" : "";
+    link.download = `${symbol}_${activeSection}_${currency}${modeSuffix}_${orderedSelectedPeriods[0]?.replace("/", "-") || "rapor"}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
-  const activeColumnHeading =
-    activeSection === "balance"
-      ? "Bilanço"
-      : activeSection === "income"
-      ? "Gelir Tablosu"
-      : "Nakit Akışı";
+  const isFlowSection = activeSection === "income" || activeSection === "cashflow";
+
+  const activeColumnHeading = useMemo(() => {
+    const base =
+      activeSection === "balance"
+        ? "Bilanço"
+        : activeSection === "income"
+        ? "Gelir Tablosu"
+        : "Nakit Akışı";
+    const tags: string[] = [];
+    if (currency === "USD") tags.push("USD");
+    if (isFlowSection && flowMode === "isolated") tags.push("İzole 3A");
+    if (viewMode === "change") tags.push("% Değişim");
+    if (viewMode === "share") tags.push("% Pay");
+    return tags.length > 0 ? `${base} (${tags.join(" • ")})` : base;
+  }, [activeSection, currency, isFlowSection, flowMode, viewMode]);
+
+  const getPeriodSubLabel = (pKey: string): string => {
+    if (viewMode === "change") {
+      return activeSection === "balance" || flowMode === "isolated"
+        ? "Önceki Çeyreğe Göre"
+        : "Geçen Yıl Aynı Dönem";
+    }
+    if (viewMode === "share") {
+      return activeSection === "balance" ? "Varlık Payı (%)" : "Satış Payı (%)";
+    }
+    if (isFlowSection && flowMode === "isolated") {
+      if (pKey.endsWith("/3")) return "1. Çeyrek (3A)";
+      if (pKey.endsWith("/6")) return "2. Çeyrek (İzole 3A)";
+      if (pKey.endsWith("/9")) return "3. Çeyrek (İzole 3A)";
+      return "4. Çeyrek (İzole 3A)";
+    }
+    if (pKey.endsWith("/3")) return "1. Çeyrek (3A)";
+    if (pKey.endsWith("/6")) return "2. Çeyrek (6A)";
+    if (pKey.endsWith("/9")) return "3. Çeyrek (9A)";
+    return "Yıllık (12A)";
+  };
 
   if (loading) {
     return (
@@ -455,17 +657,43 @@ export default function DetailedFinancialStatementsTable({
   const latestPeriod = dataset.donemler[dataset.donemler.length - 1];
 
   const sectionTabs: Array<{ id: SectionTab; label: string; count: number }> = [
-    { id: "balance", label: "Bilanço", count: sectionCounts.balance },
-    { id: "income", label: "Gelir Tablosu", count: sectionCounts.income },
-    ...(sectionCounts.cashflow > 0
-      ? [{ id: "cashflow" as SectionTab, label: "Nakit Akışı & Dipnotlar", count: sectionCounts.cashflow }]
+    {
+      id: "balance",
+      label: "Bilanço",
+      count:
+        rowVisibility === "active"
+          ? sectionRowsMap.balance.active.length
+          : sectionRowsMap.balance.all.length
+    },
+    {
+      id: "income",
+      label: "Gelir Tablosu",
+      count:
+        rowVisibility === "active"
+          ? sectionRowsMap.income.active.length
+          : sectionRowsMap.income.all.length
+    },
+    ...(sectionRowsMap.cashflow.all.length > 0
+      ? [
+          {
+            id: "cashflow" as SectionTab,
+            label: "Nakit Akışı & Dipnotlar",
+            count:
+              rowVisibility === "active"
+                ? sectionRowsMap.cashflow.active.length
+                : sectionRowsMap.cashflow.all.length
+          }
+        ]
       : [])
   ];
 
+  const isolatedInfoDescription =
+    "Kümülatif görünüm yıl başından itibaren birikimli toplamı, İzole 3A görünümü ise yalnızca o çeyreğin kendi 3 aylık saf performansını gösterir. Çeyrekler arası gerçek büyüme ivmesini ve mevsimselliği görmek için İzole 3A modunu kullanabilirsiniz.";
+
   return (
     <div className="space-y-4">
-      {/* DIŞ KUTUSUZ ÜST BAŞLIK & DÖNEM / ÖLÇEK / CSV KONTROLLERİ */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+      {/* SATIR 1: DIŞ KUTUSUZ BAŞLIK & DÖNEM / PARA BİRİMİ / ÖLÇEK / CSV KONTROLLERİ */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
         <h3 className="text-base sm:text-lg font-semibold text-[#0E1E38] dark:text-white tracking-tight flex items-center gap-2">
           <TableIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#0E1E38] dark:text-blue-300 shrink-0" />
           <span>{symbol} Resmi Mali Tablolar</span>
@@ -519,7 +747,10 @@ export default function DetailedFinancialStatementsTable({
                     { id: "last4" as const, label: "Son 4 Çeyrek" },
                     { id: "last8" as const, label: "Son 8 Çeyrek" },
                     { id: "annual" as const, label: "Yıllık (12A)" },
-                    { id: "sameQuarter" as const, label: `Aynı Çeyrek (/${latestPeriod?.split("/")[1] || "9"})` },
+                    {
+                      id: "sameQuarter" as const,
+                      label: `Aynı Çeyrek (/${latestPeriod?.split("/")[1] || "9"})`
+                    },
                     { id: "all" as const, label: `Tümü (${dataset.donemler.length})` }
                   ].map((preset) => (
                     <button
@@ -568,22 +799,21 @@ export default function DetailedFinancialStatementsTable({
             )}
           </div>
 
-          {/* BİRİM ÖLÇEĞİ SEÇİCİ */}
+          {/* PARA BİRİMİ SEÇİCİ (TL | USD) */}
           <div className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
             {(
               [
-                { id: "exact", label: "Tam TL" },
-                { id: "thousand", label: "Bin TL" },
-                { id: "million", label: "Milyon" }
-              ] as Array<{ id: UnitScale; label: string }>
+                { id: "TRY", label: "TL" },
+                { id: "USD", label: "USD" }
+              ] as Array<{ id: CurrencyMode; label: string }>
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setUnitScale(opt.id)}
+                onClick={() => setCurrency(opt.id)}
                 className={cn(
                   "px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
-                  unitScale === opt.id
+                  currency === opt.id
                     ? "bg-[#0E1E38] text-white shadow-2xs"
                     : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
                 )}
@@ -593,11 +823,38 @@ export default function DetailedFinancialStatementsTable({
             ))}
           </div>
 
+          {/* BİRİM ÖLÇEĞİ SEÇİCİ (Sadece Tutar modunda aktif) */}
+          {viewMode === "amount" && (
+            <div className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              {(
+                [
+                  { id: "exact", label: currency === "USD" ? "Tam $" : "Tam TL" },
+                  { id: "thousand", label: currency === "USD" ? "Bin $" : "Bin TL" },
+                  { id: "million", label: "Milyon" }
+                ] as Array<{ id: UnitScale; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setUnitScale(opt.id)}
+                  className={cn(
+                    "px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
+                    unitScale === opt.id
+                      ? "bg-[#0E1E38] text-white shadow-2xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* EXCEL / CSV İNDİR */}
           <button
             type="button"
             onClick={handleExportCsv}
-            title="Seçili dönemleri Excel (CSV) olarak indir"
+            title="Seçili görünümü Excel (CSV) olarak indir"
             className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
@@ -606,39 +863,146 @@ export default function DetailedFinancialStatementsTable({
         </div>
       </div>
 
-      {/* BÖLÜM SEKMELERİ (VARSAYILAN: BİLANÇO) */}
-      <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto border-b border-slate-200/80 dark:border-slate-800">
-        {sectionTabs.map((tab) => {
-          const isActive = activeSection === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveSection(tab.id);
-                setActiveTooltip(null);
-              }}
-              className={cn(
-                "pb-2.5 text-xs sm:text-[13px] whitespace-nowrap transition-all border-b-2 flex items-center gap-1.5 cursor-pointer",
-                isActive
-                  ? "border-[#0E1E38] dark:border-blue-400 text-[#0E1E38] dark:text-white font-semibold"
-                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-slate-200 font-medium"
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
+      {/* SATIR 2: BÖLÜM SEKMELERİ (SOL) + OKUMA MODLARI (SAĞ: AKTİF/TÜMÜ, TUTAR/%DEĞİŞİM/%PAY, İZOLE 3A) */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-2">
+        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto">
+          {sectionTabs.map((tab) => {
+            const isActive = activeSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveSection(tab.id);
+                  setExpandedRowKey(null);
+                  setActiveTooltip(null);
+                }}
                 className={cn(
-                  "text-[10px] tabular-nums px-1.5 py-0.5 rounded-full",
+                  "pb-2 text-xs sm:text-[13px] whitespace-nowrap transition-all border-b-2 flex items-center gap-1.5 cursor-pointer",
                   isActive
-                    ? "bg-[#0E1E38]/10 dark:bg-blue-400/20 text-[#0E1E38] dark:text-blue-200"
-                    : "bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                    ? "border-[#0E1E38] dark:border-blue-400 text-[#0E1E38] dark:text-white font-semibold"
+                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-slate-200 font-medium"
                 )}
               >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    "text-[10px] tabular-nums px-1.5 py-0.5 rounded-full",
+                    isActive
+                      ? "bg-[#0E1E38]/10 dark:bg-blue-400/20 text-[#0E1E38] dark:text-blue-200"
+                      : "bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* SAĞ OKUMA MODLARI */}
+        <div className="flex flex-wrap items-center gap-2 pb-1 xl:pb-0">
+          {/* AKTİF KALEMLER / TÜM KALEMLER (VARSAYILAN: AKTİF) */}
+          <div className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            {(
+              [
+                { id: "active", label: "Aktif Kalemler" },
+                { id: "all", label: "Tüm Kalemler" }
+              ] as Array<{ id: RowVisibilityMode; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setRowVisibility(opt.id)}
+                className={cn(
+                  "px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
+                  rowVisibility === opt.id
+                    ? "bg-[#0E1E38] text-white shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* YATAY & DİKEY ANALİZ MODU (TUTAR | % DEĞİŞİM | % PAY) */}
+          <div className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            {(
+              [
+                { id: "amount", label: "Tutar" },
+                { id: "change", label: "% Değişim" },
+                { id: "share", label: "% Pay" }
+              ] as Array<{ id: AnalysisViewMode; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setViewMode(opt.id)}
+                className={cn(
+                  "px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
+                  viewMode === opt.id
+                    ? "bg-[#0E1E38] text-white shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* KÜMÜLATİF | İZOLE 3A GEÇİŞ BUTONU + AÇIKLAYICI LACİVERT POP-UP (GELİR & NAKİT SEKMELERİNDE) */}
+          {isFlowSection && (
+            <div
+              className="inline-flex items-center bg-white dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700"
+              onMouseEnter={(e) =>
+                showFloatingTooltip(
+                  e.currentTarget,
+                  "Kümülatif / İzole 3A",
+                  isolatedInfoDescription,
+                  true
+                )
+              }
+              onMouseLeave={() => setActiveTooltip(null)}
+            >
+              {(
+                [
+                  { id: "cumulative", label: "Kümülatif" },
+                  { id: "isolated", label: "İzole 3A" }
+                ] as Array<{ id: FlowAggregationMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFlowMode(opt.id)}
+                  className={cn(
+                    "px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer",
+                    flowMode === opt.id
+                      ? "bg-[#0E1E38] text-white shadow-2xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-label="Kümülatif ve İzole 3A açıklaması"
+                onClick={(e) =>
+                  showFloatingTooltip(
+                    e.currentTarget,
+                    "Kümülatif / İzole 3A",
+                    isolatedInfoDescription,
+                    true
+                  )
+                }
+                className="px-1.5 py-1 text-slate-400 hover:text-[#0E1E38] dark:hover:text-blue-300 transition-colors cursor-help"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* SEÇİLİ DÖNEM ÇİPLERİ */}
@@ -689,18 +1053,13 @@ export default function DetailedFinancialStatementsTable({
                   key={pKey}
                   className={cn(
                     "py-3 px-4 text-right whitespace-nowrap tabular-nums min-w-[135px]",
-                    idx === 0 && "bg-blue-50/60 dark:bg-blue-950/30 text-[#0E1E38] dark:text-blue-200"
+                    idx === 0 &&
+                      "bg-blue-50/60 dark:bg-blue-950/30 text-[#0E1E38] dark:text-blue-200"
                   )}
                 >
                   <div>{pKey}</div>
                   <div className="text-[10px] font-normal text-slate-400 dark:text-slate-400">
-                    {pKey.endsWith("/3")
-                      ? "1. Çeyrek (3A)"
-                      : pKey.endsWith("/6")
-                      ? "2. Çeyrek (6A)"
-                      : pKey.endsWith("/9")
-                      ? "3. Çeyrek (9A)"
-                      : "Yıllık (12A)"}
+                    {getPeriodSubLabel(pKey)}
                   </div>
                 </th>
               ))}
@@ -709,6 +1068,8 @@ export default function DetailedFinancialStatementsTable({
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
             {visibleRows.map(([code, tr, , vals], rowIdx) => {
+              const rowKey = `${code}-${rowIdx}`;
+              const isExpanded = expandedRowKey === rowKey;
               const tier = getRowVisualTier(code, tr);
               const perShare = isPerShareRow(code, tr);
 
@@ -726,69 +1087,313 @@ export default function DetailedFinancialStatementsTable({
                   ? "bg-slate-50 dark:bg-[#0F1936]"
                   : "bg-white dark:bg-[#0B1228] group-hover:bg-blue-50/40 dark:group-hover:bg-slate-800/60";
 
+              // Satır içi 7 yıllık trend verisi (yalnızca satır açıldığında hesaplanır)
+              const chartSeries = isExpanded
+                ? dataset.donemler.map((pKey) => ({
+                    period: pKey,
+                    value: resolveEffectiveValue(code, vals, pKey)
+                  }))
+                : null;
+
+              const chartMaxAbs = chartSeries
+                ? Math.max(
+                    ...chartSeries.map((pt) => (pt.value !== null ? Math.abs(pt.value) : 0)),
+                    1
+                  )
+                : 1;
+
               return (
-                <tr
-                  key={`${code}-${rowIdx}`}
-                  className={cn("group transition-colors", rowBgClass)}
-                >
-                  <td
-                    onMouseEnter={(e) => handleRowHover(e, code, tr)}
-                    onMouseLeave={() => setActiveTooltip(null)}
-                    onClick={(e) => handleRowHover(e, code, tr)}
-                    className={cn(
-                      "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors cursor-help",
-                      stickyBgClass,
-                      tier === "grand" && "font-bold text-[#0E1E38] dark:text-white",
-                      tier === "group" && "font-semibold text-[#0E1E38] dark:text-slate-100",
-                      tier === "sub" && "pl-6 font-normal text-slate-700 dark:text-slate-300",
-                      tier === "detail" && "pl-9 font-normal text-slate-600 dark:text-slate-400"
-                    )}
-                  >
-                    <span className="inline-block max-w-full truncate border-b border-dotted border-slate-300/80 dark:border-slate-600/80 group-hover:border-[#0E1E38] dark:group-hover:border-blue-300 transition-colors">
-                      {tr}
-                    </span>
-                  </td>
+                <React.Fragment key={rowKey}>
+                  <tr className={cn("group transition-colors", rowBgClass)}>
+                    <td
+                      onMouseEnter={(e) =>
+                        showFloatingTooltip(
+                          e.currentTarget,
+                          tr,
+                          getBilancoItemExplanation(code, tr, dataset.grup)
+                        )
+                      }
+                      onMouseLeave={() => setActiveTooltip(null)}
+                      className={cn(
+                        "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors",
+                        stickyBgClass,
+                        tier === "grand" && "font-bold text-[#0E1E38] dark:text-white",
+                        tier === "group" && "font-semibold text-[#0E1E38] dark:text-slate-100",
+                        tier === "sub" && "pl-6 font-normal text-slate-700 dark:text-slate-300",
+                        tier === "detail" && "pl-9 font-normal text-slate-600 dark:text-slate-400"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span
+                          onClick={(e) =>
+                            showFloatingTooltip(
+                              e.currentTarget.parentElement?.parentElement || e.currentTarget,
+                              tr,
+                              getBilancoItemExplanation(code, tr, dataset.grup)
+                            )
+                          }
+                          className="inline-block max-w-full truncate cursor-help border-b border-dotted border-slate-300/80 dark:border-slate-600/80 group-hover:border-[#0E1E38] dark:group-hover:border-blue-300 transition-colors"
+                        >
+                          {tr}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveTooltip(null);
+                            setHoveredBarIdx(null);
+                            setExpandedRowKey((prev) => (prev === rowKey ? null : rowKey));
+                          }}
+                          title="7 yıllık çeyreklik trend grafiğini aç / kapat"
+                          className={cn(
+                            "p-1 rounded-md transition-all shrink-0 cursor-pointer",
+                            isExpanded
+                              ? "bg-[#0E1E38] text-white"
+                              : "text-slate-300 dark:text-slate-600 opacity-60 group-hover:opacity-100 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-[#0E1E38] dark:hover:text-white"
+                          )}
+                        >
+                          <BarChart3 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
 
-                  {orderedSelectedPeriods.map((pKey, colIdx) => {
-                    const pIdx = periodIndexMap.get(pKey);
-                    const rawVal = pIdx !== undefined ? vals[pIdx] : null;
-                    const formatted = formatCellValue(rawVal, unitScale, perShare);
-                    const isZero = rawVal === 0;
-                    const isNeg = typeof rawVal === "number" && rawVal < 0;
-                    const isNull = rawVal === null || rawVal === undefined;
+                    {orderedSelectedPeriods.map((pKey, colIdx) => {
+                      const effVal = resolveEffectiveValue(code, vals, pKey);
+                      const prevKey = getComparablePrevPeriodKey(pKey, activeSection);
+                      const prevVal = prevKey ? resolveEffectiveValue(code, vals, prevKey) : null;
 
-                    return (
-                      <td
-                        key={pKey}
-                        className={cn(
-                          "py-2.5 px-4 text-right whitespace-nowrap tabular-nums",
+                      let displayText = "—";
+                      let isZero = false;
+                      let isNeg = false;
+                      let isPosHighlight = false;
+                      let isNull = false;
+
+                      // Akıllı Hareket İşaretçisi (yalnızca en güncel sütun + Tutar modunda)
+                      let movementSignal: {
+                        direction: "up" | "down";
+                        pct: number;
+                        prevFormatted: string;
+                        currFormatted: string;
+                      } | null = null;
+
+                      if (viewMode === "amount") {
+                        isNull = effVal === null;
+                        isZero = effVal === 0;
+                        isNeg = typeof effVal === "number" && effVal < 0;
+                        displayText = formatAmountValue(effVal, unitScale, perShare, currency);
+
+                        if (
                           colIdx === 0 &&
-                            tier !== "grand" &&
-                            "bg-blue-50/25 dark:bg-blue-950/15",
-                          tier === "grand" && "font-bold",
-                          tier === "group" && "font-semibold",
-                          tier !== "grand" && tier !== "group" && "font-normal",
-                          isNull
-                            ? "text-slate-300 dark:text-slate-600"
-                            : isZero
-                            ? "text-slate-400 dark:text-slate-500"
-                            : isNeg
-                            ? "text-rose-600 dark:text-rose-400"
-                            : "text-[#0E1E38] dark:text-slate-100"
-                        )}
-                      >
-                        {formatted}
+                          effVal !== null &&
+                          prevVal !== null &&
+                          prevVal !== 0 &&
+                          !perShare &&
+                          Math.abs(prevVal) >= (currency === "USD" ? 500 : 10_000)
+                        ) {
+                          const pct = ((effVal - prevVal) / Math.abs(prevVal)) * 100;
+                          if (pct >= 50 || pct <= -35) {
+                            movementSignal = {
+                              direction: pct >= 50 ? "up" : "down",
+                              pct,
+                              prevFormatted: formatAmountValue(prevVal, unitScale, perShare, currency),
+                              currFormatted: displayText
+                            };
+                          }
+                        }
+                      } else if (viewMode === "change") {
+                        if (effVal === null || prevVal === null || prevVal === 0) {
+                          isNull = true;
+                          displayText = "—";
+                        } else {
+                          const pct = ((effVal - prevVal) / Math.abs(prevVal)) * 100;
+                          isZero = Math.abs(pct) < 0.05;
+                          isNeg = pct < -0.05;
+                          isPosHighlight = pct > 0.05;
+                          displayText = formatPercentValue(pct, true);
+                        }
+                      } else {
+                        // Dikey Analiz (% Pay)
+                        const denom =
+                          activeSection === "balance"
+                            ? verticalDenominators.totalAssetsByPeriod.get(pKey)
+                            : verticalDenominators.revenueByPeriod.get(pKey);
+                        if (effVal === null || !denom || perShare) {
+                          isNull = true;
+                          displayText = "—";
+                        } else {
+                          const sharePct = (effVal / denom) * 100;
+                          isZero = Math.abs(sharePct) < 0.05;
+                          isNeg = sharePct < -0.05;
+                          displayText = formatPercentValue(sharePct, false);
+                        }
+                      }
+
+                      return (
+                        <td
+                          key={pKey}
+                          onClick={() => {
+                            setHoveredBarIdx(null);
+                            setExpandedRowKey((prev) => (prev === rowKey ? null : rowKey));
+                          }}
+                          onMouseEnter={
+                            movementSignal
+                              ? (e) =>
+                                  showFloatingTooltip(
+                                    e.currentTarget,
+                                    `${tr} (${pKey})`,
+                                    `${
+                                      activeSection === "balance" || flowMode === "isolated"
+                                        ? "Önceki çeyreğe"
+                                        : "Geçen yılın aynı dönemine"
+                                    } göre ${formatPercentValue(movementSignal!.pct, true)} değişim (${movementSignal!.prevFormatted} → ${movementSignal!.currFormatted}).`,
+                                    true
+                                  )
+                              : undefined
+                          }
+                          onMouseLeave={movementSignal ? () => setActiveTooltip(null) : undefined}
+                          className={cn(
+                            "py-2.5 px-4 text-right whitespace-nowrap tabular-nums cursor-pointer",
+                            colIdx === 0 &&
+                              tier !== "grand" &&
+                              "bg-blue-50/25 dark:bg-blue-950/15",
+                            tier === "grand" && "font-bold",
+                            tier === "group" && "font-semibold",
+                            tier !== "grand" && tier !== "group" && "font-normal",
+                            isNull
+                              ? "text-slate-300 dark:text-slate-600"
+                              : isZero
+                              ? "text-slate-400 dark:text-slate-500"
+                              : isNeg
+                              ? "text-rose-600 dark:text-rose-400"
+                              : isPosHighlight
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-[#0E1E38] dark:text-slate-100"
+                          )}
+                        >
+                          <span className="inline-flex items-center justify-end gap-1.5">
+                            {movementSignal && (
+                              <span
+                                className={cn(
+                                  "w-1.5 h-1.5 rounded-full shrink-0",
+                                  movementSignal.direction === "up"
+                                    ? "bg-emerald-500"
+                                    : "bg-rose-500"
+                                )}
+                              />
+                            )}
+                            <span>{displayText}</span>
+                          </span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+
+                  {/* SATIR İÇİ AÇILIR 7 YILLIK TREND GRAFİĞİ */}
+                  {isExpanded && chartSeries && (
+                    <tr className="bg-slate-50/90 dark:bg-[#0D1733]">
+                      <td colSpan={orderedSelectedPeriods.length + 1} className="p-4 sm:px-5">
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-xs font-semibold text-[#0E1E38] dark:text-white truncate">
+                                {tr} — Çeyreklik Trend ({dataset.donemler[0]} – {latestPeriod})
+                              </span>
+                              <span className="text-[11px] text-slate-400">
+                                {currency}
+                                {isFlowSection && flowMode === "isolated" ? " • İzole 3A" : ""}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              {hoveredBarIdx !== null && chartSeries[hoveredBarIdx] ? (
+                                <span className="text-xs font-semibold tabular-nums text-[#0E1E38] dark:text-blue-200 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                                  {chartSeries[hoveredBarIdx].period}:{" "}
+                                  {formatAmountValue(
+                                    chartSeries[hoveredBarIdx].value,
+                                    unitScale,
+                                    perShare,
+                                    currency
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">
+                                  Değer görmek için çubukların üzerine gelin
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setExpandedRowKey(null)}
+                                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* MİNİMALİST ÇEYREKLİK ÇUBUK GRAFİĞİ */}
+                          <div className="h-28 flex items-end gap-1 sm:gap-1.5 pt-2 pb-1 border-b border-slate-200/80 dark:border-slate-700/80">
+                            {chartSeries.map((pt, bIdx) => {
+                              const val = pt.value;
+                              const isBarNull = val === null;
+                              const isBarNeg = val !== null && val < 0;
+                              const heightPct =
+                                val === null || val === 0
+                                  ? 3
+                                  : Math.max(8, Math.round((Math.abs(val) / chartMaxAbs) * 100));
+                              const isSelectedPeriod = selectedPeriods.includes(pt.period);
+                              const isHovered = hoveredBarIdx === bIdx;
+
+                              return (
+                                <div
+                                  key={pt.period}
+                                  onMouseEnter={() => setHoveredBarIdx(bIdx)}
+                                  onMouseLeave={() => setHoveredBarIdx(null)}
+                                  className="flex-1 h-full flex flex-col justify-end items-center group/bar cursor-pointer min-w-[6px]"
+                                >
+                                  <div
+                                    style={{ height: `${heightPct}%` }}
+                                    className={cn(
+                                      "w-full max-w-[26px] rounded-t-sm transition-all duration-150",
+                                      isBarNull
+                                        ? "bg-slate-200/60 dark:bg-slate-800"
+                                        : isBarNeg
+                                        ? isHovered
+                                          ? "bg-rose-600"
+                                          : "bg-rose-500/80"
+                                        : isHovered
+                                        ? "bg-blue-600"
+                                        : isSelectedPeriod
+                                        ? "bg-[#0E1E38] dark:bg-blue-400"
+                                        : "bg-[#0E1E38]/40 dark:bg-blue-400/35"
+                                    )}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* YIL ALT ETİKETLERİ */}
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
+                            <span>{dataset.donemler[0]}</span>
+                            {dataset.donemler.length > 8 && (
+                              <span>
+                                {dataset.donemler[Math.floor(dataset.donemler.length / 2)]}
+                              </span>
+                            )}
+                            <span>{latestPeriod}</span>
+                          </div>
+                        </div>
                       </td>
-                    );
-                  })}
-                </tr>
+                    </tr>
+                  )}
+                </React.Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
 
-      {/* FİNAİ LACİVERT (#0E1E38) BEYAZ YAZILI KALEM AÇIKLAMA POP-UP'I */}
+      {/* FİNAİ LACİVERT (#0E1E38) BEYAZ YAZILI POP-UP (KALEM AÇIKLAMASI, İZOLE 3A & HAREKET İŞARETÇİSİ) */}
       {activeTooltip && (
         <div
           role="tooltip"
