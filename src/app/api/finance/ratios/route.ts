@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { fetchStockFundamentals } from '@/lib/fundamentals-service';
 import { calculateFinancialRatios } from '@/lib/financial-ratio-engine';
 import { fetchTvScreenerRatios } from '@/lib/services/tv-screener-ratios.service';
+import { reconcileRatiosWithOfficialBilanco } from '@/lib/official-bilanco-ratios';
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
+    const { searchParams, origin } = new URL(request.url);
     const symbolParam = searchParams.get('symbol');
 
     if (!symbolParam) {
@@ -17,12 +18,17 @@ export async function GET(request: Request) {
 
     const cleanSymbol = symbolParam.toUpperCase().replace(/^BIST:/, '').replace(/\.IS$/, '').trim();
 
-    // 1. Primary Background Engine: TradingView Turkey Stock Screener (7 Categories, 28 Ratios)
+    // 1. Primary Engine: TradingView Screener reconciled against FinAi Official BIST Bilanço (TTM)
     const screenerRatios = await fetchTvScreenerRatios(cleanSymbol);
     if (screenerRatios) {
+      const verifiedRatios = await reconcileRatiosWithOfficialBilanco(
+        cleanSymbol,
+        screenerRatios,
+        origin
+      );
       return NextResponse.json({
         success: true,
-        data: screenerRatios
+        data: verifiedRatios
       });
     }
 

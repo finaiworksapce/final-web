@@ -31,10 +31,7 @@ import {
   MapPin,
   Briefcase,
   AlertCircle,
-  Database,
-  FileText,
-  Sparkles,
-  BarChart2
+  Database
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -47,6 +44,8 @@ import StockScreenerRatiosSection from "@/components/StockScreenerRatiosSection"
 import StockLogo from "@/components/StockLogo";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
+import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
+import type { BilancoDataset } from "@/lib/bilanco-service";
 import { sectorMapping } from "@/data/sectorMapping";
 
 // REEL BIST FİYAT KATALOĞU (Yedek Referans)
@@ -194,7 +193,13 @@ function getTrendDisplay(trend?: string) {
 
 export type NavTabType = "overview" | "financials" | "analysis" | "ratios" | "dividends" | "ownership" | "news";
 
-export default function StockDetailClient({ symbol: rawSymbol }: { symbol: string }) {
+export default function StockDetailClient({
+  symbol: rawSymbol,
+  initialBilancoDataset = null
+}: {
+  symbol: string;
+  initialBilancoDataset?: BilancoDataset | null;
+}) {
   // Clean symbol (Remove .IS suffix for clean UI display)
   const symbol = rawSymbol.toUpperCase().replace(/\.IS$/, '').trim();
 
@@ -903,45 +908,6 @@ export default function StockDetailClient({ symbol: rawSymbol }: { symbol: strin
                 </p>
               </div>
 
-              {/* 4'LÜ FİNANSAL DOĞRULAMA VE GÖSTERGE ROZETLERİ */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-blue-300 text-xs mb-1">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Mali Tablolar</span>
-                  </div>
-                  <span className="text-xs font-semibold text-white">Çeyreklik Bilanço</span>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-blue-300 text-xs mb-1">
-                    <BarChart2 className="w-3.5 h-3.5" />
-                    <span>Rasyolar</span>
-                  </div>
-                  <span className="text-xs font-semibold text-white">
-                    {ratiosData?.valuation?.pe?.value && ratiosData.valuation.pe.value > 0 
-                      ? `F/K ${ratiosData.valuation.pe.value.toFixed(2)}` 
-                      : "F/K & PD/DD"}
-                  </span>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-blue-300 text-xs mb-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Veri Doğrulama</span>
-                  </div>
-                  <span className="text-xs font-semibold text-emerald-400">KAP Doğrulandı</span>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-blue-300 text-xs mb-1">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Piyasa Analizi</span>
-                  </div>
-                  <span className="text-xs font-semibold text-blue-300">Yapay Zekâ Skoru</span>
-                </div>
-              </div>
-
               {/* ŞİRKET KÜNYESİ (LOKASYON, ÇALIŞAN, RESMİ WEB SİTESİ) */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-white border-t border-white/20 font-normal">
                 <div className="flex flex-wrap items-center gap-4 text-white">
@@ -988,6 +954,13 @@ export default function StockDetailClient({ symbol: rawSymbol }: { symbol: strin
               </div>
             </div>
 
+            {/* YATAY FİNANSAL ÖZET WIDGET'I (5 ANA KALEM • BİLANÇO / GELİR / NAKİT AKIŞI) */}
+            <StockFinancialSummaryWidget
+              symbol={symbol}
+              initialDataset={initialBilancoDataset}
+              onOpenFullFinancials={() => handleTabChange("financials")}
+            />
+
             {/* SEKTÖR İÇİ ÇAPRAZ LİNKLEME VE BENZER VARLIKLAR (INTERNAL PAGERANK BOOST) */}
             <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />
 
@@ -1000,7 +973,11 @@ export default function StockDetailClient({ symbol: rawSymbol }: { symbol: strin
         {activeNavTab === "financials" && (
           <div className="space-y-6">
             {/* RESMİ BIST MALİ TABLOLAR (0 DEĞERLERİ DAHİL + SERBEST ÇEYREK SEÇİCİ + TAKVİM GÜDÜMLÜ OTOMATİK SENKRONİZASYON) */}
-            <DetailedFinancialStatementsTable symbol={symbol} companyName={fullName} />
+            <DetailedFinancialStatementsTable
+              symbol={symbol}
+              companyName={fullName}
+              initialDataset={initialBilancoDataset}
+            />
           </div>
         )}
 

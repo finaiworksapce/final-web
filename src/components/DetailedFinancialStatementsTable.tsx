@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BarChart3,
   Calendar,
   Check,
   ChevronDown,
@@ -10,12 +9,13 @@ import {
   HelpCircle,
   RefreshCw,
   Table as TableIcon,
+  TrendingUp,
   X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BilancoDataset, BilancoRowTuple } from "@/lib/bilanco-service";
 import { getBilancoItemExplanation } from "@/data/bilanco-item-glossary";
-import { BASELINE_USDTRY_QUARTER_RATES } from "@/lib/usdtry-quarterly-rates";
+import { useBilancoDataset } from "@/lib/use-bilanco-dataset";
 
 interface DetailedFinancialStatementsTableProps {
   symbol: string;
@@ -203,15 +203,15 @@ export default function DetailedFinancialStatementsTable({
   symbol,
   initialDataset = null
 }: DetailedFinancialStatementsTableProps) {
-  const [dataset, setDataset] = useState<BilancoDataset | null>(initialDataset);
-  const [fxRates, setFxRates] = useState<Record<string, number>>(BASELINE_USDTRY_QUARTER_RATES);
-  const [loading, setLoading] = useState<boolean>(!initialDataset);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { dataset, fxRates, loading, errorMsg, refetch } = useBilancoDataset(
+    symbol,
+    initialDataset
+  );
 
   // Varsayılan ayarlar: Bilanço sekmesi + Sadece Aktif Kalemler + Tutar + TL + Kümülatif
   const [activeSection, setActiveSection] = useState<SectionTab>("balance");
   const [selectedPeriods, setSelectedPeriods] = useState<string[]>(() =>
-    initialDataset?.donemler ? initialDataset.donemler.slice(-4).reverse() : []
+    dataset?.donemler ? dataset.donemler.slice(-4).reverse() : []
   );
   const [currency, setCurrency] = useState<CurrencyMode>("TRY");
   const [unitScale, setUnitScale] = useState<UnitScale>("exact");
@@ -222,77 +222,36 @@ export default function DetailedFinancialStatementsTable({
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltipState | null>(null);
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
-  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
 
   const pickerRef = useRef<HTMLDivElement>(null);
-
-  const fetchBilanco = useCallback(
-    async (forceRefresh: boolean = false, signal?: AbortSignal, silent: boolean = false) => {
-      if (!silent) setLoading(true);
-      setErrorMsg(null);
-
-      try {
-        const url = forceRefresh
-          ? `/api/finai/bilanco/${encodeURIComponent(symbol)}?refresh=1`
-          : `/api/finai/bilanco/${encodeURIComponent(symbol)}`;
-
-        const res = await fetch(url, { signal });
-        const json = await res.json();
-
-        if (!res.ok || !json?.success || !json?.data) {
-          throw new Error(json?.error?.message || "Resmi bilanço verisi bulunamadı.");
-        }
-
-        const loaded: BilancoDataset = json.data;
-        setDataset(loaded);
-        if (json.fxRates && typeof json.fxRates === "object") {
-          setFxRates((prev) => ({ ...prev, ...json.fxRates }));
-        }
-
-        setSelectedPeriods((prev) => {
-          if (silent && prev.length > 0) {
-            const availableSet = new Set(loaded.donemler);
-            const kept = prev.filter((p) => availableSet.has(p));
-            if (kept.length > 0 && !(json.meta?.newQuartersAdded?.length > 0)) {
-              return kept;
-            }
-          }
-          return loaded.donemler.slice(-4).reverse();
-        });
-      } catch (err: any) {
-        if (err?.name === "AbortError") return;
-        if (!silent) {
-          setErrorMsg(err?.message || "Mali tablo verisi yüklenirken hata oluştu.");
-        }
-      } finally {
-        if (!signal?.aborted && !silent) {
-          setLoading(false);
-        }
-      }
-    },
-    [symbol]
-  );
+  const lastSymbolRef = useRef<string>(symbol);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const hasMatchingInitial = initialDataset && initialDataset.hisse === symbol;
-    setActiveSection("balance");
-    setFlowMode("cumulative");
-    setViewMode("amount");
-    setRowVisibility("active");
-    setExpandedRowKey(null);
-    setActiveTooltip(null);
-    if (hasMatchingInitial) {
-      setDataset(initialDataset);
-      setSelectedPeriods(initialDataset.donemler.slice(-4).reverse());
-      setLoading(false);
-      fetchBilanco(false, controller.signal, true);
-    } else {
-      setSelectedPeriods([]);
-      fetchBilanco(false, controller.signal, false);
+    if (lastSymbolRef.current !== symbol) {
+      lastSymbolRef.current = symbol;
+      setActiveSection("balance");
+      setFlowMode("cumulative");
+      setViewMode("amount");
+      setRowVisibility("active");
+      setExpandedRowKey(null);
+      setHoveredPointIdx(null);
+      setActiveTooltip(null);
+      setSelectedPeriods(dataset?.donemler ? dataset.donemler.slice(-4).reverse() : []);
     }
-    return () => controller.abort();
-  }, [symbol, initialDataset, fetchBilanco]);
+  }, [symbol, dataset]);
+
+  useEffect(() => {
+    if (!dataset?.donemler || dataset.donemler.length === 0) return;
+    setSelectedPeriods((prev) => {
+      if (prev.length === 0) {
+        return dataset.donemler.slice(-4).reverse();
+      }
+      const available = new Set(dataset.donemler);
+      const kept = prev.filter((p) => available.has(p));
+      return kept.length > 0 ? kept : dataset.donemler.slice(-4).reverse();
+    });
+  }, [dataset]);
 
   useEffect(() => {
     if (!isPickerOpen) return;
@@ -644,7 +603,7 @@ export default function DetailedFinancialStatementsTable({
         </p>
         <button
           type="button"
-          onClick={() => fetchBilanco(true)}
+          onClick={() => refetch()}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0E1E38] text-white text-xs font-medium hover:bg-[#17305a] transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -1095,12 +1054,77 @@ export default function DetailedFinancialStatementsTable({
                   }))
                 : null;
 
-              const chartMaxAbs = chartSeries
-                ? Math.max(
-                    ...chartSeries.map((pt) => (pt.value !== null ? Math.abs(pt.value) : 0)),
-                    1
-                  )
-                : 1;
+              const lineChartModel = (() => {
+                if (!chartSeries || chartSeries.length === 0) return null;
+                const numericVals = chartSeries
+                  .map((pt) => pt.value)
+                  .filter((v): v is number => v !== null && Number.isFinite(v));
+                const rawMin = numericVals.length > 0 ? Math.min(...numericVals) : 0;
+                const rawMax = numericVals.length > 0 ? Math.max(...numericVals) : 1;
+                const minVal = rawMin < 0 ? rawMin : 0;
+                const maxVal = rawMax > 0 ? rawMax : 0;
+                const span = maxVal - minVal || 1;
+                const count = chartSeries.length;
+
+                const points = chartSeries.map((pt, i) => {
+                  const xPct = count === 1 ? 50 : 2 + (i / (count - 1)) * 96;
+                  const yPct =
+                    pt.value === null || !Number.isFinite(pt.value)
+                      ? null
+                      : 10 + ((maxVal - pt.value) / span) * 80;
+                  return { ...pt, idx: i, xPct, yPct };
+                });
+
+                const zeroYPct = 10 + ((maxVal - 0) / span) * 80;
+                const hasMixedSign = minVal < 0 && maxVal > 0;
+
+                // Boş (null) dönemlerde çizgiyi kırarak kesintisiz parçalar oluştur
+                const segments: Array<typeof points> = [];
+                let currentSeg: typeof points = [];
+                for (const pt of points) {
+                  if (pt.yPct !== null) {
+                    currentSeg.push(pt);
+                  } else if (currentSeg.length > 0) {
+                    segments.push(currentSeg);
+                    currentSeg = [];
+                  }
+                }
+                if (currentSeg.length > 0) segments.push(currentSeg);
+
+                const linePaths = segments
+                  .filter((seg) => seg.length >= 2)
+                  .map(
+                    (seg) =>
+                      "M " +
+                      seg.map((p) => `${(p.xPct * 10).toFixed(1)} ${p.yPct!.toFixed(1)}`).join(" L ")
+                  );
+
+                const areaPaths = segments
+                  .filter((seg) => seg.length >= 2)
+                  .map((seg) => {
+                    const firstX = (seg[0].xPct * 10).toFixed(1);
+                    const lastX = (seg[seg.length - 1].xPct * 10).toFixed(1);
+                    const base = zeroYPct.toFixed(1);
+                    const top = seg
+                      .map((p) => `${(p.xPct * 10).toFixed(1)} ${p.yPct!.toFixed(1)}`)
+                      .join(" L ");
+                    return `M ${firstX} ${base} L ${top} L ${lastX} ${base} Z`;
+                  });
+
+                const latestNumeric =
+                  [...numericVals].reverse()[0] ?? 0;
+                const isNegativeTone = latestNumeric < 0;
+
+                return {
+                  points,
+                  zeroYPct,
+                  hasMixedSign,
+                  linePaths,
+                  areaPaths,
+                  isNegativeTone,
+                  gradId: `finai-line-grad-${rowKey.replace(/[^a-zA-Z0-9_-]/g, "")}`
+                };
+              })();
 
               return (
                 <React.Fragment key={rowKey}>
@@ -1141,10 +1165,10 @@ export default function DetailedFinancialStatementsTable({
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveTooltip(null);
-                            setHoveredBarIdx(null);
+                            setHoveredPointIdx(null);
                             setExpandedRowKey((prev) => (prev === rowKey ? null : rowKey));
                           }}
-                          title="7 yıllık çeyreklik trend grafiğini aç / kapat"
+                          title="7 yıllık çeyreklik çizgi grafiğini aç / kapat"
                           className={cn(
                             "p-1 rounded-md transition-all shrink-0 cursor-pointer",
                             isExpanded
@@ -1152,7 +1176,7 @@ export default function DetailedFinancialStatementsTable({
                               : "text-slate-300 dark:text-slate-600 opacity-60 group-hover:opacity-100 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-[#0E1E38] dark:hover:text-white"
                           )}
                         >
-                          <BarChart3 className="w-3.5 h-3.5" />
+                          <TrendingUp className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
@@ -1232,7 +1256,7 @@ export default function DetailedFinancialStatementsTable({
                         <td
                           key={pKey}
                           onClick={() => {
-                            setHoveredBarIdx(null);
+                            setHoveredPointIdx(null);
                             setExpandedRowKey((prev) => (prev === rowKey ? null : rowKey));
                           }}
                           onMouseEnter={
@@ -1288,11 +1312,11 @@ export default function DetailedFinancialStatementsTable({
                     })}
                   </tr>
 
-                  {/* SATIR İÇİ AÇILIR 7 YILLIK TREND GRAFİĞİ */}
-                  {isExpanded && chartSeries && (
+                  {/* SATIR İÇİ AÇILIR 7 YILLIK ÇİZGİ GRAFİĞİ */}
+                  {isExpanded && lineChartModel && (
                     <tr className="bg-slate-50/90 dark:bg-[#0D1733]">
                       <td colSpan={orderedSelectedPeriods.length + 1} className="p-4 sm:px-5">
-                        <div className="space-y-3">
+                        <div className="space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="text-xs font-semibold text-[#0E1E38] dark:text-white truncate">
@@ -1305,11 +1329,11 @@ export default function DetailedFinancialStatementsTable({
                             </div>
 
                             <div className="flex items-center gap-3">
-                              {hoveredBarIdx !== null && chartSeries[hoveredBarIdx] ? (
-                                <span className="text-xs font-semibold tabular-nums text-[#0E1E38] dark:text-blue-200 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-                                  {chartSeries[hoveredBarIdx].period}:{" "}
+                              {hoveredPointIdx !== null && lineChartModel.points[hoveredPointIdx] ? (
+                                <span className="text-xs font-semibold tabular-nums text-[#0E1E38] dark:text-blue-200 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-xs">
+                                  {lineChartModel.points[hoveredPointIdx].period}:{" "}
                                   {formatAmountValue(
-                                    chartSeries[hoveredBarIdx].value,
+                                    lineChartModel.points[hoveredPointIdx].value,
                                     unitScale,
                                     perShare,
                                     currency
@@ -1317,7 +1341,7 @@ export default function DetailedFinancialStatementsTable({
                                 </span>
                               ) : (
                                 <span className="text-[11px] text-slate-400">
-                                  Değer görmek için çubukların üzerine gelin
+                                  Değer görmek için grafiğin üzerine gelin
                                 </span>
                               )}
                               <button
@@ -1330,46 +1354,145 @@ export default function DetailedFinancialStatementsTable({
                             </div>
                           </div>
 
-                          {/* MİNİMALİST ÇEYREKLİK ÇUBUK GRAFİĞİ */}
-                          <div className="h-28 flex items-end gap-1 sm:gap-1.5 pt-2 pb-1 border-b border-slate-200/80 dark:border-slate-700/80">
-                            {chartSeries.map((pt, bIdx) => {
-                              const val = pt.value;
-                              const isBarNull = val === null;
-                              const isBarNeg = val !== null && val < 0;
-                              const heightPct =
-                                val === null || val === 0
-                                  ? 3
-                                  : Math.max(8, Math.round((Math.abs(val) / chartMaxAbs) * 100));
-                              const isSelectedPeriod = selectedPeriods.includes(pt.period);
-                              const isHovered = hoveredBarIdx === bIdx;
-
-                              return (
-                                <div
-                                  key={pt.period}
-                                  onMouseEnter={() => setHoveredBarIdx(bIdx)}
-                                  onMouseLeave={() => setHoveredBarIdx(null)}
-                                  className="flex-1 h-full flex flex-col justify-end items-center group/bar cursor-pointer min-w-[6px]"
+                          {/* İNTERAKTİF ÇEYREKLİK ÇİZGİ GRAFİĞİ */}
+                          <div
+                            className="relative h-32 w-full border-b border-slate-200/80 dark:border-slate-700/80 select-none"
+                            onMouseLeave={() => setHoveredPointIdx(null)}
+                          >
+                            <svg
+                              viewBox="0 0 1000 100"
+                              preserveAspectRatio="none"
+                              className="w-full h-full overflow-visible"
+                            >
+                              <defs>
+                                <linearGradient
+                                  id={lineChartModel.gradId}
+                                  x1="0"
+                                  y1="0"
+                                  x2="0"
+                                  y2="1"
                                 >
+                                  <stop
+                                    offset="0%"
+                                    stopColor={lineChartModel.isNegativeTone ? "#e11d48" : "#0E1E38"}
+                                    stopOpacity="0.18"
+                                  />
+                                  <stop
+                                    offset="100%"
+                                    stopColor={lineChartModel.isNegativeTone ? "#e11d48" : "#0E1E38"}
+                                    stopOpacity="0.01"
+                                  />
+                                </linearGradient>
+                              </defs>
+
+                              {/* Yatay hafif kılavuz çizgileri */}
+                              <line
+                                x1="0"
+                                y1="25"
+                                x2="1000"
+                                y2="25"
+                                stroke="currentColor"
+                                className="text-slate-200/70 dark:text-slate-700/50"
+                                strokeWidth="1"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                              <line
+                                x1="0"
+                                y1="60"
+                                x2="1000"
+                                y2="60"
+                                stroke="currentColor"
+                                className="text-slate-200/70 dark:text-slate-700/50"
+                                strokeWidth="1"
+                                vectorEffect="non-scaling-stroke"
+                              />
+
+                              {/* Pozitif & negatif birlikteyse sıfır ekseni */}
+                              {lineChartModel.hasMixedSign && (
+                                <line
+                                  x1="0"
+                                  y1={lineChartModel.zeroYPct}
+                                  x2="1000"
+                                  y2={lineChartModel.zeroYPct}
+                                  stroke="currentColor"
+                                  className="text-slate-400/80 dark:text-slate-500"
+                                  strokeWidth="1"
+                                  strokeDasharray="4 4"
+                                  vectorEffect="non-scaling-stroke"
+                                />
+                              )}
+
+                              {/* Yumuşak alan dolgusu */}
+                              {lineChartModel.areaPaths.map((d, idx) => (
+                                <path
+                                  key={`area-${idx}`}
+                                  d={d}
+                                  fill={`url(#${lineChartModel.gradId})`}
+                                />
+                              ))}
+
+                              {/* Ana çizgi */}
+                              {lineChartModel.linePaths.map((d, idx) => (
+                                <path
+                                  key={`line-${idx}`}
+                                  d={d}
+                                  fill="none"
+                                  stroke={lineChartModel.isNegativeTone ? "#e11d48" : "#0E1E38"}
+                                  className={
+                                    lineChartModel.isNegativeTone
+                                      ? "dark:stroke-rose-400"
+                                      : "dark:stroke-blue-400"
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  vectorEffect="non-scaling-stroke"
+                                />
+                              ))}
+                            </svg>
+
+                            {/* Seçili dönem noktaları ve aktif hover işaretçisi (gerçek dairesel noktalar) */}
+                            {lineChartModel.points.map((pt) => {
+                              if (pt.yPct === null) return null;
+                              const isHovered = hoveredPointIdx === pt.idx;
+                              const isSelectedPeriod = selectedPeriods.includes(pt.period);
+                              if (!isHovered && !isSelectedPeriod) return null;
+                              const isNegPt = pt.value !== null && pt.value < 0;
+                              return (
+                                <React.Fragment key={`dot-${pt.period}`}>
+                                  {isHovered && (
+                                    <div
+                                      style={{ left: `${pt.xPct}%` }}
+                                      className="absolute top-0 bottom-0 w-px border-l border-dashed border-slate-400/70 dark:border-slate-500 pointer-events-none"
+                                    />
+                                  )}
                                   <div
-                                    style={{ height: `${heightPct}%` }}
+                                    style={{ left: `${pt.xPct}%`, top: `${pt.yPct}%` }}
                                     className={cn(
-                                      "w-full max-w-[26px] rounded-t-sm transition-all duration-150",
-                                      isBarNull
-                                        ? "bg-slate-200/60 dark:bg-slate-800"
-                                        : isBarNeg
-                                        ? isHovered
-                                          ? "bg-rose-600"
-                                          : "bg-rose-500/80"
-                                        : isHovered
-                                        ? "bg-blue-600"
-                                        : isSelectedPeriod
-                                        ? "bg-[#0E1E38] dark:bg-blue-400"
-                                        : "bg-[#0E1E38]/40 dark:bg-blue-400/35"
+                                      "absolute -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none transition-all",
+                                      isHovered
+                                        ? isNegPt
+                                          ? "w-2.5 h-2.5 bg-rose-600 ring-4 ring-rose-500/20"
+                                          : "w-2.5 h-2.5 bg-[#0E1E38] dark:bg-blue-400 ring-4 ring-blue-500/20"
+                                        : isNegPt
+                                        ? "w-1.5 h-1.5 bg-rose-500/80"
+                                        : "w-1.5 h-1.5 bg-[#0E1E38] dark:bg-blue-300"
                                     )}
                                   />
-                                </div>
+                                </React.Fragment>
                               );
                             })}
+
+                            {/* Tam genişlikte görünmez hover sütunları */}
+                            <div className="absolute inset-0 flex">
+                              {lineChartModel.points.map((pt) => (
+                                <div
+                                  key={`hit-${pt.period}`}
+                                  onMouseEnter={() => setHoveredPointIdx(pt.idx)}
+                                  className="flex-1 h-full cursor-crosshair"
+                                />
+                              ))}
+                            </div>
                           </div>
 
                           {/* YIL ALT ETİKETLERİ */}

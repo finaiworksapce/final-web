@@ -70,8 +70,8 @@ export function TradingViewSymbolOverview({
 
   const cleanSymbol = symbol.toUpperCase().replace(".IS", "").trim();
 
-  // Active Date Range / Timeframe
-  const [activeRange, setActiveRange] = useState<string>("1d|1");
+  // Active Date Range / Timeframe (Varsayılan: 1 Yıllık görünüm)
+  const [activeRange, setActiveRange] = useState<string>("12m|1D");
   const [stockData, setStockData] = useState<StockApiResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);

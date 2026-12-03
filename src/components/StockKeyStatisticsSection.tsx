@@ -9,27 +9,28 @@ interface MetricConfig {
   key: string;
   label: string;
   fullName: string;
+  shortDesc: string;
   unitType: "multiple" | "percent" | "signed_percent";
 }
 
-// 1. SÜTUN: Değerleme & Kârlılık Göstergeleri (F/K, PD/DD, FD/FAVÖK, Brüt kâr marjı, net kâr marjı, özsermaye kârlılığı)
+// 1. SÜTUN: Değerleme & Kârlılık Göstergeleri
 const COLUMN_1_METRICS: MetricConfig[] = [
-  { key: "pe", label: "F/K", fullName: "Fiyat / Kazanç Oranı (F/K)", unitType: "multiple" },
-  { key: "pb", label: "PD/DD", fullName: "Piyasa Değeri / Defter Değeri (PD/DD)", unitType: "multiple" },
-  { key: "evToEBITDA", label: "FD/FAVÖK", fullName: "Firma Değeri / FAVÖK (FD/FAVÖK)", unitType: "multiple" },
-  { key: "grossMargin", label: "Brüt Kâr Marjı", fullName: "Brüt Kâr Marjı (%)", unitType: "percent" },
-  { key: "netMargin", label: "Net Kâr Marjı", fullName: "Net Kâr Marjı (%)", unitType: "percent" },
-  { key: "roe", label: "Özsermaye Kârlılığı", fullName: "Özsermaye Kârlılığı (ROE)", unitType: "percent" },
+  { key: "pe", label: "F/K", fullName: "Fiyat / Kazanç (F/K)", shortDesc: "Hissenin 1 TL yıllık net kâr için kaç TL'den fiyatlandığını gösterir.", unitType: "multiple" },
+  { key: "pb", label: "PD/DD", fullName: "Piyasa Değeri / Defter Değeri", shortDesc: "Şirketin piyasa değerinin özkaynaklarının kaç katı olduğunu ölçer.", unitType: "multiple" },
+  { key: "evToEBITDA", label: "FD/FAVÖK", fullName: "Firma Değeri / FAVÖK", shortDesc: "Borç dahil toplam şirket değerinin faaliyet kârı üretimine oranıdır.", unitType: "multiple" },
+  { key: "grossMargin", label: "Brüt Kâr Marjı", fullName: "Brüt Kâr Marjı (%)", shortDesc: "Her 100 TL satıştan doğrudan üretim maliyeti sonrası kalan kârdır.", unitType: "percent" },
+  { key: "netMargin", label: "Net Kâr Marjı", fullName: "Net Kâr Marjı (%)", shortDesc: "Tüm gider ve vergilerden sonra satışlardan elde edilen net kâr payıdır.", unitType: "percent" },
+  { key: "roe", label: "Özsermaye Kârlılığı", fullName: "Özsermaye Kârlılığı (ROE)", shortDesc: "Şirketin ortakların özkaynaklarıyla yıllık yüzde kaç kâr ürettiğini gösterir.", unitType: "percent" },
 ];
 
-// 2. SÜTUN: Borçluluk, Likidite & Büyüme Göstergeleri (Net borç/FAVÖK, cari oran, serbest nakit verimi, Ciro, FAVÖK ve net kâr büyümesi)
+// 2. SÜTUN: Borçluluk, Likidite & Büyüme Göstergeleri
 const COLUMN_2_METRICS: MetricConfig[] = [
-  { key: "netDebtToEBITDA", label: "Net Borç / FAVÖK", fullName: "Net Borç / FAVÖK Çarpanı", unitType: "multiple" },
-  { key: "currentRatio", label: "Cari Oran", fullName: "Cari Oran (Likidite)", unitType: "multiple" },
-  { key: "fcfYield", label: "Serbest Nakit Verimi", fullName: "Serbest Nakit Akışı Verimi (FCF Yield)", unitType: "percent" },
-  { key: "revenueGrowth", label: "Ciro Büyümesi", fullName: "Yıllık Ciro Büyümesi (YoY)", unitType: "signed_percent" },
-  { key: "ebitdaGrowth", label: "FAVÖK Büyümesi", fullName: "Yıllık FAVÖK Büyümesi (YoY)", unitType: "signed_percent" },
-  { key: "netIncomeGrowth", label: "Net Kâr Büyümesi", fullName: "Yıllık Net Kâr Büyümesi (YoY)", unitType: "signed_percent" },
+  { key: "netDebtToEBITDA", label: "Net Borç / FAVÖK", fullName: "Net Borç / FAVÖK", shortDesc: "Şirketin net borcunu mevcut faaliyet kârıyla kaç yılda ödeyebileceğini gösterir.", unitType: "multiple" },
+  { key: "currentRatio", label: "Cari Oran", fullName: "Cari Oran (Likidite)", shortDesc: "Dönen varlıkların kısa vadeli borçları kaç kat karşıladığını ölçer.", unitType: "multiple" },
+  { key: "fcfYield", label: "Serbest Nakit Verimi", fullName: "Serbest Nakit Verimi", shortDesc: "Yıllık serbest nakit akışının piyasa değerine oranla nakit getirisini gösterir.", unitType: "percent" },
+  { key: "revenueGrowth", label: "Ciro Büyümesi", fullName: "Yıllık Ciro Büyümesi (YoY)", shortDesc: "Son 12 aylık satış gelirlerinin önceki yıla göre yüzdesel değişimidir.", unitType: "signed_percent" },
+  { key: "ebitdaGrowth", label: "FAVÖK Büyümesi", fullName: "Yıllık FAVÖK Büyümesi (YoY)", shortDesc: "Ana faaliyet nakit kârlılığının bir önceki yıla göre büyüme hızıdır.", unitType: "signed_percent" },
+  { key: "netIncomeGrowth", label: "Net Kâr Büyümesi", fullName: "Yıllık Net Kâr Büyümesi (YoY)", shortDesc: "Son 12 aylık net dönem kârının önceki yıla göre yüzdesel değişimidir.", unitType: "signed_percent" },
 ];
 
 interface StockKeyStatisticsSectionProps {
@@ -287,14 +288,14 @@ export default function StockKeyStatisticsSection({
   const containerHeight = containerRect?.height || 460;
   const isRightSide = smoothPosition.x > containerWidth * 0.52;
 
-  const tooltipWidth = 245;
-  const tooltipHeight = 205;
+  const tooltipWidth = 260;
+  const tooltipHeight = 235;
   const clampedX = isRightSide
     ? Math.max(10, smoothPosition.x - tooltipWidth - 14)
     : Math.min(containerWidth - tooltipWidth - 10, smoothPosition.x + 14);
   const clampedY = Math.max(
     10,
-    Math.min(containerHeight - tooltipHeight - 10, smoothPosition.y - 90)
+    Math.min(containerHeight - tooltipHeight - 10, smoothPosition.y - 95)
   );
 
   return (
@@ -311,11 +312,11 @@ export default function StockKeyStatisticsSection({
       }}
     >
       {/* ========================================================================= */}
-      {/* FLOATING SECTOR SHOWCASE POPOVER (PROJECT-SHOWCASE MİMARİSİ İLE İMİRLEŞİK) */}
+      {/* FLOATING SECTOR SHOWCASE POPOVER — FİNAİ KURUMSAL LACİVERT (#0E1E38)      */}
       {/* ========================================================================= */}
       <div
         className={cn(
-          "pointer-events-none absolute z-50 w-[245px] rounded-2xl shadow-xl border border-slate-200/90 dark:border-[#5B80FF]/40 bg-white/95 dark:bg-[#02041A]/95 dark:text-[#F5F7FA] backdrop-blur-md p-3 transition-all ease-out",
+          "pointer-events-none absolute z-50 w-[260px] rounded-2xl shadow-2xl border border-blue-400/30 bg-[#0E1E38] text-white p-3.5 transition-all ease-out",
           isVisible && activeRanking ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
         )}
         style={{
@@ -326,67 +327,64 @@ export default function StockKeyStatisticsSection({
       >
         {activeRanking && activeMetricDef && (
           <div className="space-y-2">
-            {/* BAŞLIK & SEKTÖR ADI (ZARİF & ESTETİK) */}
-            <div className="flex items-start justify-between border-b border-slate-100 dark:border-[#5B80FF]/20 pb-2">
-              <div className="min-w-0 pr-2">
-                <div className="flex items-center gap-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                  <Sparkles className="w-2.5 h-2.5 text-[#0E1E38] dark:text-[#5B80FF]" />
-                  Sektör Kıyaslama
-                </div>
-                <h4 className="text-xs font-bold text-[#0E1E38] dark:text-[#F5F7FA] leading-tight mt-0.5 line-clamp-1">
+            {/* BAŞLIK, SEKTÖR ADI VE 1 CÜMLELİK KOMPAKT AÇIKLAMA */}
+            <div className="border-b border-white/15 pb-2 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="text-xs font-semibold text-white leading-tight line-clamp-1">
                   {activeMetricDef.fullName}
                 </h4>
+                {sectorData?.sectorDisplayName && (
+                  <span className="text-[10px] font-medium text-blue-200/80 shrink-0 text-right">
+                    {sectorData.sectorDisplayName}
+                  </span>
+                )}
               </div>
-              {sectorData?.sectorDisplayName && (
-                <span className="text-[10px] font-medium text-slate-400 shrink-0 text-right">
-                  {sectorData.sectorDisplayName}
-                </span>
-              )}
+              <p className="text-[10.5px] leading-snug text-blue-100/85 font-normal">
+                {activeMetricDef.shortDesc}
+              </p>
             </div>
 
-            {/* SEÇİLİ HİSSE VS SEKTÖR ORTALAMASI (ZARİF 2 KUTU) */}
+            {/* SEÇİLİ HİSSE VS SEKTÖR ORTALAMASI */}
             <div className="grid grid-cols-2 gap-2">
-              {/* Seçili Hisse */}
-              <div className="bg-slate-50/90 dark:bg-[#040989] rounded-xl p-2 border border-slate-200/60 dark:border-[#5B80FF]/30 flex flex-col justify-between">
-                <span className="text-[10px] font-semibold text-slate-500 truncate">
+              <div className="bg-white/[0.07] rounded-xl p-2 border border-white/10 flex flex-col justify-between">
+                <span className="text-[10px] font-medium text-blue-200/80 truncate">
                   {symbol.replace('.IS', '')} (Seçili)
                 </span>
-                <div className="text-sm font-normal text-[#0E1E38] dark:text-[#F5F7FA] tracking-tight my-0.5">
+                <div className="text-sm font-semibold text-white tracking-tight my-0.5 tabular-nums">
                   {activeRanking.formattedCurrentValue}
                 </div>
-                <span className="text-[9px] font-medium text-slate-500">
+                <span className="text-[9px] font-medium text-blue-200/70">
                   {activeRanking.currentRank ? `${activeRanking.currentRank}. sırada` : "—"}
                 </span>
               </div>
 
-              {/* Sektör Ortalaması (Lacivert Kutu) */}
-              <div className="bg-[#0E1E38] text-white rounded-xl p-2 shadow-sm flex flex-col justify-between">
-                <span className="text-[10px] font-semibold text-blue-200 truncate">
+              <div className="bg-blue-500/20 text-white rounded-xl p-2 border border-blue-400/25 flex flex-col justify-between">
+                <span className="text-[10px] font-medium text-blue-200 truncate">
                   Sektör Ort.
                 </span>
-                <div className="text-sm font-normal text-white tracking-tight my-0.5">
+                <div className="text-sm font-semibold text-white tracking-tight my-0.5 tabular-nums">
                   {activeRanking.formattedSectorAverage}
                 </div>
-                <span className="text-[9px] font-medium text-blue-200/80 truncate">
+                <span className="text-[9px] font-medium text-blue-200/75 truncate">
                   {activeRanking.totalRanked ? `${activeRanking.totalRanked} şirket` : "Medyan"}
                 </span>
               </div>
             </div>
 
-            {/* SEKTÖR SIRALAMASI: KUTUCUKSUZ, SADECE YAZILAR VE ESTETİK LİSTE */}
-            <div className="space-y-1.5 pt-0.5">
-              <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                <span>Sıralama (En İyi → En Kötü)</span>
+            {/* SEKTÖR SIRALAMASI */}
+            <div className="space-y-1 pt-0.5">
+              <div className="flex items-center justify-between text-[9px] font-semibold text-blue-200/70 uppercase tracking-wider">
+                <span>Sıralama</span>
                 <span>{activeRanking.totalRanked} Şirket</span>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {leaderboardSlots.map((slot) => {
                   if (slot.type === "ellipsis") {
                     return (
                       <div
                         key={slot.key}
-                        className="flex items-center justify-center py-0.5 text-slate-300 font-bold tracking-widest text-[9px] select-none"
+                        className="flex items-center justify-center py-0.5 text-white/30 font-bold tracking-widest text-[9px] select-none"
                       >
                         • • •
                       </div>
@@ -402,45 +400,32 @@ export default function StockKeyStatisticsSection({
                     <div
                       key={slot.key}
                       className={cn(
-                        "flex items-center justify-between text-[11px] transition-colors py-0.5",
+                        "flex items-center justify-between text-[11px] py-0.5 px-1.5 rounded-md transition-colors",
                         isCurrent
-                          ? "font-normal text-[#0E1E38]"
-                          : "text-slate-700 font-medium"
+                          ? "bg-white/15 font-semibold text-white"
+                          : "text-blue-100/90 font-normal"
                       )}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {/* Sıra Numarası (Kutucuk yok, sadece şık sade yazı) */}
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className={cn(
                             "w-5 text-[10px] tabular-nums shrink-0 font-semibold",
-                            isCurrent
-                              ? "text-[#0E1E38] font-normal"
-                              : peer.rank <= 3
-                                ? "text-[#0E1E38] font-bold"
-                                : "text-slate-400"
+                            isCurrent ? "text-white" : peer.rank <= 3 ? "text-blue-200" : "text-blue-200/60"
                           )}
                         >
                           {peer.rank > 0 ? `${peer.rank}.` : "—"}
                         </span>
-
-                        {/* Hisse Kodu (Sade metin) */}
                         <span className="truncate">
                           {peer.symbol}
                           {isCurrent && (
-                            <span className="ml-1 text-[9px] font-bold text-[#0E1E38]/80">
-                              (Bu Hisse)
+                            <span className="ml-1 text-[9px] font-medium text-blue-200">
+                              (Seçili)
                             </span>
                           )}
                         </span>
                       </div>
 
-                      {/* Değer (Tabular rakamlar, sade metin) */}
-                      <span
-                        className={cn(
-                          "tabular-nums text-right ml-2 shrink-0 text-[11px]",
-                          isCurrent ? "text-[#0E1E38] font-normal" : "text-[#0E1E38] font-semibold"
-                        )}
-                      >
+                      <span className="tabular-nums text-right ml-2 shrink-0 text-[11px] font-semibold text-white">
                         {peer.formattedValue}
                       </span>
                     </div>
@@ -453,17 +438,12 @@ export default function StockKeyStatisticsSection({
       </div>
 
       {/* ========================================================================= */}
-      {/* PANEL BAŞLIĞI */}
+      {/* PANEL BAŞLIĞI (YALNIZCA ÖNEMLİ RASYOLAR)                                  */}
       {/* ========================================================================= */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#5B80FF]/20 pb-4 mb-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-[#F5F7FA] tracking-tight">
-            Önemli İstatistikler
-          </h3>
-          <span className="text-[10px] text-slate-400 font-normal hidden sm:inline">
-            (Sektör ortalaması ve sıralaması için oranların üzerine gelin)
-          </span>
-        </div>
+        <h3 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-[#F5F7FA] tracking-tight">
+          Önemli Rasyolar
+        </h3>
 
         <div className="flex items-center gap-2">
           {(loading || sectorLoading) && (
