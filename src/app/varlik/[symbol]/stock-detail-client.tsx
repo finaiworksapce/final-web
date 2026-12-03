@@ -40,6 +40,8 @@ import halkarzAboutDb from "@/data/halkarz_about_db.json";
 import TradingViewSymbolOverview from "@/components/TradingViewSymbolOverview";
 import StockKeyStatisticsSection from "@/components/StockKeyStatisticsSection";
 import StockSectorPeersSection from "@/components/StockSectorPeersSection";
+import StockDividendsCapitalSection from "@/components/StockDividendsCapitalSection";
+import StockOwnershipStructureCard from "@/components/StockOwnershipStructureCard";
 import StockLogo from "@/components/StockLogo";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
@@ -985,177 +987,10 @@ export default function StockDetailClient({
         )}
 
         {/* ========================================================================= */}
-        {/* MODÜL 4: TEMETTÜLER (DIVIDENDS) */}
+        {/* MODÜL 4: TEMETTÜ & KURUMSAL (İŞ YATIRIM RESMİ TEMETTÜ + SERMAYE ARTIRIMI) */}
         {/* ========================================================================= */}
         {activeNavTab === "dividends" && (
-          <div className="space-y-6">
-            
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xl space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#0E1E38] border border-blue-200 flex items-center justify-center shadow-sm">
-                    <Coins className="w-5 h-5 text-[#0E1E38]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">{symbol} Temettü Dağıtım Geçmişi & Kâr Payı</h3>
-                    <p className="text-xs font-bold text-slate-400">Resmi Şirket Kâr Payı ve Hak Kullanım Kayıtları</p>
-                  </div>
-                </div>
-                
-                <span className="text-xs font-normal px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 self-start sm:self-auto">
-                  {combinedDividends.length} Kayıtlı Temettü Ödemesi
-                </span>
-              </div>
-
-              {dividendLoading ? (
-                <div className="py-12 flex items-center justify-center text-slate-400 font-bold text-xs gap-2">
-                  <RefreshCw className="w-5 h-5 animate-spin text-[#0E1E38]" />
-                  Temettü verileri yükleniyor...
-                </div>
-              ) : combinedDividends.length > 0 ? (
-                <div className="space-y-4">
-                  
-                  {/* ÖZET KARTLARI */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Son Temettü Tarihi</span>
-                      <p className="text-base font-normal text-[#0E1E38]">{combinedDividends[0]?.paymentDate || "—"}</p>
-                      <span className="text-[9px] text-slate-400 font-medium block">Resmi Hak Kullanımı</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Son Dağıtım Tutarı (Brüt)</span>
-                      <p className="text-base font-normal text-emerald-700">{combinedDividends[0]?.netAmountFormatted || "—"}</p>
-                      <span className="text-[9px] text-slate-400 font-medium block">Hisse Başına Resmi Brüt Tutar</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Son Temettü Verimi</span>
-                      <p className="text-base font-normal text-[#0E1E38]">
-                        {combinedDividends[0]?.yieldPercent > 0 ? `%${combinedDividends[0].yieldPercent.toFixed(2)}` : "—"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-medium block">Güncel Borsa Fiyatına Göre</span>
-                    </div>
-                  </div>
-
-                  {/* TEMETTÜ TABLOSU */}
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-normal text-slate-500 uppercase tracking-wider">
-                          <th className="py-3 px-4">Hak Kullanım / Ödeme Tarihi</th>
-                          <th className="py-3 px-4">Pay Başına Temettü (Brüt)</th>
-                          <th className="py-3 px-4">Temettü Verimi</th>
-                          <th className="py-3 px-4">Kaynak</th>
-                          <th className="py-3 px-4 text-right">Durum</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-700">
-                        {combinedDividends.map((item: any, idx: number) => (
-                          <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                            <td className="py-3 px-4 font-normal text-[#0E1E38]">{item.paymentDate}</td>
-                            <td className="py-3 px-4 text-[#0E1E38] font-normal">{item.netAmountFormatted}</td>
-                            <td className="py-3 px-4 text-emerald-700 font-normal">
-                              {item.yieldPercent > 0 ? `%${item.yieldPercent.toFixed(2)}` : "—"}
-                            </td>
-                            <td className="py-3 px-4 text-[10px] text-slate-400 font-medium">
-                              {item.source}
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-normal bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                Ödendi / Kesinleşti
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                </div>
-              ) : (
-                <div className="py-8 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-slate-100">
-                  Bu hisse senedi için geçmiş temettü kaydı bulunmamaktadır.
-                </div>
-              )}
-            </div>
-
-            {/* KURUMSAL HAREKETLER / SERMAYE ARTIRIMLARI & BÖLÜNMELER (SPLITS TIMELINE) */}
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xl space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#0E1E38] border border-blue-200 flex items-center justify-center shadow-sm">
-                    <Briefcase className="w-5 h-5 text-[#0E1E38]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">{symbol} Kurumsal Hareketler & Sermaye Artırımları</h3>
-                    <p className="text-xs font-bold text-slate-400">Resmi Sermaye Artırımı, Bedelli, Bedelsiz ve Hisse Bölünmesi (Stock Split) Tarihçesi</p>
-                  </div>
-                </div>
-
-                <span className="text-xs font-normal px-3 py-1 bg-blue-50 text-[#0E1E38] rounded-xl border border-blue-200 self-start sm:self-auto">
-                  {corporateActionsData?.splits ? `${corporateActionsData.splits.length} Sermaye Hareketi` : 'Resmi Kayıtlar'}
-                </span>
-              </div>
-
-              {corporateActionsLoading ? (
-                <div className="py-8 flex items-center justify-center text-slate-400 font-bold text-xs gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#0E1E38]" />
-                  Sermaye hareketleri yükleniyor...
-                </div>
-              ) : corporateActionsData?.splits && corporateActionsData.splits.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-normal text-slate-500 uppercase tracking-wider">
-                          <th className="py-3 px-4">Tescil / İşlem Tarihi</th>
-                          <th className="py-3 px-4">İşlem Türü</th>
-                          <th className="py-3 px-4">Bölünme / Dağıtım Oranı</th>
-                          <th className="py-3 px-4">Pay Katsayısı</th>
-                          <th className="py-3 px-4">Kaynak</th>
-                          <th className="py-3 px-4 text-right">Durum</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 font-bold text-slate-700">
-                        {corporateActionsData.splits.map((s: any, idx: number) => {
-                          const ratioFormatted = s.numerator && s.denominator ? `${s.numerator} : ${s.denominator}` : (s.splitRatio ? `${s.splitRatio}x` : '—');
-                          return (
-                            <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                              <td className="py-3 px-4 font-normal text-[#0E1E38]">{s.eventDate}</td>
-                              <td className="py-3 px-4 text-slate-800">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-[#0E1E38]"></span>
-                                  Hisse Bölünmesi / Sermaye Artırımı
-                                </span>
-                              </td>
-                              <td className="py-3 px-4 text-[#0E1E38] font-normal">{ratioFormatted}</td>
-                              <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{s.splitRatio ?? '—'}</td>
-                              <td className="py-3 px-4 text-[10px] text-slate-400 font-medium">BIST / KAP Kayıtları</td>
-                              <td className="py-3 px-4 text-right">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-normal bg-blue-50 text-[#0E1E38] border border-blue-200">
-                                  Tamamlandı
-                                </span>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-[11px] text-slate-500 font-medium">
-                    * Şirketin tescil edilmiş sermaye hareketleri tarihsel fiyat serilerindeki düzeltilmiş fiyat hesaplamalarının temelini oluşturur.
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-slate-100">
-                  Bu hisse senedi için geçmiş kurumsal bölünme / sermaye hareketi kaydı bulunmamaktadır.
-                </div>
-              )}
-            </div>
-
-          </div>
+          <StockDividendsCapitalSection symbol={symbol} />
         )}
 
         {/* ========================================================================= */}
@@ -1164,123 +999,11 @@ export default function StockDetailClient({
         {activeNavTab === "ownership" && (
           <div className="space-y-6">
 
-            {/* 1. ORTAKLIK YAPISI & KURUMSAL SAHİPLİK */}
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xl space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#0E1E38] border border-blue-200 flex items-center justify-center shadow-sm">
-                    <Users className="w-5 h-5 text-[#0E1E38]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">{symbol} Ortaklık Yapısı & Sermaye Dağılımı</h3>
-                    <p className="text-xs font-bold text-slate-400">Kurumsal Yatırımcılar, Şirket İçi Ortaklar ve Dolaşımdaki Paylar</p>
-                  </div>
-                </div>
-
-                <span className="text-xs font-normal px-3 py-1 bg-blue-50 text-[#0E1E38] rounded-xl border border-blue-200 self-start sm:self-auto">
-                  Resmi KAP & BIST Bildirimleri
-                </span>
-              </div>
-
-              {ownershipLoading ? (
-                <div className="py-12 flex items-center justify-center text-slate-400 font-bold text-xs gap-2">
-                  <RefreshCw className="w-5 h-5 animate-spin text-[#0E1E38]" />
-                  Ortaklık bilgileri yükleniyor...
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Ortaklık Metrik Kartları */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Kurumsal Sahiplik</span>
-                      <p className="text-2xl font-normal text-[#0E1E38]">
-                        {ownershipData?.institutionsPercentHeld != null
-                          ? `%${(ownershipData.institutionsPercentHeld * 100).toFixed(2)}`
-                          : "Veri Mevcut Değil"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Yatırım ve Emeklilik Fonları</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">İçeridekilerin Payı (İnsiders)</span>
-                      <p className="text-2xl font-normal text-[#0E1E38]">
-                        {ownershipData?.insidersPercentHeld != null
-                          ? `%${(ownershipData.insidersPercentHeld * 100).toFixed(2)}`
-                          : "Veri Mevcut Değil"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Yönetim ve Ana Hissedarlar</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Kurumsal Yatırımcı Sayısı</span>
-                      <p className="text-2xl font-normal text-indigo-700">
-                        {ownershipData?.institutionsCount != null
-                          ? `${ownershipData.institutionsCount} Kurum`
-                          : "Veri Mevcut Değil"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Portföyünde Bulunduran Kurumlar</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Toplam Ödenmiş Sermaye</span>
-                      <p className="text-xl font-normal text-[#0E1E38]">
-                        {fundamentalsData?.sharesOutstanding
-                          ? `${(fundamentalsData.sharesOutstanding / 1_000_000).toFixed(0)} Milyon Pay`
-                          : "Veri Mevcut Değil"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Dolaşımdaki Pay Sayısı</span>
-                    </div>
-                  </div>
-
-                  {/* Önemli Kurumsal Ortaklar Tablosu */}
-                  {ownershipData?.topInstitutions && ownershipData.topInstitutions.length > 0 ? (
-                    <div className="space-y-3">
-                      <h4 className="text-sm font-normal text-[#0E1E38] flex items-center gap-2">
-                        <Users className="w-4 h-4 text-[#0E1E38]" />
-                        Önemli Kurumsal Pay Sahipleri
-                      </h4>
-
-                      <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                        <table className="w-full text-left border-collapse text-xs">
-                          <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-normal text-slate-500 uppercase tracking-wider">
-                              <th className="py-3 px-4">Ortak / Kurum Adı</th>
-                              <th className="py-3 px-4 text-right">Pay Oranı</th>
-                              <th className="py-3 px-4 text-right">Hisse Adedi</th>
-                              <th className="py-3 px-4 text-right">Piyasa Değeri Tutarı</th>
-                              <th className="py-3 px-4 text-right">Son Bildirim Tarihi</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-bold text-slate-700">
-                            {ownershipData.topInstitutions.map((inst: any, idx: number) => (
-                              <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-3 px-4 font-normal text-[#0E1E38]">{inst.holder || "—"}</td>
-                                <td className="py-3 px-4 text-right text-[#0E1E38] font-normal">
-                                  {inst.percentage != null ? `%${(inst.percentage * 100).toFixed(2)}` : "—"}
-                                </td>
-                                <td className="py-3 px-4 text-right text-slate-800">
-                                  {inst.shares != null ? inst.shares.toLocaleString('tr-TR') : "—"}
-                                </td>
-                                <td className="py-3 px-4 text-right text-slate-600">
-                                  {inst.value != null ? formatMoney(inst.value, 'TRY') : "—"}
-                                </td>
-                                <td className="py-3 px-4 text-right text-slate-400 font-mono text-[11px]">
-                                  {inst.dateReported || "—"}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="py-6 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-slate-100">
-                      Bu şirket için detaylı kurumsal fon ortaklık listesi kaydı bulunmamaktadır.
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* 1. RESMİ ORTAKLIK YAPISI (İŞ YATIRIM ŞİRKET KARTI) */}
+            <StockOwnershipStructureCard
+              symbol={symbol}
+              fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
+            />
 
             {/* 2. HARİCİ ANALİST TAHMİNLERİ & HEDEF FİYATLAR */}
             <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xl space-y-6">

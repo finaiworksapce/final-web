@@ -1,0 +1,47 @@
+name: FinAi Kurumsal Veri Otomatik Senkronizasyonu (Ortaklık, Temettü, Sermaye)
+
+on:
+  schedule:
+    # Her Çarşamba ve Pazar 22:00 TRT (19:00 UTC)
+    - cron: "0 19 * * 0,3"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "İsteğe bağlı: Sadece belirli hisseler (ör. SASA,THYAO,TUPRS)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  sync-kurumsal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run FinAi Kurumsal Sync
+        run: |
+          if [ -n "${{ github.event.inputs.only }}" ]; then
+            node scripts/sync-bist-kurumsal.js --only="${{ github.event.inputs.only }}" --force
+          else
+            node scripts/sync-bist-kurumsal.js --force
+          fi
+
+      - name: Commit and push updated kurumsal archive
+        run: |
+          git config user.name "finai-kurumsal-bot"
+          git config user.email "bot@finai.net.tr"
+          git add public/data/kurumsal/
+          if git diff --cached --quiet; then
+            echo "Kurumsal verilerde yeni değişiklik yok."
+          else
+            git commit -m "chore(kurumsal): otomatik İş Yatırım ortaklık, temettü ve sermaye artırımı güncellemesi"
+            git push
+          fi
