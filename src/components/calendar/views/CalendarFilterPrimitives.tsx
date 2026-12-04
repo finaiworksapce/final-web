@@ -153,7 +153,13 @@ export function CalendarSelect({
                 aria-label={ariaLabel}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="appearance-none h-9 pl-3.5 pr-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-[#2563EB] transition-colors cursor-pointer w-full"
+                style={{
+                    WebkitAppearance: "none",
+                    MozAppearance: "none",
+                    appearance: "none",
+                    backgroundImage: "none",
+                }}
+                className="appearance-none bg-none h-9 pl-3.5 pr-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-[#2563EB] transition-colors cursor-pointer w-full"
             >
                 {options.map((opt) => (
                     <option key={opt.value} value={opt.value}>

@@ -696,8 +696,9 @@ function CalendarContent() {
                 return true;
             });
         }
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
         if (earnStatusFilter !== "all") {
-            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
             list = list.filter((item) => {
                 const ts = getItemTimestamp(item, "earningsDate");
                 if (!ts) return true;
@@ -707,14 +708,31 @@ function CalendarContent() {
         if (earnPortfolioOnly) {
             list = list.filter((item) => portfolioSymbols.has(normalizeSymbol(item.symbol)));
         }
+
+        // En Yakın Tarih seçiliyken yalnızca yaklaşan bilançolar (açıklananlar hariç) en yakından uzağa gösterilir
+        if (earnSort === "date-asc" && earnStatusFilter !== "completed") {
+            list = list.filter((item) => {
+                const ts = getItemTimestamp(item, "earningsDate");
+                if (ts > 0) return ts >= todayStart;
+                return item.daysLeft !== undefined ? item.daysLeft >= 0 : true;
+            });
+        }
+
         list.sort((a, b) => {
             const tsA = getItemTimestamp(a, "earningsDate");
             const tsB = getItemTimestamp(b, "earningsDate");
-            if (earnSort === "date-asc") return tsA - tsB;
+            if (earnSort === "date-asc") return (tsA || Infinity) - (tsB || Infinity);
             if (earnSort === "date-desc") return tsB - tsA;
             if (earnSort === "name-asc") return (a.companyName || "").localeCompare(b.companyName || "");
             if (earnSort === "name-desc") return (b.companyName || "").localeCompare(a.companyName || "");
-            return 0;
+
+            // Varsayılan (Tümü): Yaklaşanlar en yakından uzağa, ardından açıklananlar en yeniden eskiye
+            const upA = tsA >= todayStart;
+            const upB = tsB >= todayStart;
+            if (upA && !upB) return -1;
+            if (!upA && upB) return 1;
+            if (upA && upB) return tsA - tsB;
+            return tsB - tsA;
         });
         return list;
     }, [
@@ -1321,7 +1339,12 @@ function CalendarContent() {
                 }}
                 onStatusChange={(v) => {
                     setEarnStatusFilter(v);
-                    updateEarningsUrlParams({ status: v });
+                    if (v === "completed" && earnSort === "date-asc") {
+                        setEarnSort("default");
+                        updateEarningsUrlParams({ status: v, sort: "default" });
+                    } else {
+                        updateEarningsUrlParams({ status: v });
+                    }
                 }}
                 onPortfolioToggle={() => {
                     const next = !earnPortfolioOnly;

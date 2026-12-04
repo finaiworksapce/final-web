@@ -7,15 +7,24 @@ import {
     ChevronRight,
     ListFilter,
     ArrowUpRight,
+    ArrowRight,
+    Building2,
+    Coins,
+    TrendingUp,
+    Globe2,
     Clock,
     Loader2,
 } from "lucide-react";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import {
     CalendarTab,
+    getIpoPhase,
+    getItemTimestamp,
+    isDividendDateAnnounced,
     isDividendDateMatch,
     isEarningsDateMatch,
     isEconomicDateMatch,
+    isEconomicEventReleased,
     isIpoDateMatch,
     normalizeSymbol,
     getIpoStatusLabel,
@@ -385,51 +394,141 @@ export function MasterMarketCalendar({
         weekday: "long",
     });
 
+    // Live real summary counts for the 4-way navigation strip (computed from existing live data)
+    const navStats = useMemo(() => {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+        const upcomingEarnings = earnings.filter((e) => {
+            const ts = getItemTimestamp(e, "earningsDate");
+            return ts > 0 ? ts >= todayStart : (e.daysLeft ?? -1) >= 0;
+        }).length;
+
+        const upcomingDividends = dividends.filter((d) => {
+            if (!isDividendDateAnnounced(d)) return false;
+            return getItemTimestamp(d, "paymentDate") >= todayStart;
+        }).length;
+
+        const activeOrUpcomingIpos = ipos.filter((i) => {
+            const phase = getIpoPhase(i);
+            return phase === "active" || phase === "upcoming";
+        }).length;
+
+        const pendingEconomic = visibleEconomic.filter((ev) => !isEconomicEventReleased(ev)).length;
+
+        return {
+            earningsMeta:
+                upcomingEarnings > 0
+                    ? `${upcomingEarnings} yaklaşan`
+                    : `${earnings.length} kayıt`,
+            dividendsMeta:
+                upcomingDividends > 0
+                    ? `${upcomingDividends} yaklaşan`
+                    : `${dividends.length} kayıt`,
+            iposMeta:
+                activeOrUpcomingIpos > 0
+                    ? `${activeOrUpcomingIpos} aktif / yaklaşan`
+                    : `${ipos.length} kayıt`,
+            economicMeta:
+                pendingEconomic > 0
+                    ? `${pendingEconomic} beklenen`
+                    : `${visibleEconomic.length} kayıt`,
+        };
+    }, [earnings, dividends, ipos, visibleEconomic]);
+
+    const categoryGateways: {
+        id: CalendarTab;
+        title: string;
+        descriptor: string;
+        stat: string;
+        accentBar: string;
+        iconBg: string;
+        hoverBorder: string;
+        icon: React.ElementType;
+    }[] = [
+        {
+            id: "earnings",
+            title: "Bilanço Takvimi",
+            descriptor: "Şirket Kârlılığı",
+            stat: navStats.earningsMeta,
+            accentBar: "bg-[#2563EB]",
+            iconBg: "text-[#2563EB] dark:text-[#78B8F5]",
+            hoverBorder: "hover:border-[#2563EB]/70 dark:hover:border-[#78B8F5]/60",
+            icon: Building2,
+        },
+        {
+            id: "dividends",
+            title: "Temettü Takvimi",
+            descriptor: "Kâr Payı",
+            stat: navStats.dividendsMeta,
+            accentBar: "bg-emerald-500",
+            iconBg: "text-emerald-600 dark:text-emerald-400",
+            hoverBorder: "hover:border-emerald-500/70 dark:hover:border-emerald-400/60",
+            icon: Coins,
+        },
+        {
+            id: "ipo",
+            title: "Halka Arz Takvimi",
+            descriptor: "Yeni Pay Satışı",
+            stat: navStats.iposMeta,
+            accentBar: "bg-purple-600",
+            iconBg: "text-purple-600 dark:text-purple-400",
+            hoverBorder: "hover:border-purple-600/70 dark:hover:border-purple-400/60",
+            icon: TrendingUp,
+        },
+        {
+            id: "economic",
+            title: "Ekonomik Takvim",
+            descriptor: "Makro Göstergeler",
+            stat: navStats.economicMeta,
+            accentBar: "bg-amber-400",
+            iconBg: "text-amber-600 dark:text-amber-400",
+            hoverBorder: "hover:border-amber-500/70 dark:hover:border-amber-400/60",
+            icon: Globe2,
+        },
+    ];
+
     return (
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             {/* Editorial Full-Width Hero Banner */}
             <CalendarHeroBanner
                 theme="master"
                 title="Genel Piyasa Takvimi ve Rehberi"
-                subtitle="Şirket bilançoları, temettü ödemeleri, halka arzlar ve makroekonomik verilerin piyasa hareketleri üzerindeki etkilerini bu takvimden takip edebilir, finansal okuryazarlığınızı güçlendirecek kararlar alabilirsiniz."
             >
-                {/* Interactive Category Legend — clicking jumps to the dedicated sub-calendar */}
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-                    <button
-                        type="button"
-                        onClick={() => onSelectCategory("earnings")}
-                        className="inline-flex items-center gap-2 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:text-[#2563EB] dark:hover:text-[#78B8F5] transition-colors cursor-pointer group"
-                    >
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB] shrink-0" />
-                        <span className="group-hover:underline">Bilanço (Şirket Kârlılığı)</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectCategory("dividends")}
-                        className="inline-flex items-center gap-2 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group"
-                    >
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                        <span className="group-hover:underline">Temettü (Kâr Payı)</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectCategory("ipo")}
-                        className="inline-flex items-center gap-2 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:text-purple-700 dark:hover:text-purple-400 transition-colors cursor-pointer group"
-                    >
-                        <span className="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0" />
-                        <span className="group-hover:underline">Halka Arz (Yeni Pay Satışı)</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectCategory("economic")}
-                        className="inline-flex items-center gap-2 text-xs sm:text-[13px] text-[#0E1E38] dark:text-slate-100 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer group"
-                    >
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
-                        <span className="group-hover:underline">Ekonomik Veri (Makro Göstergeler)</span>
-                    </button>
+                {/* Solid 4-Column Calendar Navigation Gateway Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
+                    {categoryGateways.map((item) => {
+                        const IconComp = item.icon;
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => onSelectCategory(item.id)}
+                                className={`group relative flex items-center justify-between gap-3 w-full text-left pl-4 pr-3.5 py-3 rounded-lg bg-white/95 dark:bg-[#07112E] border border-slate-200/90 dark:border-slate-800 ${item.hoverBorder} hover:bg-white dark:hover:bg-[#0B1940] transition-all cursor-pointer overflow-hidden`}
+                            >
+                                <span
+                                    className={`absolute left-0 top-0 bottom-0 w-1 ${item.accentBar}`}
+                                    aria-hidden="true"
+                                />
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <IconComp className={`w-4 h-4 shrink-0 ${item.iconBg}`} />
+                                    <div className="min-w-0">
+                                        <span className="block text-[13px] font-semibold text-[#0E1E38] dark:text-white leading-tight truncate">
+                                            {item.title}
+                                        </span>
+                                        <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                            <span>{item.descriptor}</span>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="font-numbers text-[#0E1E38]/80 dark:text-slate-300">
+                                                {loading ? "..." : item.stat}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0E1E38] dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+                            </button>
+                        );
+                    })}
                 </div>
             </CalendarHeroBanner>
 
@@ -706,49 +805,10 @@ export function MasterMarketCalendar({
                 {/* SELECTED DAY EDITORIAL AGENDA STRIP (Flat, zero nested cards) */}
                 {/* ========================================= */}
                 <section className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h2 className="clash-title text-lg text-[#0E1E38] dark:text-white capitalize">
-                                {formattedSelectedDay}
-                            </h2>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                                Seçili güne ait kesinleşmiş piyasa takvimi olayları ve ilgili rehber bağlantıları
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3 text-xs">
-                            <span className="font-numbers text-slate-600 dark:text-slate-300">
-                                {selectedDayItems.length} Etkinlik
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => onSelectCategory("economic")}
-                                className="text-[#2563EB] dark:text-[#78B8F5] hover:underline cursor-pointer"
-                            >
-                                Ekonomik →
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onSelectCategory("earnings")}
-                                className="text-[#2563EB] dark:text-[#78B8F5] hover:underline cursor-pointer"
-                            >
-                                Bilanço →
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onSelectCategory("dividends")}
-                                className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                            >
-                                Temettü →
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onSelectCategory("ipo")}
-                                className="text-purple-700 dark:text-purple-400 hover:underline cursor-pointer"
-                            >
-                                Halka Arz →
-                            </button>
-                        </div>
+                    <div>
+                        <h2 className="clash-title text-lg text-[#0E1E38] dark:text-white capitalize">
+                            {formattedSelectedDay}
+                        </h2>
                     </div>
 
                     {selectedDayItems.length === 0 ? (

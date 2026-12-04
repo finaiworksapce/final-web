@@ -8,7 +8,7 @@ export type CalendarBannerTheme = "master" | "economic" | "earnings" | "ipo" | "
 interface CalendarHeroBannerProps {
     theme: CalendarBannerTheme;
     title: string;
-    subtitle: string;
+    subtitle?: string;
     showBackButton?: boolean;
     onBack?: () => void;
     children?: React.ReactNode;
@@ -83,15 +83,17 @@ export function CalendarHeroBanner({
                     </div>
                 )}
 
-                <div className="space-y-2 max-w-4xl">
+                <div className="space-y-1.5 max-w-4xl">
                     <h1
                         className={`clash-title text-2xl sm:text-[32px] leading-tight tracking-tight ${styles.title}`}
                     >
                         {title}
                     </h1>
-                    <p className={`text-sm leading-relaxed font-normal max-w-3xl ${styles.subtitle}`}>
-                        {subtitle}
-                    </p>
+                    {subtitle && (
+                        <p className={`text-sm leading-relaxed font-normal max-w-3xl ${styles.subtitle}`}>
+                            {subtitle}
+                        </p>
+                    )}
                 </div>
 
                 {children && <div className="pt-1">{children}</div>}

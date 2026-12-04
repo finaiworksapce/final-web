@@ -109,7 +109,6 @@ export function EconomicCalendarView({
             <CalendarHeroBanner
                 theme="economic"
                 title="Ekonomik Takvim ve Makro Veri Rehberi"
-                subtitle="Enflasyon, PMI ve dış ticaret verilerinin piyasa hareketleri üzerindeki etkisini bu takvimden takip edebilir, küresel ekonomik verilerin önemini kavrayarak kararlarınızı daha bilinçli alabilirsiniz."
                 showBackButton
                 onBack={onBack}
             >

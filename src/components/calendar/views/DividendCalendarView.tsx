@@ -89,7 +89,6 @@ export function DividendCalendarView({
             <CalendarHeroBanner
                 theme="dividends"
                 title="Temettü Takvimi ve Kâr Payı Rehberi"
-                subtitle="Şirketlerin nakit temettü dağıtım tarihlerini, hisse başına net ödeme miktarlarını ve temettü verimlerini bu takvimden takip edebilir, pasif gelir planlamanızı destekleyecek kararlar alabilirsiniz."
                 showBackButton
                 onBack={onBack}
             >

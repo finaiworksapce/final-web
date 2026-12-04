@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Clock, Loader2 } from "lucide-react";
+import { AlertCircle, Clock, Loader2 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
@@ -15,7 +15,12 @@ import {
     CalendarSelect,
     EducationalTermInfo,
 } from "./CalendarFilterPrimitives";
-import { CustomDateRange, PageSizeOption, normalizeSymbol } from "./calendar-utils";
+import {
+    CustomDateRange,
+    PageSizeOption,
+    getItemTimestamp,
+    normalizeSymbol,
+} from "./calendar-utils";
 
 interface EarningsCalendarViewProps {
     items: any[];
@@ -75,7 +80,6 @@ export function EarningsCalendarView({
             <CalendarHeroBanner
                 theme="earnings"
                 title="Bilanço Takvimi ve Finansal Sonuç Rehberi"
-                subtitle="Şirketlerin çeyreklik net kâr, hasılat ve marj açıklamalarının temel analize nasıl yön verdiğini bu takvimden takip edebilir, finansal okuryazarlığınızı güçlendirecek kararlar alabilirsiniz."
                 showBackButton
                 onBack={onBack}
             >
@@ -161,7 +165,8 @@ export function EarningsCalendarView({
                             value={sort}
                             onChange={onSortChange}
                             options={[
-                                { value: "date-asc", label: "Sıralama: En Yakın Tarih" },
+                                { value: "date-asc", label: "Sıralama: En Yakın Tarih (Yaklaşanlar)" },
+                                { value: "default", label: "Sıralama: Varsayılan (Tümü)" },
                                 { value: "date-desc", label: "Sıralama: En Uzak Tarih" },
                                 { value: "name-asc", label: "Şirket (A–Z)" },
                                 { value: "name-desc", label: "Şirket (Z–A)" },
@@ -171,6 +176,23 @@ export function EarningsCalendarView({
                 </div>
 
                 <CalendarActiveFilterChips chips={activeChips} onClearAll={onClearAll} />
+
+                {sort === "date-asc" && statusFilter !== "completed" && (
+                    <div className="flex items-start sm:items-center gap-2.5 px-4 py-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900 text-xs text-[#0E1E38] dark:text-slate-200">
+                        <AlertCircle className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5 sm:mt-0" />
+                        <p>
+                            <strong>En Yakın Tarih</strong> sıralamasında yalnızca henüz açıklanmamış (yaklaşan) bilançolar en yakın tarihten başlayarak listelenir. Açıklanan geçmiş bilançoları da görmek için{" "}
+                            <button
+                                type="button"
+                                onClick={() => onSortChange("default")}
+                                className="underline font-medium text-[#1D4ED8] dark:text-[#78B8F5] cursor-pointer"
+                            >
+                                Varsayılan (Tümü)
+                            </button>{" "}
+                            sıralamasını seçebilirsiniz.
+                        </p>
+                    </div>
+                )}
 
                 {/* Count + Inline Search */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -219,8 +241,21 @@ export function EarningsCalendarView({
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
                                     {items.map((item, idx) => {
+                                        const now = new Date();
+                                        const todayStart = new Date(
+                                            now.getFullYear(),
+                                            now.getMonth(),
+                                            now.getDate()
+                                        ).getTime();
+                                        const ts = getItemTimestamp(item, "earningsDate");
                                         const isAnnounced =
-                                            item.daysLeft !== undefined && item.daysLeft <= 0;
+                                            ts > 0
+                                                ? ts < todayStart
+                                                : item.daysLeft !== undefined && item.daysLeft < 0;
+                                        const isToday =
+                                            ts > 0 &&
+                                            ts >= todayStart &&
+                                            ts < todayStart + 24 * 60 * 60 * 1000;
                                         const cleanSym = normalizeSymbol(item.symbol);
                                         const hasLink = Boolean(cleanSym && cleanSym !== "-");
 
@@ -265,7 +300,9 @@ export function EarningsCalendarView({
                                                     {item.earningsDate || "Belirtilmedi"}
                                                 </td>
                                                 <td className="py-3.5 px-4 whitespace-nowrap font-numbers text-[13px] text-slate-600 dark:text-slate-400">
-                                                    {item.daysLeft !== undefined && item.daysLeft > 0
+                                                    {isToday
+                                                        ? "Bugün"
+                                                        : item.daysLeft !== undefined && item.daysLeft > 0
                                                         ? `${item.daysLeft} gün kaldı`
                                                         : isAnnounced
                                                         ? "Açıklandı"

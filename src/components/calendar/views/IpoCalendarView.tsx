@@ -76,7 +76,6 @@ export function IpoCalendarView({
             <CalendarHeroBanner
                 theme="ipo"
                 title="Halka Arz Takvimi ve Talep Toplama Rehberi"
-                subtitle="Borsa İstanbul'da gerçekleşecek halka arzların talep toplama tarihlerini, halka arz fiyatlarını ve başvuru süreçlerini bu takvimden takip edebilirsiniz."
                 showBackButton
                 onBack={onBack}
             >
