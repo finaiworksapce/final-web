@@ -44,6 +44,38 @@ type ScatterYAxis = "roe" | "netMargin";
 
 // Paylaşılan istemci önbelleği (sekmeler arası anlık geçiş)
 const clientSectorPeersCache = new Map<string, SectorPeersResponse>();
+const inflightSectorPeers = new Map<string, Promise<SectorPeersResponse | null>>();
+
+function fetchSectorPeersDedup(symbol: string): Promise<SectorPeersResponse | null> {
+  const cached = clientSectorPeersCache.get(symbol);
+  if (cached) return Promise.resolve(cached);
+  const existing = inflightSectorPeers.get(symbol);
+  if (existing) return existing;
+
+  const p = fetch(`/api/finance/sector-peers?symbol=${encodeURIComponent(symbol)}`)
+    .then((res) => res.json())
+    .then((json) => {
+      if (json?.success && json?.data) {
+        const payload = json.data as SectorPeersResponse;
+        clientSectorPeersCache.set(symbol, payload);
+        return payload;
+      }
+      return null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inflightSectorPeers.delete(symbol);
+    });
+
+  inflightSectorPeers.set(symbol, p);
+  return p;
+}
+
+export function prefetchSectorPeers(rawSymbol: string): void {
+  const sym = (rawSymbol || "").toUpperCase().replace(/\.IS$/, "").trim();
+  if (!sym || clientSectorPeersCache.has(sym)) return;
+  void fetchSectorPeersDedup(sym);
+}
 
 function formatMultiple(val: number | null): string {
   if (val === null || !Number.isFinite(val)) return "—";
@@ -128,34 +160,24 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
       return;
     }
 
-    const controller = new AbortController();
+    let cancelled = false;
     setLoading(true);
     setError(null);
 
-    fetch(`/api/finance/sector-peers?symbol=${encodeURIComponent(symbol)}`, {
-      signal: controller.signal
-    })
-      .then((res) => res.json())
-      .then((json) => {
-        if (controller.signal.aborted) return;
-        if (json?.success && json?.data) {
-          const payload = json.data as SectorPeersResponse;
-          clientSectorPeersCache.set(symbol, payload);
-          setData(payload);
-          setCompareSymbol(payload.defaultCompareSymbol || "");
-        } else {
-          setError(json?.error || "Sektör verisi yüklenemedi.");
-        }
-      })
-      .catch((err) => {
-        if (err?.name === "AbortError") return;
-        setError("Sektör ve rakip verileri alınırken bağlantı hatası oluştu.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    fetchSectorPeersDedup(symbol).then((payload) => {
+      if (cancelled) return;
+      if (payload) {
+        setData(payload);
+        setCompareSymbol(payload.defaultCompareSymbol || "");
+      } else {
+        setError("Sektör verisi yüklenemedi.");
+      }
+      setLoading(false);
+    });
 
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [symbol]);
 
   const currentPeer = useMemo(
@@ -505,22 +527,16 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
             <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
               <Building2 className="w-5 h-5 text-blue-200" />
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-medium text-white tracking-tight">
-                {data.sectorDisplayName}
-              </h2>
-              <p className="text-xs text-blue-200/80">
-                {symbol} sektör içi konum, piyasa ağırlığı ve medyan iskonto özeti
-              </p>
-            </div>
+            <h2 className="text-lg sm:text-xl font-medium text-white tracking-tight">
+              {data.sectorDisplayName}
+            </h2>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
-            <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-blue-100 tabular-nums">
-              {data.summary.totalPeers} BIST Şirketi
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-blue-100 tabular-nums">
-              Toplam PD: {formatCompactTL(data.summary.totalSectorMarketCap)}
+          <div className="flex flex-wrap items-center gap-4 text-xs text-blue-100 tabular-nums">
+            <span>{data.summary.totalPeers} BIST Şirketi</span>
+            <span className="text-white/30">•</span>
+            <span>
+              Toplam PD: <strong className="text-white">{formatCompactTL(data.summary.totalSectorMarketCap)}</strong>
             </span>
           </div>
         </div>
@@ -536,8 +552,11 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                   : "—"}
               </span>
               {data.summary.currentMarketCapSharePct !== null && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-blue-500/20 text-blue-200 border border-blue-400/25 tabular-nums">
-                  Pay: %{data.summary.currentMarketCapSharePct.toFixed(1)}
+                <span className="text-xs font-medium text-blue-200 tabular-nums">
+                  Pay: %{data.summary.currentMarketCapSharePct.toLocaleString("tr-TR", {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1
+                  })}
                 </span>
               )}
             </div>
@@ -546,74 +565,70 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
             </span>
           </div>
 
-          {/* İskonto / Prim Kartları (F/K, PD/DD, FD/FAVÖK) */}
-          {data.summary.discounts.map((d) => (
-            <div
-              key={d.key}
-              className="bg-white/[0.06] border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-blue-200/80 font-medium">
-                  {d.label} vs Sektör Medyanı
-                </span>
-                {d.diffPct !== null && d.isDiscount !== null && (
-                  <span
-                    className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded-lg border tabular-nums",
-                      d.isDiscount
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
-                        : "bg-rose-500/20 text-rose-300 border-rose-400/30"
-                    )}
-                  >
-                    %{Math.abs(d.diffPct).toFixed(1)} {d.isDiscount ? "İskontolu" : "Primli"}
-                  </span>
-                )}
-              </div>
+          {/* Sektör Ortalama Rasyoları (Yalnızca verisi olan şirketlerin ortalaması) */}
+          {(
+            isFin
+              ? [
+                  {
+                    key: "pe" as SectorMetricKey,
+                    label: "Sektör Ortalama F/K",
+                    unit: "multiple" as const
+                  },
+                  {
+                    key: "pb" as SectorMetricKey,
+                    label: "Sektör Ortalama PD/DD",
+                    unit: "multiple" as const
+                  },
+                  {
+                    key: "roe" as SectorMetricKey,
+                    label: "Sektör Ortalama ROE",
+                    unit: "percent" as const
+                  }
+                ]
+              : [
+                  {
+                    key: "pe" as SectorMetricKey,
+                    label: "Sektör Ortalama F/K",
+                    unit: "multiple" as const
+                  },
+                  {
+                    key: "pb" as SectorMetricKey,
+                    label: "Sektör Ortalama PD/DD",
+                    unit: "multiple" as const
+                  },
+                  {
+                    key: "evToEBITDA" as SectorMetricKey,
+                    label: "Sektör Ortalama FD/FAVÖK",
+                    unit: "multiple" as const
+                  }
+                ]
+          ).map((card) => {
+            const avgVal = data.sectorAverage[card.key];
+            const sampleN = data.sectorSampleCount?.[card.key] ?? 0;
+            const compVal = currentPeer ? currentPeer[card.key] : null;
+            const fmtVal = (v: number | null) =>
+              card.unit === "multiple" ? formatMultiple(v) : formatPercent(v);
 
-              <div className="flex items-baseline gap-2">
+            return (
+              <div
+                key={card.key}
+                className="bg-white/[0.06] border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-2"
+              >
+                <span className="text-[11px] text-blue-200/80 font-medium">{card.label}</span>
                 <span className="text-2xl font-semibold text-white tabular-nums">
-                  {d.companyValue !== null && d.companyValue > 0
-                    ? formatMultiple(d.companyValue)
-                    : "Negatif / Yok"}
+                  {fmtVal(avgVal)}
+                </span>
+                <span className="text-[11px] text-slate-300 tabular-nums">
+                  {sampleN > 0 ? `${sampleN} şirket ort.` : "Veri yok"} • {symbol}:{" "}
+                  <strong className="text-white">
+                    {card.unit === "multiple" && compVal !== null && compVal <= 0
+                      ? "—"
+                      : fmtVal(compVal)}
+                  </strong>
                 </span>
               </div>
-
-              <span className="text-[11px] text-slate-300 tabular-nums">
-                Sektör Medyanı: {formatMultiple(d.sectorMedian)}
-              </span>
-            </div>
-          ))}
-
-          {/* Banka/Sigorta için 4. kutu: Özsermaye Kârlılığı */}
-          {isFin && (
-            <div className="bg-white/[0.06] border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-blue-200/80 font-medium">
-                  ROE vs Sektör Medyanı
-                </span>
-                {currentPeer?.roe !== null &&
-                  currentPeer?.roe !== undefined &&
-                  data.sectorMedian.roe !== null && (
-                    <span
-                      className={cn(
-                        "text-[10px] font-semibold px-2 py-0.5 rounded-lg border tabular-nums",
-                        currentPeer.roe >= data.sectorMedian.roe
-                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
-                          : "bg-rose-500/20 text-rose-300 border-rose-400/30"
-                      )}
-                    >
-                      {currentPeer.roe >= data.sectorMedian.roe ? "Medyan Üstü" : "Medyan Altı"}
-                    </span>
-                  )}
-              </div>
-              <span className="text-2xl font-semibold text-white tabular-nums">
-                {formatPercent(currentPeer?.roe ?? null)}
-              </span>
-              <span className="text-[11px] text-slate-300 tabular-nums">
-                Sektör Medyanı: {formatPercent(data.sectorMedian.roe)}
-              </span>
-            </div>
-          )}
+            );
+          })}
         </div>
       </section>
 
@@ -622,14 +637,9 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
       {/* ===================================================================== */}
       <section className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-xl overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
-              Sektör Rakipleri Tablosu
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Sütun başlıklarına tıklayarak sıralayın; rakip hisseye tıklayıp detay sayfasına geçin
-            </p>
-          </div>
+          <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
+            Sektör Rakipleri Tablosu
+          </h3>
 
           {data.peers.length > 8 && (
             <div className="relative w-full sm:w-56">
@@ -999,25 +1009,20 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
       </section>
 
       {/* ===================================================================== */}
-      {/* MODÜL 3: HİSSE VS SEKTÖR MEDYANI KIYASLAMA ÇUBUKLARI                  */}
+      {/* MODÜL 3: HİSSE VS SEKTÖR MEDYANI KIYASLAMA ÇUBUKLARI (#0E1E38)        */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-          <div>
-            <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
-              {symbol} vs Sektör Medyanı
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Değerleme, kârlılık ve bilanço sağlamlığının sektör medyanı ile yan yana görünümü
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-500">
+      <section className="bg-[#0E1E38] text-white border border-blue-900 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3.5">
+          <h3 className="text-base sm:text-lg font-medium text-white tracking-tight">
+            {symbol} vs Sektör Medyanı
+          </h3>
+          <div className="flex items-center gap-4 text-[11px] text-blue-100">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#0E1E38] dark:bg-blue-400" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-white" />
               {symbol}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-slate-300 dark:bg-slate-600" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-blue-400" />
               Sektör Medyanı
             </span>
           </div>
@@ -1027,9 +1032,9 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
           {barGroups.map((group) => (
             <div
               key={group.title}
-              className="bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-4"
+              className="bg-white/[0.06] border border-white/10 rounded-2xl p-4 space-y-4"
             >
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-blue-200/80">
                 {group.title}
               </h4>
 
@@ -1045,70 +1050,40 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                     medVal !== null ? Math.abs(medVal) : 0,
                     1
                   );
-                  const compPct = compVal !== null ? Math.max(6, Math.round((Math.abs(compVal) / maxAbs) * 100)) : 0;
-                  const medPct = medVal !== null ? Math.max(6, Math.round((Math.abs(medVal) / maxAbs) * 100)) : 0;
-
-                  let isBetter: boolean | null = null;
-                  if (compVal !== null && medVal !== null) {
-                    if (item.key === "pe" || item.key === "pb" || item.key === "evToEBITDA") {
-                      isBetter = compVal > 0 && medVal > 0 ? compVal < medVal : null;
-                    } else {
-                      isBetter = item.lowerIsBetter ? compVal < medVal : compVal > medVal;
-                    }
-                  }
+                  const compPct =
+                    compVal !== null
+                      ? Math.max(6, Math.round((Math.abs(compVal) / maxAbs) * 100))
+                      : 0;
+                  const medPct =
+                    medVal !== null
+                      ? Math.max(6, Math.round((Math.abs(medVal) / maxAbs) * 100))
+                      : 0;
 
                   return (
                     <div key={item.key} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[#0E1E38] dark:text-slate-200">
-                          {item.label}
-                        </span>
-                        {isBetter !== null && (
-                          <span
-                            className={cn(
-                              "text-[10px] font-semibold px-1.5 py-0.5 rounded",
-                              isBetter
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                            )}
-                          >
-                            {item.lowerIsBetter
-                              ? isBetter
-                                ? "Daha Avantajlı"
-                                : "Medyan Üstü"
-                              : isBetter
-                              ? "Medyan Üstü"
-                              : "Medyan Altı"}
-                          </span>
-                        )}
-                      </div>
+                      <div className="text-xs font-medium text-white">{item.label}</div>
 
-                      <div className="space-y-1 tabular-nums">
+                      <div className="space-y-1.5 tabular-nums">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
                             <div
                               style={{ width: `${compPct}%` }}
-                              className={cn(
-                                "h-full rounded-full transition-all",
-                                compVal !== null && compVal < 0
-                                  ? "bg-rose-500"
-                                  : "bg-[#0E1E38] dark:bg-blue-400"
-                              )}
+                              className="h-full rounded-full bg-white transition-all"
                             />
                           </div>
-                          <span className="w-16 text-right text-[11px] font-semibold text-[#0E1E38] dark:text-white">
+                          <span className="w-16 text-right text-[11px] font-semibold text-white">
                             {fmt(compVal)}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
                             <div
                               style={{ width: `${medPct}%` }}
-                              className="h-full rounded-full bg-slate-400/75 dark:bg-slate-600"
+                              className="h-full rounded-full bg-blue-400 transition-all"
                             />
                           </div>
-                          <span className="w-16 text-right text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="w-16 text-right text-[11px] text-blue-300">
                             {fmt(medVal)}
                           </span>
                         </div>

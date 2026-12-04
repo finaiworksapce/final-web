@@ -79,6 +79,7 @@ export interface SectorPeersResponse {
   };
   sectorMedian: Record<SectorMetricKey, number | null>;
   sectorAverage: Record<SectorMetricKey, number | null>;
+  sectorSampleCount: Record<SectorMetricKey, number>;
   defaultCompareSymbol: string | null;
   peers: SectorPeerRow[];
 }
@@ -317,16 +318,9 @@ function calcMedian(vals: number[]): number | null {
   return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-function calcTrimmedMean(vals: number[]): number | null {
+function calcArithmeticMean(vals: number[]): number | null {
   if (vals.length === 0) return null;
-  if (vals.length <= 4) {
-    return vals.reduce((a, b) => a + b, 0) / vals.length;
-  }
-  const s = [...vals].sort((a, b) => a - b);
-  const trim = Math.max(1, Math.floor(s.length * 0.1));
-  const sliced = s.slice(trim, s.length - trim);
-  if (sliced.length === 0) return calcMedian(vals);
-  return sliced.reduce((a, b) => a + b, 0) / sliced.length;
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 
 function filterValidForStats(key: SectorMetricKey, vals: Array<number | null>): number[] {
@@ -472,14 +466,16 @@ export async function getSectorPeersAnalysis(rawSymbol: string): Promise<SectorP
 
   const sectorMedian = {} as Record<SectorMetricKey, number | null>;
   const sectorAverage = {} as Record<SectorMetricKey, number | null>;
+  const sectorSampleCount = {} as Record<SectorMetricKey, number>;
 
   for (const key of METRIC_KEYS) {
     const valid = filterValidForStats(
       key,
       peers.map((p) => p[key])
     );
+    sectorSampleCount[key] = valid.length;
     sectorMedian[key] = calcMedian(valid);
-    sectorAverage[key] = calcTrimmedMean(valid);
+    sectorAverage[key] = calcArithmeticMean(valid);
   }
 
   const buildDiscount = (
@@ -540,6 +536,7 @@ export async function getSectorPeersAnalysis(rawSymbol: string): Promise<SectorP
     },
     sectorMedian,
     sectorAverage,
+    sectorSampleCount,
     defaultCompareSymbol: defaultComparePeer?.symbol ?? null,
     peers
   };

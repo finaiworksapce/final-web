@@ -126,6 +126,24 @@ function isPerShareRow(code: string, descTr: string): boolean {
   return descTr.toLocaleLowerCase("tr-TR").includes("hisse başına");
 }
 
+function cleanBilancoLabel(raw: string): string {
+  if (!raw) return "";
+  let s = raw.trim().replace(/''/g, "'");
+  let prev = "";
+  while (s !== prev) {
+    prev = s;
+    s = s
+      // Baştaki Romen rakamı önekleri: I., II., III., IV., VI., XIV., I-, IV) vb.
+      .replace(/^(?=[IVXLCDM])(?:M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\s*[\.\-\)]\s+/, "")
+      // Baştaki sayısal madde numaraları: 1., 13.1, 6.1.3, 2.1, 12- vb.
+      .replace(/^\d+(?:\.\d+)*\.?\s*[\-\)]?\s+/, "")
+      // Baştaki tek harfli madde önekleri: A-, B., C) vb.
+      .replace(/^[A-HÇĞİÖŞÜ]\s*[\-\.\)]\s+/, "")
+      .trim();
+  }
+  return s || raw.trim();
+}
+
 function formatPeriodLabel(periodKey: string): string {
   const [yr, m] = periodKey.split("/");
   if (!yr || !m) return periodKey;
@@ -489,7 +507,8 @@ export default function DetailedFinancialStatementsTable({
     const lines = [headers.join(";")];
 
     for (const [code, tr, , vals] of visibleRows) {
-      const safeName = `"${(tr || "").replace(/"/g, '""')}"`;
+      const displayLabel = cleanBilancoLabel(tr);
+      const safeName = `"${displayLabel.replace(/"/g, '""')}"`;
       const rowCells = orderedSelectedPeriods.map((pKey) => {
         const eff = resolveEffectiveValue(code, vals, pKey);
         if (eff === null) return "";
@@ -1028,6 +1047,7 @@ export default function DetailedFinancialStatementsTable({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
             {visibleRows.map(([code, tr, , vals], rowIdx) => {
               const rowKey = `${code}-${rowIdx}`;
+              const displayLabel = cleanBilancoLabel(tr);
               const isExpanded = expandedRowKey === rowKey;
               const tier = getRowVisualTier(code, tr);
               const perShare = isPerShareRow(code, tr);
@@ -1133,8 +1153,8 @@ export default function DetailedFinancialStatementsTable({
                       onMouseEnter={(e) =>
                         showFloatingTooltip(
                           e.currentTarget,
-                          tr,
-                          getBilancoItemExplanation(code, tr, dataset.grup)
+                          displayLabel,
+                          getBilancoItemExplanation(code, displayLabel, dataset.grup)
                         )
                       }
                       onMouseLeave={() => setActiveTooltip(null)}
@@ -1152,13 +1172,13 @@ export default function DetailedFinancialStatementsTable({
                           onClick={(e) =>
                             showFloatingTooltip(
                               e.currentTarget.parentElement?.parentElement || e.currentTarget,
-                              tr,
-                              getBilancoItemExplanation(code, tr, dataset.grup)
+                              displayLabel,
+                              getBilancoItemExplanation(code, displayLabel, dataset.grup)
                             )
                           }
                           className="inline-block max-w-full truncate cursor-help border-b border-dotted border-slate-300/80 dark:border-slate-600/80 group-hover:border-[#0E1E38] dark:group-hover:border-blue-300 transition-colors"
                         >
-                          {tr}
+                          {displayLabel}
                         </span>
                         <button
                           type="button"
@@ -1264,7 +1284,7 @@ export default function DetailedFinancialStatementsTable({
                               ? (e) =>
                                   showFloatingTooltip(
                                     e.currentTarget,
-                                    `${tr} (${pKey})`,
+                                    `${displayLabel} (${pKey})`,
                                     `${
                                       activeSection === "balance" || flowMode === "isolated"
                                         ? "Önceki çeyreğe"
@@ -1320,7 +1340,7 @@ export default function DetailedFinancialStatementsTable({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="text-xs font-semibold text-[#0E1E38] dark:text-white truncate">
-                                {tr} — Çeyreklik Trend ({dataset.donemler[0]} – {latestPeriod})
+                                {displayLabel} — Çeyreklik Trend ({dataset.donemler[0]} – {latestPeriod})
                               </span>
                               <span className="text-[11px] text-slate-400">
                                 {currency}

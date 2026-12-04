@@ -90,6 +90,19 @@ export default function StockDividendsCapitalSection({
   const latestDividend = dividends[0] || null;
   const latestCapital = capitalEvents[0] || null;
 
+  // Ödenmiş sermaye birim koruması: eski arşivde 1 trilyon üstü değer varsa tamamlanan sermaye artırımından düzelt
+  const safePaidInCapital = useMemo(() => {
+    const completedCap = capitalEvents.find(
+      (c) => c.durum === "tamamlandi" && c.bolunmeSonrasiSermayeTL && c.bolunmeSonrasiSermayeTL > 0
+    )?.bolunmeSonrasiSermayeTL;
+    const raw = data?.odenmisSermayeTL ?? null;
+    if (completedCap && (!raw || raw > 1_000_000_000_000 || raw < completedCap)) {
+      return completedCap;
+    }
+    if (raw && raw > 1_000_000_000_000) return Math.round(raw / 1_000_000);
+    return raw;
+  }, [data?.odenmisSermayeTL, capitalEvents]);
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -107,17 +120,12 @@ export default function StockDividendsCapitalSection({
       {/* ÜST LACİVERT ÖZET ŞERİDİ (#0E1E38) */}
       <section className="bg-[#0E1E38] text-white rounded-3xl p-6 shadow-2xl border border-blue-900 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3.5">
-          <div>
-            <h2 className="text-lg font-medium text-white tracking-tight">
-              {symbol} Temettü Dağıtımı & Sermaye Artırımları
-            </h2>
-            <p className="text-xs text-blue-200/80">
-              Resmi kâr payı ödemeleri, bedelli / bedelsiz sermaye artırımları ve ödenmiş sermaye geçmişi
-            </p>
-          </div>
-          {data?.odenmisSermayeTL && (
-            <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-xs text-blue-100 tabular-nums">
-              Ödenmiş Sermaye: <strong className="text-white">{formatCompactTL(data.odenmisSermayeTL)}</strong>
+          <h2 className="text-lg font-medium text-white tracking-tight">
+            {symbol} Temettü Dağıtımı & Sermaye Artırımları
+          </h2>
+          {safePaidInCapital && (
+            <span className="text-xs text-blue-100 tabular-nums">
+              Ödenmiş Sermaye: <strong className="text-white">{formatCompactTL(safePaidInCapital)}</strong>
             </span>
           )}
         </div>
@@ -182,19 +190,10 @@ export default function StockDividendsCapitalSection({
             <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#0E1E38] dark:text-blue-200 border border-blue-200/80 dark:border-blue-800 flex items-center justify-center shrink-0">
               <Coins className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
-                {symbol} Temettü Dağıtım Geçmişi
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dağıtım tarihi, hisse başı TL, verim, brüt/net oran ve toplam dağıtılan tutarlar
-              </p>
-            </div>
+            <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
+              {symbol} Temettü Dağıtım Geçmişi
+            </h3>
           </div>
-
-          <span className="text-xs font-medium px-3 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-xl border border-emerald-200 dark:border-emerald-800 tabular-nums">
-            {dividends.length} Temettü Kaydı
-          </span>
         </div>
 
         {dividends.length > 0 ? (
@@ -298,14 +297,9 @@ export default function StockDividendsCapitalSection({
             <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#0E1E38] dark:text-blue-200 border border-blue-200/80 dark:border-blue-800 flex items-center justify-center shrink-0">
               <Briefcase className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
-                {symbol} Sermaye Artırımları
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Bedelli, iç kaynaklardan bedelsiz, temettüden bedelsiz ve tahsisli sermaye hareketleri
-              </p>
-            </div>
+            <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
+              {symbol} Sermaye Artırımları
+            </h3>
           </div>
 
           <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">

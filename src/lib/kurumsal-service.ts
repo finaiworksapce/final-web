@@ -51,6 +51,7 @@ export interface KurumsalDataset {
   kaynak: string;
   odenmisSermayeTL: number | null;
   halkaAciklikPct: number | null;
+  yabanciOraniPct?: number | null;
   ortaklikYapisi: OrtaklikItem[];
   temettuDagitimlari: TemettuItem[];
   sermayeArtirimlari: SermayeArtirimItem[];
@@ -345,18 +346,26 @@ export async function fetchLiveKurumsalFromIsYatirim(symbol: string): Promise<Ku
   let temettuDagitimlari: TemettuItem[] = [];
   let sermayeArtirimlari: SermayeArtirimItem[] = [];
   let odenmisSermayeTL: number | null = null;
+  let yabanciOraniPct: number | null = null;
+  let htmlCapRaw: number | null = null;
 
   if (cardRes.status === "fulfilled" && cardRes.value.status === 200) {
     const html = cardRes.value.text;
     ortaklikYapisi = parseOrtaklikFromHtml(html);
     temettuDagitimlari = parseTemettuFromHtml(html);
 
-    // Ödenmiş Sermaye (Milyon TL olarak şirket kartında yer alır)
-    const capMatch = html.match(/Ödenmiş Sermaye<\/td>\s*<td[^>]*>([^<]+)</i);
-    const capMil = capMatch ? parseTrNumber(capMatch[1]) : null;
-    if (capMil !== null && capMil > 0) {
-      odenmisSermayeTL = Math.round(capMil * 1_000_000);
+    // Yabancı Oranı (%) doğrudan İş Yatırım Şirket Kartı özet tablosundan
+    const yabMatch = html.match(/Yabancı Oranı\s*\(%\)\s*<\/th>\s*<td[^>]*>([^<]+)</i);
+    if (yabMatch) {
+      const yVal = parseTrNumber(yabMatch[1]);
+      if (yVal !== null && yVal >= 0 && yVal <= 100) {
+        yabanciOraniPct = Number(yVal.toFixed(2));
+      }
     }
+
+    // Ödenmiş Sermaye (HTML tablosu XI_29 için milyon TL, bazı UFRS finans şirketleri için tam TL olabilir)
+    const capMatch = html.match(/Ödenmiş Sermaye<\/td>\s*<td[^>]*>([^<]+)</i);
+    htmlCapRaw = capMatch ? parseTrNumber(capMatch[1]) : null;
   }
 
   if (sermayeRes.status === "fulfilled" && sermayeRes.value.status === 200) {
@@ -364,17 +373,49 @@ export async function fetchLiveKurumsalFromIsYatirim(symbol: string): Promise<Ku
       const outer = JSON.parse(sermayeRes.value.text);
       const inner = JSON.parse(outer?.d || "[]");
       sermayeArtirimlari = parseSermayeFromAjax(inner);
-      if (odenmisSermayeTL === null) {
-        const latestCompleted = sermayeArtirimlari.find(
-          (s) => s.durum === "tamamlandi" && s.bolunmeSonrasiSermayeTL
-        );
-        if (latestCompleted?.bolunmeSonrasiSermayeTL) {
-          odenmisSermayeTL = latestCompleted.bolunmeSonrasiSermayeTL;
-        }
+      // 1. Öncelik: Tamamlanan en son sermaye artırımındaki kesin TL sermaye tutarı
+      const latestCompleted = sermayeArtirimlari.find(
+        (s) => s.durum === "tamamlandi" && s.bolunmeSonrasiSermayeTL
+      );
+      if (latestCompleted?.bolunmeSonrasiSermayeTL) {
+        odenmisSermayeTL = latestCompleted.bolunmeSonrasiSermayeTL;
       }
     } catch {
       // JSON parse hatasında boş bırak
     }
+  }
+
+  // 2. Öncelik: Resmi bilanço arşivindeki son dönem Ödenmiş Sermaye (tam TL)
+  if (odenmisSermayeTL === null) {
+    try {
+      const bilPath = path.join(process.cwd(), "public", "data", "bilanco", `${clean}.json`);
+      if (fs.existsSync(bilPath)) {
+        const bil = JSON.parse(fs.readFileSync(bilPath, "utf8"));
+        const row = Array.isArray(bil?.kalemler)
+          ? bil.kalemler.find(
+              (r: any) =>
+                r[0] === "2OA" ||
+                String(r[1] || "").toLocaleLowerCase("tr-TR").includes("ödenmiş sermaye")
+            )
+          : null;
+        if (row && Array.isArray(row[3])) {
+          for (let i = row[3].length - 1; i >= 0; i--) {
+            const v = row[3][i];
+            if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+              odenmisSermayeTL = Math.round(v);
+              break;
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // 3. Yedek: HTML ödenmiş sermaye değeri (500.000 altındaysa milyon TL'dir, üstündeyse zaten tam TL'dir)
+  if (odenmisSermayeTL === null && htmlCapRaw !== null && htmlCapRaw > 0) {
+    odenmisSermayeTL = htmlCapRaw >= 500_000 ? Math.round(htmlCapRaw) : Math.round(htmlCapRaw * 1_000_000);
   }
 
   if (
@@ -396,6 +437,7 @@ export async function fetchLiveKurumsalFromIsYatirim(symbol: string): Promise<Ku
     kaynak: "İş Yatırım Resmi BIST Şirket Kartı",
     odenmisSermayeTL,
     halkaAciklikPct,
+    yabanciOraniPct,
     ortaklikYapisi,
     temettuDagitimlari,
     sermayeArtirimlari
@@ -447,7 +489,12 @@ export async function getSelfRenewingKurumsal(
     }
   }
 
-  if (archived && !options.forceRefresh) {
+  const needsEnrichment =
+    archived &&
+    (archived.yabanciOraniPct === undefined ||
+      (archived.odenmisSermayeTL !== null && archived.odenmisSermayeTL > 1_000_000_000_000));
+
+  if (archived && !options.forceRefresh && !needsEnrichment) {
     memoryCache.set(symbol, { ts: Date.now(), data: archived });
     return archived;
   }

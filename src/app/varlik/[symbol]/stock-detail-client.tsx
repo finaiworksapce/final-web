@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { 
   ArrowLeft, 
   RefreshCw, 
@@ -39,9 +40,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import halkarzAboutDb from "@/data/halkarz_about_db.json";
 import TradingViewSymbolOverview from "@/components/TradingViewSymbolOverview";
 import StockKeyStatisticsSection from "@/components/StockKeyStatisticsSection";
-import StockSectorPeersSection from "@/components/StockSectorPeersSection";
+import StockSectorPeersSection, { prefetchSectorPeers } from "@/components/StockSectorPeersSection";
 import StockDividendsCapitalSection from "@/components/StockDividendsCapitalSection";
 import StockOwnershipStructureCard from "@/components/StockOwnershipStructureCard";
+import { prefetchKurumsalDataset } from "@/lib/use-kurumsal-dataset";
 import StockLogo from "@/components/StockLogo";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
@@ -203,6 +205,41 @@ export default function StockDetailClient({
 }) {
   // Clean symbol (Remove .IS suffix for clean UI display)
   const symbol = rawSymbol.toUpperCase().replace(/\.IS$/, '').trim();
+  const pathname = usePathname() || "";
+  const isDashboardRoute = pathname.startsWith("/dashboard/varlik");
+  const sidebarSlotRef = useRef<HTMLDivElement>(null);
+  const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
+
+  // Sol menünün sayfayı aşağı kaydırırken ekranda sabit kalması (overflow-x-hidden ata katmanından bağımsız)
+  useEffect(() => {
+    const updateLeft = () => {
+      if (sidebarSlotRef.current) {
+        const rect = sidebarSlotRef.current.getBoundingClientRect();
+        if (rect.width > 0) {
+          setSidebarLeft(Math.round(rect.left));
+          return;
+        }
+      }
+      setSidebarLeft(isDashboardRoute ? 80 : 0);
+    };
+    updateLeft();
+    window.addEventListener("resize", updateLeft);
+    const observer =
+      typeof ResizeObserver !== "undefined" && sidebarSlotRef.current
+        ? new ResizeObserver(updateLeft)
+        : null;
+    if (observer && sidebarSlotRef.current) observer.observe(sidebarSlotRef.current);
+    return () => {
+      window.removeEventListener("resize", updateLeft);
+      observer?.disconnect();
+    };
+  }, [isDashboardRoute]);
+
+  // Temettü, Ortaklık ve Sektör verilerini arka planda önceden ısıt (sekmelere 0 ms anlık geçiş)
+  useEffect(() => {
+    prefetchKurumsalDataset(symbol);
+    prefetchSectorPeers(symbol);
+  }, [symbol]);
 
   const [activeTimeframe, setActiveTimeframe] = useState("1G");
   const [activeNavTab, setActiveNavTab] = useState<NavTabType>("overview");
@@ -709,13 +746,13 @@ export default function StockDetailClient({
     return { all, kap, analysis, other: other > 0 ? other : 0 };
   }, [newsList]);
 
-  // Navigation Items (8 Comprehensive Company Intelligence Modules)
+  // Navigation Items
   const navItems: { id: NavTabType; label: string; icon: any; count?: number }[] = [
     { id: "overview", label: "Genel Bakış", icon: BarChart3 },
     { id: "financials", label: "Finansal Tablolar", icon: TableIcon },
     { id: "ratios", label: "Sektör & Rakipler", icon: Layers },
     { id: "dividends", label: "Temettü & Kurumsal", icon: Coins, count: combinedDividends.length > 0 ? combinedDividends.length : undefined },
-    { id: "ownership", label: "Ortaklık & Analistler", icon: Users },
+    { id: "ownership", label: "Ortaklık Yapısı", icon: Users },
     { id: "news", label: "KAP & Haberler", icon: Newspaper, count: newsList.length > 0 ? newsList.length : undefined }
   ];
 
@@ -723,9 +760,13 @@ export default function StockDetailClient({
     <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] w-full overflow-x-clip relative">
       
       {/* ========================================================================= */}
-      {/* 1. SOL MENÜ: LACİVERT SOL PANEL (#00008B) - MODÜLER GEZİNTİ */}
+      {/* 1. SOL MENÜ: SABİT (FIXED) LACİVERT SOL PANEL - KAYDIRMADA TAKİP EDER */}
       {/* ========================================================================= */}
-      <aside className="w-64 shrink-0 sticky top-0 h-screen max-h-screen overflow-y-auto bg-[#0E1E38] text-white p-5 space-y-6 flex flex-col justify-between shadow-2xl z-20 hidden md:flex">
+      <div ref={sidebarSlotRef} className="w-64 shrink-0 hidden md:block">
+        <aside
+          style={{ left: `${sidebarLeft}px`, top: isDashboardRoute ? "64px" : "0px" }}
+          className="fixed bottom-0 w-64 overflow-y-auto bg-[#0E1E38] text-white p-5 space-y-6 flex flex-col justify-between shadow-2xl z-30"
+        >
         <div className="space-y-6">
           
           {/* SEMBOL, ŞİRKET ADI VE CANLI FİYAT */}
@@ -782,7 +823,8 @@ export default function StockDetailClient({
         <div className="border-t border-white/20 pt-4 text-[10px] font-normal text-white/70 text-center">
           FinAI ® Doğrulanmış Finansal Katman
         </div>
-      </aside>
+        </aside>
+      </div>
 
       {/* ========================================================================= */}
       {/* 2. ORTA VE SAĞ İÇERİK ALANI (CLEAN #F8FAFC) */}
@@ -994,142 +1036,13 @@ export default function StockDetailClient({
         )}
 
         {/* ========================================================================= */}
-        {/* MODÜL 6: ORTAKLIK YAPISI VE HARİCİ ANALİSTLER (OWNERSHIP & ANALYSTS) */}
+        {/* MODÜL 6: ORTAKLIK YAPISI (İŞ YATIRIM RESMİ ORTAKLIK & YABANCI ORANI) */}
         {/* ========================================================================= */}
         {activeNavTab === "ownership" && (
-          <div className="space-y-6">
-
-            {/* 1. RESMİ ORTAKLIK YAPISI (İŞ YATIRIM ŞİRKET KARTI) */}
-            <StockOwnershipStructureCard
-              symbol={symbol}
-              fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
-            />
-
-            {/* 2. HARİCİ ANALİST TAHMİNLERİ & HEDEF FİYATLAR */}
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xl space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shadow-sm">
-                    <Target className="w-5 h-5 text-emerald-700" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">{symbol} Harici Analist Konsensüsü</h3>
-                    <p className="text-xs font-bold text-slate-400">Piyasa Aracı Kurumları ve Finansal Analistlerin Fiyat Hedefleri</p>
-                  </div>
-                </div>
-
-                <span className="text-[11px] font-normal px-3 py-1 bg-amber-50 text-amber-800 rounded-xl border border-amber-200 self-start sm:self-auto">
-                  Harici Piyasa Konsensüsü
-                </span>
-              </div>
-
-              {analystLoading ? (
-                <div className="py-12 flex items-center justify-center text-slate-400 font-bold text-xs gap-2">
-                  <RefreshCw className="w-5 h-5 animate-spin text-[#0E1E38]" />
-                  Analist konsensüs verileri taranıyor...
-                </div>
-              ) : analystData && (analystData.targetMeanPrice != null || analystData.numberOfAnalysts != null) ? (
-                <div className="space-y-6">
-                  {/* Analist Hedef Fiyat Kartları */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Ortalama Hedef Fiyat</span>
-                      <p className="text-2xl font-normal text-[#0E1E38]">
-                        {analystData.targetMeanPrice != null ? `${analystData.targetMeanPrice.toFixed(2)} ₺` : "—"}
-                      </p>
-                      {analystData.targetMeanPrice != null && stockData?.currentPrice ? (
-                        <span className={cn(
-                          "text-[10px] font-normal",
-                          analystData.targetMeanPrice >= stockData.currentPrice ? "text-emerald-700" : "text-rose-700"
-                        )}>
-                          {analystData.targetMeanPrice >= stockData.currentPrice ? "+" : ""}
-                          {(((analystData.targetMeanPrice - stockData.currentPrice) / stockData.currentPrice) * 100).toFixed(1)}% Potansiyel Fark
-                        </span>
-                      ) : (
-                        <span className="text-[9px] text-slate-400 font-semibold block">Konsensüs Ortalama</span>
-                      )}
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Medyan Hedef Fiyat</span>
-                      <p className="text-2xl font-normal text-[#0E1E38]">
-                        {analystData.targetMedianPrice != null ? `${analystData.targetMedianPrice.toFixed(2)} ₺` : (analystData.targetMeanPrice != null ? `${analystData.targetMeanPrice.toFixed(2)} ₺` : "—")}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Ortanca Analist Beklentisi</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Hedef Fiyat Bandı (Min - Max)</span>
-                      <p className="text-xl font-normal text-[#0E1E38]">
-                        {analystData.targetLowPrice != null && analystData.targetHighPrice != null
-                          ? `${analystData.targetLowPrice.toFixed(2)} - ${analystData.targetHighPrice.toFixed(2)} ₺`
-                          : "Veri Mevcut Değil"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">En Düşük ve En Yüksek Tahmin</span>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-normal text-slate-400 uppercase tracking-wider block">Raporlayan Analist Sayısı</span>
-                      <p className="text-2xl font-normal text-emerald-700">
-                        {analystData.numberOfAnalysts != null ? `${analystData.numberOfAnalysts} Analist` : "—"}
-                      </p>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Aktif Piyasa Kapsamı</span>
-                    </div>
-                  </div>
-
-                  {/* Konsensüs Eğilimi Badge */}
-                  {analystData.recommendationKey && (
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-normal text-slate-700">Konsensüs Tavsiye Eğilimi:</span>
-                        <span className={cn(
-                          "px-3 py-1 rounded-xl text-xs font-normal uppercase tracking-wider border",
-                          analystData.recommendationKey.includes('buy')
-                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            : analystData.recommendationKey.includes('sell')
-                            ? "bg-rose-50 text-rose-800 border-rose-200"
-                            : "bg-blue-50 text-[#0E1E38] border-blue-200"
-                        )}>
-                          {analystData.recommendationKey === 'strong_buy' ? 'Güçlü Al (Strong Buy)'
-                            : analystData.recommendationKey === 'buy' ? 'Al (Buy)'
-                            : analystData.recommendationKey === 'hold' ? 'Tut (Hold)'
-                            : analystData.recommendationKey === 'underperform' ? 'Zayıf Performans'
-                            : analystData.recommendationKey === 'sell' ? 'Sat (Sell)'
-                            : analystData.recommendationKey}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-semibold">
-                        {analystData.numberOfAnalysts ? `${analystData.numberOfAnalysts} profesyonel analistin konsensüs skoru` : ''}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* ZORUNLU YASAL UYARI (MADDE 11) */}
-                  <div className="bg-amber-50/80 border border-amber-200 p-4 rounded-2xl space-y-1">
-                    <span className="font-normal text-amber-900 block uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4 text-amber-600" />
-                      Zorunlu Yasal Uyarı
-                    </span>
-                    <p className="text-xs font-semibold text-amber-900/90 leading-relaxed">
-                      Harici analist verisi — FinAi tarafından üretilmemiştir, yatırım tavsiyesi niteliği taşımaz. Bu sayfada sunulan analist hedef fiyatları ve tavsiyeleri, bağımsız aracı kurumlar ve finansal kuruluşlar tarafından kamuya açıklanan verilerden derlenmiştir. FinAi herhangi bir al/sat tavsiyesi veya getiri garantisi vermez.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="py-8 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
-                    <p className="text-slate-600 font-normal text-sm">Bu hisse senedi için aktif harici analist konsensüsü bulunmamaktadır.</p>
-                    <p className="text-slate-400 text-xs">FinAi kesinlikle yapay veya sentetik analist tahmini üretmez.</p>
-                  </div>
-
-                  <div className="bg-slate-50 border border-slate-200/80 p-3.5 rounded-2xl text-[11px] text-slate-500 font-medium">
-                    * BIST piyasasında işlem gören hisselerin bir kısmında aracı kurumlar tarafından düzenli konsensüs hedef fiyat raporlanmamaktadır. Veri mevcut olduğunda otomatik olarak arşivlenir.
-                  </div>
-                </div>
-              )}
-            </div>
-
-          </div>
+          <StockOwnershipStructureCard
+            symbol={symbol}
+            fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
+          />
         )}
 
         {/* ========================================================================= */}

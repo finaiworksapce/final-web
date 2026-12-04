@@ -43,6 +43,14 @@ function formatCompactTL(val: number | null | undefined): string {
   return `₺${Math.round(val).toLocaleString("tr-TR")}`;
 }
 
+function normalizeHolderName(raw: string): { label: string; isPublicFloat: boolean } {
+  const lower = raw.trim().toLocaleLowerCase("tr-TR");
+  if (lower === "diğer" || lower === "diger" || lower.includes("diğer (halka")) {
+    return { label: "Halka Açıklık Oranı", isPublicFloat: true };
+  }
+  return { label: raw.trim(), isPublicFloat: false };
+}
+
 export default function StockOwnershipStructureCard({
   symbol: rawSymbol,
   fallbackPaidInCapital = null
@@ -52,17 +60,28 @@ export default function StockOwnershipStructureCard({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const holders = data?.ortaklikYapisi || [];
-  const paidInCapital = data?.odenmisSermayeTL ?? fallbackPaidInCapital;
+
+  const paidInCapital = useMemo(() => {
+    const completedCap = (data?.sermayeArtirimlari || []).find(
+      (c) => c.durum === "tamamlandi" && c.bolunmeSonrasiSermayeTL && c.bolunmeSonrasiSermayeTL > 0
+    )?.bolunmeSonrasiSermayeTL;
+    const raw = data?.odenmisSermayeTL ?? fallbackPaidInCapital;
+    if (completedCap && (!raw || raw > 1_000_000_000_000 || raw < completedCap)) {
+      return completedCap;
+    }
+    if (raw && raw > 1_000_000_000_000) return Math.round(raw / 1_000_000);
+    return raw;
+  }, [data, fallbackPaidInCapital]);
 
   const slices = useMemo(() => {
     const total = holders.reduce((s, h) => s + h.payOraniPct, 0) || 100;
-    const radius = 66;
+    const radius = 84;
     const circumference = 2 * Math.PI * radius;
     let offset = 0;
 
     return holders.map((h, idx) => {
-      const isOther = h.ortak.toLocaleLowerCase("tr-TR").includes("diğer");
-      const color = isOther
+      const norm = normalizeHolderName(h.ortak);
+      const color = norm.isPublicFloat
         ? "#94A3B8"
         : SLICE_PALETTE[idx % (SLICE_PALETTE.length - 1)];
       const fraction = h.payOraniPct / total;
@@ -72,9 +91,10 @@ export default function StockOwnershipStructureCard({
 
       return {
         ...h,
+        displayName: norm.label,
+        isPublicFloat: norm.isPublicFloat,
         idx,
         color,
-        isOther,
         dashLength,
         circumference,
         sliceOffset
@@ -85,55 +105,69 @@ export default function StockOwnershipStructureCard({
   const activeSlice = hoveredIdx !== null ? slices[hoveredIdx] : slices[0] || null;
 
   return (
-    <section className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 gap-3">
+    <section className="space-y-8">
+      {/* KUTUSUZ ÜST BAŞLIK VE ÖZET METİN BİLGİLERİ */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#0E1E38] dark:text-blue-200 border border-blue-200/80 dark:border-blue-800 flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-medium text-[#0E1E38] dark:text-white tracking-tight">
-              {symbol} Ortaklık Yapısı
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Resmi ortaklık pay dağılımı, ana hissedarlar ve halka açık / diğer pay oranı
-            </p>
-          </div>
+          <Users className="w-5 h-5 text-[#0E1E38] dark:text-blue-300 shrink-0" />
+          <h2 className="text-xl sm:text-2xl font-medium text-[#0E1E38] dark:text-white tracking-tight">
+            {symbol} Ortaklık Yapısı
+          </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
           {paidInCapital && (
-            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 text-[#0E1E38] dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-              Ödenmiş Sermaye: <strong>{formatCompactTL(paidInCapital)}</strong>
+            <span>
+              Ödenmiş Sermaye:{" "}
+              <strong className="font-semibold text-[#0E1E38] dark:text-white">
+                {formatCompactTL(paidInCapital)}
+              </strong>
             </span>
           )}
           {data?.halkaAciklikPct != null && (
-            <span className="px-3 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#0E1E38] dark:text-blue-200 border border-blue-200 dark:border-blue-800">
-              Diğer / Halka Açık: <strong>%{data.halkaAciklikPct.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            <span>
+              Halka Açıklık Oranı:{" "}
+              <strong className="font-semibold text-[#0E1E38] dark:text-white">
+                %{data.halkaAciklikPct.toLocaleString("tr-TR", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })}
+              </strong>
+            </span>
+          )}
+          {data?.yabanciOraniPct != null && (
+            <span>
+              Yabancı Oranı:{" "}
+              <strong className="font-semibold text-[#0E1E38] dark:text-white">
+                %{data.yabanciOraniPct.toLocaleString("tr-TR", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })}
+              </strong>
             </span>
           )}
         </div>
       </div>
 
       {loading ? (
-        <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-400">
+        <div className="py-16 flex items-center justify-center gap-2 text-xs text-slate-400">
           <RefreshCw className="w-4 h-4 animate-spin text-[#0E1E38]" />
           <span>Ortaklık yapısı yükleniyor...</span>
         </div>
       ) : slices.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-center">
-          {/* SOL: SVG HALKA (DONUT) GRAFİĞİ */}
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-8 lg:gap-10 items-center py-2">
+          {/* SOL: GENİŞ SVG HALKA (DONUT) GRAFİĞİ */}
           <div className="flex flex-col items-center justify-center">
-            <div className="relative w-48 h-48">
-              <svg viewBox="0 0 180 180" className="w-full h-full -rotate-90">
+            <div className="relative w-60 h-60 sm:w-64 sm:h-64">
+              <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90">
                 <circle
-                  cx="90"
-                  cy="90"
-                  r="66"
+                  cx="110"
+                  cy="110"
+                  r="84"
                   fill="none"
                   stroke="currentColor"
-                  className="text-slate-100 dark:text-slate-800"
-                  strokeWidth="22"
+                  className="text-slate-200/70 dark:text-slate-800"
+                  strokeWidth="26"
                 />
                 {slices.map((s) => {
                   const isActive = hoveredIdx === s.idx;
@@ -141,13 +175,13 @@ export default function StockOwnershipStructureCard({
                   return (
                     <circle
                       key={s.ortak}
-                      cx="90"
-                      cy="90"
-                      r="66"
+                      cx="110"
+                      cy="110"
+                      r="84"
                       fill="none"
                       stroke={s.color}
-                      strokeWidth={isActive ? 26 : 22}
-                      strokeDasharray={`${Math.max(0, s.dashLength - 1.2)} ${s.circumference}`}
+                      strokeWidth={isActive ? 30 : 26}
+                      strokeDasharray={`${Math.max(0, s.dashLength - 1.5)} ${s.circumference}`}
                       strokeDashoffset={-s.sliceOffset}
                       className="transition-all duration-200 cursor-pointer"
                       style={{ opacity: isDimmed ? 0.35 : 1 }}
@@ -159,17 +193,17 @@ export default function StockOwnershipStructureCard({
               </svg>
 
               {/* MERKEZ ÖZET ETİKETİ */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-7 pointer-events-none">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-9 pointer-events-none">
                 {activeSlice && (
                   <>
-                    <span className="text-xl font-semibold text-[#0E1E38] dark:text-white tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-semibold text-[#0E1E38] dark:text-white tabular-nums">
                       %{activeSlice.payOraniPct.toLocaleString("tr-TR", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2
                       })}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight line-clamp-2 mt-0.5">
-                      {activeSlice.ortak}
+                    <span className="text-xs text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mt-1">
+                      {activeSlice.displayName}
                     </span>
                   </>
                 )}
@@ -177,66 +211,94 @@ export default function StockOwnershipStructureCard({
             </div>
           </div>
 
-          {/* SAĞ: TİCARİ ÜNVAN VE PAY ORANI TABLOSU */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50/90 dark:bg-[#0F1936] border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                  <th className="py-3 px-4">Ticari Ünvan / Ortak</th>
-                  <th className="py-3 px-4 w-44 hidden sm:table-cell">Pay Dağılımı</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Pay Oranı (%)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                {slices.map((s) => {
-                  const isHovered = hoveredIdx === s.idx;
-                  return (
-                    <tr
-                      key={s.ortak}
-                      onMouseEnter={() => setHoveredIdx(s.idx)}
-                      onMouseLeave={() => setHoveredIdx(null)}
-                      className={cn(
-                        "transition-colors cursor-default",
-                        isHovered
-                          ? "bg-blue-50/60 dark:bg-blue-950/30"
-                          : "hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                      )}
-                    >
-                      <td className="py-3 px-4 font-medium text-[#0E1E38] dark:text-slate-100">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: s.color }}
-                          />
-                          <span>{s.ortak}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 hidden sm:table-cell">
-                        <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{
-                              width: `${Math.min(100, Math.max(2, s.payOraniPct))}%`,
-                              backgroundColor: s.color
-                            }}
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-right font-semibold text-[#0E1E38] dark:text-white tabular-nums whitespace-nowrap">
-                        %{s.payOraniPct.toLocaleString("tr-TR", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2
-                        })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {/* SAĞ: KUTUSUZ TAM GENİŞLİK ORTAKLIK LİSTESİ & YABANCI ORANI ÖZETİ */}
+          <div className="space-y-6">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th className="py-3 pr-4">Ticari Ünvan / Ortak</th>
+                    <th className="py-3 px-4 w-52 hidden sm:table-cell">Pay Dağılımı</th>
+                    <th className="py-3 pl-4 text-right whitespace-nowrap">Pay Oranı (%)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
+                  {slices.map((s) => {
+                    const isHovered = hoveredIdx === s.idx;
+                    return (
+                      <tr
+                        key={s.ortak}
+                        onMouseEnter={() => setHoveredIdx(s.idx)}
+                        onMouseLeave={() => setHoveredIdx(null)}
+                        className={cn(
+                          "transition-colors cursor-default",
+                          isHovered && "bg-blue-50/50 dark:bg-blue-950/25"
+                        )}
+                      >
+                        <td className="py-4 pr-4 font-medium text-[#0E1E38] dark:text-slate-100">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className="w-3 h-3 rounded-full shrink-0"
+                              style={{ backgroundColor: s.color }}
+                            />
+                            <span>{s.displayName}</span>
+                          </div>
+                        </td>
+                        <td className="py-4 px-4 hidden sm:table-cell">
+                          <div className="w-full h-2.5 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${Math.min(100, Math.max(2, s.payOraniPct))}%`,
+                                backgroundColor: s.color
+                              }}
+                            />
+                          </div>
+                        </td>
+                        <td className="py-4 pl-4 text-right font-semibold text-[#0E1E38] dark:text-white tabular-nums whitespace-nowrap">
+                          %{s.payOraniPct.toLocaleString("tr-TR", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* YABANCI PAY ORANI SATIRI (İŞ YATIRIM) */}
+            {data?.yabanciOraniPct != null && (
+              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <span className="text-xs sm:text-sm font-medium text-[#0E1E38] dark:text-white block">
+                    Yabancı Yatırımcı Payı
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Takas / saklama bazlı güncel yabancı pay oranı
+                  </span>
+                </div>
+                <div className="flex items-center gap-4 sm:w-64">
+                  <div className="flex-1 h-2.5 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-blue-600 dark:bg-blue-400"
+                      style={{ width: `${Math.min(100, Math.max(2, data.yabanciOraniPct))}%` }}
+                    />
+                  </div>
+                  <span className="text-sm sm:text-base font-semibold text-[#0E1E38] dark:text-white tabular-nums whitespace-nowrap">
+                    %{data.yabanciOraniPct.toLocaleString("tr-TR", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : (
-        <div className="py-8 text-center text-xs text-slate-400">
+        <div className="py-12 text-center text-xs text-slate-400">
           {symbol} için resmi ortaklık yapısı kaydı bulunamadı.
         </div>
       )}

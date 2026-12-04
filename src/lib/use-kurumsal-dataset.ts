@@ -4,12 +4,70 @@ import { useEffect, useState } from "react";
 import type { KurumsalDataset } from "@/lib/kurumsal-service";
 
 const clientKurumsalCache = new Map<string, KurumsalDataset>();
+const inflightKurumsalRequests = new Map<string, Promise<KurumsalDataset | null>>();
+
+function fetchKurumsalWithDedup(symbol: string): Promise<KurumsalDataset | null> {
+  const cached = clientKurumsalCache.get(symbol);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = inflightKurumsalRequests.get(symbol);
+  if (existing) return existing;
+
+  const promise = (async (): Promise<KurumsalDataset | null> => {
+    let staticData: KurumsalDataset | null = null;
+
+    // 1. Aşama: Statik Edge CDN (~15 ms — sıfır bekleme)
+    try {
+      const staticRes = await fetch(`/data/kurumsal/${encodeURIComponent(symbol)}.json`);
+      if (staticRes.ok) {
+        const parsed = (await staticRes.json()) as KurumsalDataset;
+        if (parsed && parsed.hisse) {
+          staticData = parsed;
+          const isComplete =
+            parsed.yabanciOraniPct !== undefined &&
+            !(parsed.odenmisSermayeTL !== null && parsed.odenmisSermayeTL > 1_000_000_000_000);
+          clientKurumsalCache.set(symbol, parsed);
+          if (isComplete) {
+            return parsed;
+          }
+        }
+      }
+    } catch {
+      // Statik dosya yoksa canlı API devralır
+    }
+
+    // 2. Aşama: Statik arşivde yoksa veya yabancı oranı eksikse canlı API
+    try {
+      const apiRes = await fetch(`/api/finai/kurumsal/${encodeURIComponent(symbol)}`);
+      const json = await apiRes.json();
+      if (apiRes.ok && json?.success && json?.data) {
+        const live = json.data as KurumsalDataset;
+        clientKurumsalCache.set(symbol, live);
+        return live;
+      }
+    } catch {
+      // ignore
+    }
+
+    return staticData;
+  })().finally(() => {
+    inflightKurumsalRequests.delete(symbol);
+  });
+
+  inflightKurumsalRequests.set(symbol, promise);
+  return promise;
+}
 
 /**
- * Ortaklık Yapısı, Temettü Dağıtımı ve Sermaye Artırımları için paylaşımlı istemci kancası.
- * Önce statik Edge CDN (/data/kurumsal/{SYMBOL}.json) üzerinden ~15 ms'de yükler;
- * statik arşivde olmayan yeni halka arzlarda canlı /api/finai/kurumsal/{SYMBOL} uç noktasını kullanır.
+ * Varlık sayfası açıldığı anda arka planda sessizce çağrılır;
+ * kullanıcı Temettü & Kurumsal veya Ortaklık Yapısı sekmesine geçtiğinde 0 ms'de anında veri hazırdır.
  */
+export function prefetchKurumsalDataset(rawSymbol: string): void {
+  const symbol = (rawSymbol || "").toUpperCase().replace(/\.IS$/, "").trim();
+  if (!symbol || clientKurumsalCache.has(symbol)) return;
+  void fetchKurumsalWithDedup(symbol);
+}
+
 export function useKurumsalDataset(rawSymbol: string) {
   const symbol = (rawSymbol || "").toUpperCase().replace(/\.IS$/, "").trim();
 
@@ -22,69 +80,33 @@ export function useKurumsalDataset(rawSymbol: string) {
   useEffect(() => {
     if (!symbol) return;
 
+    let cancelled = false;
     const cached = clientKurumsalCache.get(symbol);
     if (cached) {
       setData(cached);
       setLoading(false);
       setError(null);
-      return;
+      if (cached.yabanciOraniPct !== undefined) return;
+    } else {
+      setData(null);
+      setLoading(true);
+      setError(null);
     }
 
-    const controller = new AbortController();
-    setData(null);
-    setLoading(true);
-    setError(null);
-
-    (async () => {
-      // 1. Aşama: Statik Edge CDN (~15 ms — sıfır bekleme)
-      try {
-        const staticRes = await fetch(`/data/kurumsal/${encodeURIComponent(symbol)}.json`, {
-          signal: controller.signal
-        });
-        if (staticRes.ok) {
-          const parsed = (await staticRes.json()) as KurumsalDataset;
-          if (parsed && parsed.hisse) {
-            clientKurumsalCache.set(symbol, parsed);
-            if (!controller.signal.aborted) {
-              setData(parsed);
-              setLoading(false);
-            }
-            return;
-          }
-        }
-      } catch (err: any) {
-        if (err?.name === "AbortError") return;
+    fetchKurumsalWithDedup(symbol).then((result) => {
+      if (cancelled) return;
+      if (result) {
+        setData(result);
+        setError(null);
+      } else {
+        setError("Kurumsal kayıt bulunamadı.");
       }
+      setLoading(false);
+    });
 
-      // 2. Aşama: Statik arşivde yoksa canlı API
-      try {
-        const apiRes = await fetch(`/api/finai/kurumsal/${encodeURIComponent(symbol)}`, {
-          signal: controller.signal
-        });
-        const json = await apiRes.json();
-        if (apiRes.ok && json?.success && json?.data) {
-          const live = json.data as KurumsalDataset;
-          clientKurumsalCache.set(symbol, live);
-          if (!controller.signal.aborted) {
-            setData(live);
-            setLoading(false);
-          }
-          return;
-        }
-        if (!controller.signal.aborted) {
-          setError(json?.error || "Kurumsal kayıt bulunamadı.");
-          setLoading(false);
-        }
-      } catch (err: any) {
-        if (err?.name === "AbortError") return;
-        if (!controller.signal.aborted) {
-          setError("Kurumsal veriler yüklenirken hata oluştu.");
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [symbol]);
 
   return { data, loading, error };

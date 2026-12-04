@@ -347,17 +347,24 @@ async function syncSymbol(symbol) {
   let temettuDagitimlari = [];
   let sermayeArtirimlari = [];
   let odenmisSermayeTL = null;
+  let yabanciOraniPct = null;
+  let htmlCapRaw = null;
 
   if (cardRes.status === "fulfilled" && cardRes.value.status === 200) {
     const html = cardRes.value.text;
     ortaklikYapisi = parseOrtaklikFromHtml(html);
     temettuDagitimlari = parseTemettuFromHtml(html);
 
-    const capMatch = html.match(/Ödenmiş Sermaye<\/td>\s*<td[^>]*>([^<]+)</i);
-    const capMil = capMatch ? parseTrNumber(capMatch[1]) : null;
-    if (capMil !== null && capMil > 0) {
-      odenmisSermayeTL = Math.round(capMil * 1_000_000);
+    const yabMatch = html.match(/Yabancı Oranı\s*\(%\)\s*<\/th>\s*<td[^>]*>([^<]+)</i);
+    if (yabMatch) {
+      const yVal = parseTrNumber(yabMatch[1]);
+      if (yVal !== null && yVal >= 0 && yVal <= 100) {
+        yabanciOraniPct = Number(yVal.toFixed(2));
+      }
     }
+
+    const capMatch = html.match(/Ödenmiş Sermaye<\/td>\s*<td[^>]*>([^<]+)</i);
+    htmlCapRaw = capMatch ? parseTrNumber(capMatch[1]) : null;
   }
 
   if (sermayeRes.status === "fulfilled" && sermayeRes.value.status === 200) {
@@ -365,15 +372,40 @@ async function syncSymbol(symbol) {
       const outer = JSON.parse(sermayeRes.value.text);
       const inner = JSON.parse(outer?.d || "[]");
       sermayeArtirimlari = parseSermayeFromAjax(inner);
-      if (odenmisSermayeTL === null) {
-        const latestDone = sermayeArtirimlari.find(
-          (s) => s.durum === "tamamlandi" && s.bolunmeSonrasiSermayeTL
-        );
-        if (latestDone?.bolunmeSonrasiSermayeTL) {
-          odenmisSermayeTL = latestDone.bolunmeSonrasiSermayeTL;
+      const latestDone = sermayeArtirimlari.find(
+        (s) => s.durum === "tamamlandi" && s.bolunmeSonrasiSermayeTL
+      );
+      if (latestDone?.bolunmeSonrasiSermayeTL) {
+        odenmisSermayeTL = latestDone.bolunmeSonrasiSermayeTL;
+      }
+    } catch {}
+  }
+
+  if (odenmisSermayeTL === null) {
+    try {
+      const bilPath = path.join(BILANCO_DIR, `${symbol}.json`);
+      if (fs.existsSync(bilPath)) {
+        const bil = JSON.parse(fs.readFileSync(bilPath, "utf8"));
+        const row = Array.isArray(bil?.kalemler)
+          ? bil.kalemler.find(
+              (r) => r[0] === "2OA" || String(r[1] || "").toLocaleLowerCase("tr-TR").includes("ödenmiş sermaye")
+            )
+          : null;
+        if (row && Array.isArray(row[3])) {
+          for (let i = row[3].length - 1; i >= 0; i--) {
+            const v = row[3][i];
+            if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+              odenmisSermayeTL = Math.round(v);
+              break;
+            }
+          }
         }
       }
     } catch {}
+  }
+
+  if (odenmisSermayeTL === null && htmlCapRaw !== null && htmlCapRaw > 0) {
+    odenmisSermayeTL = htmlCapRaw >= 500_000 ? Math.round(htmlCapRaw) : Math.round(htmlCapRaw * 1_000_000);
   }
 
   if (
@@ -395,6 +427,7 @@ async function syncSymbol(symbol) {
     kaynak: "İş Yatırım Resmi BIST Şirket Kartı",
     odenmisSermayeTL,
     halkaAciklikPct,
+    yabanciOraniPct,
     ortaklikYapisi,
     temettuDagitimlari,
     sermayeArtirimlari
