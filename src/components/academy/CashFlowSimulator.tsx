@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Trash2, RotateCcw, CheckCircle2, ArrowRight, ChevronDown } from 'lucide-react';
+import { useUser } from '@/components/providers/UserProvider';
+import { getNextActiveTopic, syncLesson1ToSupabase } from '@/data/academy/academy-sync';
 
 interface CashItem {
   id: string;
@@ -35,6 +38,11 @@ const PRESET_EXPENSE_CATEGORIES = [
 ];
 
 export function CashFlowSimulator() {
+  const router = useRouter();
+  const nextActiveTopic = getNextActiveTopic('1-1');
+  const userCtx = useUser();
+  const userId = userCtx?.user?.id || null;
+
   const [incomes, setIncomes] = useState<CashItem[]>(DEFAULT_INCOMES);
   const [expenses, setExpenses] = useState<CashItem[]>(DEFAULT_EXPENSES);
   const [newIncomeName, setNewIncomeName] = useState('');
@@ -58,7 +66,7 @@ export function CashFlowSimulator() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // LocalStorage senkronizasyonu
+  // LocalStorage & Supabase senkronizasyonu
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -66,20 +74,28 @@ export function CashFlowSimulator() {
         const parsed = JSON.parse(saved);
         if (parsed.incomes && Array.isArray(parsed.incomes)) setIncomes(parsed.incomes);
         if (parsed.expenses && Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
+      } else if (userCtx?.user?.user_metadata?.academy_cashflow_data) {
+        const remote = userCtx.user.user_metadata.academy_cashflow_data;
+        if (Array.isArray(remote.incomes)) setIncomes(remote.incomes);
+        if (Array.isArray(remote.expenses)) setExpenses(remote.expenses);
       }
-      const completed = localStorage.getItem('finai_lesson_1_completed');
-      if (completed === 'true') {
+      const completed =
+        localStorage.getItem('finai_lesson_1_completed') === 'true' ||
+        userCtx?.user?.user_metadata?.academy_lesson_1_completed === true;
+      if (completed) {
         setIsLessonCompleted(true);
       }
     } catch {
       // ignore
     }
-  }, []);
+  }, [userId]);
 
   const handleCompleteLesson = () => {
     setIsLessonCompleted(true);
     try {
       localStorage.setItem('finai_lesson_1_completed', 'true');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ incomes, expenses }));
+      syncLesson1ToSupabase(incomes, expenses, true, userId);
     } catch {
       // ignore
     }
@@ -88,6 +104,7 @@ export function CashFlowSimulator() {
   const saveToStorage = (updatedIncomes: CashItem[], updatedExpenses: CashItem[]) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ incomes: updatedIncomes, expenses: updatedExpenses }));
+      syncLesson1ToSupabase(updatedIncomes, updatedExpenses, isLessonCompleted, userId);
     } catch {
       // ignore
     }
@@ -647,24 +664,39 @@ export function CashFlowSimulator() {
                 Kişisel nakit akışı masasını başarıyla tamamladın. İlk adım olan cüzdanındaki kaçakları ve sıfır noktanı tespit ettin.
               </p>
 
-              <div className="pt-1">
-                <p className="text-emerald-300 font-semibold text-sm sm:text-base">
-                  Sıradaki ders haftaya Pazartesi gelecektir.
-                </p>
-              </div>
+              {!nextActiveTopic && (
+                <div className="pt-1">
+                  <p className="text-emerald-300 font-semibold text-sm sm:text-base">
+                    Sıradaki ders haftaya Pazartesi gelecektir.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = '/dashboard/akademi';
-                }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
-              >
-                <span>Akademi Haritasına Dön</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {nextActiveTopic ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    router.push(`/dashboard/akademi?ders=${nextActiveTopic.id}`, { scroll: true });
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                >
+                  <span>{nextActiveTopic.weekNumber}. Haftanın Dersine Geç</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    router.push('/dashboard/akademi', { scroll: true });
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                >
+                  <span>Akademi Haritasına Dön</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
 
               <button
                 type="button"

@@ -45,9 +45,9 @@ export const UNIT_1_CONFIG: UnitConfig = {
       weekNumber: 3,
       title: 'Bütçe Kuralı (50/30/20): Geliri Rasyonel Dağıtmak',
       shortTitle: 'Bütçe Kuralı (50/30/20)',
-      status: 'locked',
-      description: 'Zorunlu ihtiyaçlar, kişisel istekler ve yatırımı dengelemenin altın oranı.',
-      readTime: 'Hafta 3',
+      status: 'active',
+      description: 'Paraya nereye gittiğini ay sonunda sormak yerine, maaş yattığı gün her liraya net bir görev verme sistemi.',
+      readTime: '3 dk okuma + Bütçe Denge Masası',
     },
     {
       id: '1-4',
@@ -139,6 +139,11 @@ export interface LessonBlock {
   paragraphs: string[];
 }
 
+export interface HighlightBullet {
+  prefix: string;
+  text: string;
+}
+
 export interface LessonContent {
   id: string;
   title: string;
@@ -147,6 +152,8 @@ export interface LessonContent {
   blocks?: LessonBlock[];
   paragraphs?: string[];
   bulletQuestions?: string[];
+  highlightBullets?: HighlightBullet[];
+  highlightInsertAfterIndex?: number;
 }
 
 export const getLesson1Content = (userName?: string | null): LessonContent => {
@@ -191,10 +198,48 @@ export const getLesson2Content = (userName?: string | null): LessonContent => {
   };
 };
 
+export const getLesson3Content = (userName?: string | null): LessonContent => {
+  const name = userName ? userName.split(' ')[0] : 'Öğrencimiz';
+
+  return {
+    id: '1-3',
+    title: 'Bütçe Kuralı (50/30/20): Geliri Rasyonel Dağıtmak',
+    readTime: '3 dk okuma + Bütçe Denge Masası',
+    actionButtonText: 'Anlatımı Okudum, Kendi 50/30/20 Dengemi Kurmak İstiyorum',
+    paragraphs: [
+      `Bütçe kelimesini duyduğunda çoğu insanın gözünde kuruşu kuruşuna fiş biriktirilen sıkıcı tablolar ya da elini kolunu bağlayan katı harcama yasakları canlanır ${name}. FinAi Workspace ekibi olarak biz bütçeyi hayat enerjini kısıtlayan bir kafes gibi görmüyoruz. Gerçek bütçe yönetimi, ay bittiğinde boşalan hesaba bakıp "Bu para nereye gitti?" diye şaşırmak yerine, gelir hesaba yattığı ilk gün her bir liraya hangi cephede görev yapacağını önceden söylemektir.`,
+      `Hatırlarsan ilk hafta teknendeki su sızıntılarını şeffafça masaya yatırmış, geçen hafta ise karşılıklı oturup temel yaşam konforuna dokunmadan harcamalarında tek tek pazarlık yapmıştık. O masadan her ay cebinde kalan taze bir serbest nakit üreterek kalktın. Ancak finans dünyasında yazılı olmayan çok sert bir kural vardır: Görev verilmemiş boşta duran para, ay ortasında çıkan ilk sosyal planla veya anlık bir alışveriş hevesiyle tekrar tüketime sızar. Geçen hafta kurtardığın o tohum sermayeyi korumanın yolu, gelir musluğundan akan suyu en baştan üç net havuza yönlendiren 50/30/20 kuralını kurmaktır:`,
+      `Şimdi seninle bir iş ortağı dürüstlüğüyle konuşalım ${name}: Kitaplardaki bu %50 / %30 / %20 oranı, rehber bir pusuladır ama taş üzerine kazınmış değişmez bir kanun değildir. Özellikle büyükşehir kiraları ve temel gıda maliyetleri düşünüldüğünde, zorunlu ihtiyaçlarının toplam gelirinin %60'ına hatta %65'ine ulaşması son derece anlaşılır bir tablodur. Böyle bir tabloyla karşılaştığında moral bozmak ya da bütçe yapmaktan vazgeçmek yerine terazinin kefelerini kendi gerçeğine göre yeniden ayarlayacağız. Zorunlu ihtiyaçların %60 ise, istek havuzunu geçici olarak %20'ye çekip %20'lik yatırım tohumunu yine koruyabilir (60/20/20) veya zamanla gelir musluğunu büyütene kadar kademeli bir geçiş hedefi koyabilirsin.`,
+      `Bugün masada kuracağın denge, önümüzdeki haftaların da ana omurgasını oluşturacak. Birazdan netleştireceğin Zorunlu İhtiyaç Tabanın, ilerleyen haftalarda hesaplayacağımız Acil Durum Fonu zırhının tam ölçüsü olacak; her ay kilitlediğin Yatırım Payın ise bileşik getiri simülasyonlarında ve şirket ortaklıklarında kullanacağımız düzenli sermaye yakıtına dönüşecek. Kısacası bugün rasgele harcama dönemini kapatıp, kendi finansal sisteminin kurallarını yazıyorsun.`,
+      `Şimdi aşağıdaki 50/30/20 Dinamik Bütçe Denge Masası'na geçelim ortak. Geçen hafta el sıkıştığımız güncel harcamaların masada seni hazır bekliyor; önce kalemlerinin doğru havuzda olup olmadığını birlikte kontrol edelim, mevcut dağılımının röntgenini çekelim ve senin hayatına tam oturan bütçe kuralını birlikte kilitleyelim.`,
+    ],
+    highlightInsertAfterIndex: 2,
+    highlightBullets: [
+      {
+        prefix: '%50 Zorunlu İhtiyaçlar Havuzu:',
+        text: 'Kira, faturalar, mutfak alışverişi, ulaşım ve sözleşmeli ödemeler gibi temel yaşam sığınağını ayakta tutan giderlerin.',
+      },
+      {
+        prefix: '%30 Kişisel İstekler Havuzu:',
+        text: 'Dışarıda yemek, sosyal yaşam, hobiler, abonelikler ve sana nefes aldıran, hayat kaliteni besleyen esnek harcamaların.',
+      },
+      {
+        prefix: '%20 Yatırım ve Gelecek Sermayesi Havuzu:',
+        text: 'Önce güvenlik zırhını örecek, ardından borsada değer üreten şirketlere ortak olup senin yerine gece gündüz çalışacak sessiz çalışanların.',
+      },
+    ],
+    blocks: undefined,
+  };
+};
+
 export const getLessonContent = (topicId: string, userName?: string | null): LessonContent => {
+  if (topicId === '1-3') {
+    return getLesson3Content(userName);
+  }
   if (topicId === '1-2') {
     return getLesson2Content(userName);
   }
   return getLesson1Content(userName);
 };
+
 

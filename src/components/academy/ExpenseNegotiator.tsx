@@ -18,12 +18,15 @@ import {
   X,
   HelpCircle,
   Maximize2,
-  Minimize2
+  Minimize2,
+  RefreshCw
 } from 'lucide-react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/providers/UserProvider';
 import { supabase } from '@/lib/supabase';
+import { buildBudgetFingerprint, getNextActiveTopic } from '@/data/academy/academy-sync';
 import { 
   PREDEFINED_EXPENSES, 
   ExpenseCategory, 
@@ -63,6 +66,8 @@ const POSSIBLE_STORAGE_KEYS = [
 ];
 const LESSON_2_KEY = 'finai_lesson_2_completed';
 const NEGOTIATED_STORAGE_KEY = 'finai_negotiated_items_v2';
+const WEEK_2_SYNC_FP_KEY = 'finai_week2_synced_fp';
+const WEEK_2_INCOMES_KEY = 'finai_week2_incomes_v2';
 
 function detectCategory(name: string): ExpenseCategory {
   const lower = name.toLowerCase();
@@ -72,6 +77,8 @@ function detectCategory(name: string): ExpenseCategory {
 }
 
 export function ExpenseNegotiator() {
+  const router = useRouter();
+  const nextActiveTopic = getNextActiveTopic('1-2');
   const userCtx = useUser();
   const userName = userCtx?.userName ? userCtx.userName.split(' ')[0] : 'Öğrencimiz';
 
@@ -84,6 +91,7 @@ export function ExpenseNegotiator() {
   const [isLessonCompleted, setIsLessonCompleted] = useState(false);
   const [isFinishedAll, setIsFinishedAll] = useState(false);
   const [isSpotlightActive, setIsSpotlightActive] = useState(true);
+  const [hasWeek1Drift, setHasWeek1Drift] = useState(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inlineChatEndRef = useRef<HTMLDivElement>(null);
@@ -169,9 +177,25 @@ export function ExpenseNegotiator() {
         }
       }
 
-      if (loadedIncomes.length > 0) {
-        setIncomes(loadedIncomes);
-      }
+      let savedWeek2Incomes: CashItem[] | null = null;
+      try {
+        const rawW2Inc = localStorage.getItem(WEEK_2_INCOMES_KEY);
+        if (rawW2Inc) {
+          const parsedW2Inc = JSON.parse(rawW2Inc);
+          if (Array.isArray(parsedW2Inc) && parsedW2Inc.length > 0) {
+            savedWeek2Incomes = parsedW2Inc;
+          }
+        }
+      } catch {}
+
+      const effectiveIncomes =
+        savedWeek2Incomes && savedWeek2Incomes.length > 0
+          ? savedWeek2Incomes
+          : loadedIncomes.length > 0
+          ? loadedIncomes
+          : [{ id: 'inc-1', name: 'Aylık Maaş / Ana Gelir', amount: 35000 }];
+
+      setIncomes(effectiveIncomes);
 
       // 1. Önce LocalStorage'dan kontrol et (user ID bazlı veya genel)
       let savedNegotiated: string | null = null;
@@ -320,6 +344,26 @@ export function ExpenseNegotiator() {
           setCurrentIndex(restored.length - 1);
           setIsFinishedAll(true);
         }
+
+        if (loadedIncomes.length > 0 || loadedExpenses.length > 0) {
+          const w1Inc = loadedIncomes.length > 0 ? loadedIncomes : effectiveIncomes;
+          const w1Exp = loadedExpenses.map((e, i) => ({ id: `w1-${i}`, name: e.name, amount: e.amount }));
+          const currentW1Fp = buildBudgetFingerprint(w1Inc, w1Exp);
+          const storedW2Fp = localStorage.getItem(WEEK_2_SYNC_FP_KEY);
+          const fpOrig = buildBudgetFingerprint(
+            effectiveIncomes,
+            restored.map((it) => ({ id: it.id, name: it.name, amount: it.originalAmount }))
+          );
+          const fpCurr = buildBudgetFingerprint(
+            effectiveIncomes,
+            restored.map((it) => ({ id: it.id, name: it.name, amount: it.currentAmount }))
+          );
+          const drift = storedW2Fp
+            ? currentW1Fp !== storedW2Fp
+            : currentW1Fp !== fpOrig && currentW1Fp !== fpCurr;
+          setHasWeek1Drift(drift);
+        }
+
         isLoadedRef.current = true;
         return;
       }
@@ -379,6 +423,19 @@ export function ExpenseNegotiator() {
         };
       });
 
+      const initInc = loadedIncomes.length > 0 ? loadedIncomes : effectiveIncomes;
+      setIncomes(initInc);
+      try {
+        localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(initInc));
+        localStorage.setItem(
+          WEEK_2_SYNC_FP_KEY,
+          buildBudgetFingerprint(
+            initInc,
+            initialItems.map((it) => ({ id: it.id, name: it.name, amount: it.originalAmount }))
+          )
+        );
+      } catch {}
+      setHasWeek1Drift(false);
       setItems(initialItems);
       persistNegotiatedData(initialItems, completed === 'true');
       isLoadedRef.current = true;
@@ -386,6 +443,126 @@ export function ExpenseNegotiator() {
       // ignore
     }
   }, [userName, userCtx?.user?.id]);
+
+  // 1. Haftadaki Güncel Veriyle Eşitle (Senkronizasyon Köprüsü)
+  const handleSyncWithWeek1 = () => {
+    try {
+      let freshIncomes: CashItem[] = [];
+      let freshExpenses: { name: string; amount: number }[] = [];
+
+      for (const key of POSSIBLE_STORAGE_KEYS) {
+        const saved = localStorage.getItem(key);
+        if (!saved) continue;
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.incomes) && parsed.incomes.length > 0 && freshIncomes.length === 0) {
+            freshIncomes = parsed.incomes
+              .map((inc: any, i: number) => ({
+                id: inc.id || `inc-${i}`,
+                name: inc.name || 'Ana Gelir',
+                amount: Number(inc.amount) || 0,
+              }))
+              .filter((inc: CashItem) => inc.amount > 0 || inc.name);
+          }
+          if (parsed && Array.isArray(parsed.expenses) && parsed.expenses.length > 0 && freshExpenses.length === 0) {
+            freshExpenses = parsed.expenses
+              .map((e: any) => ({
+                name: e.name || 'Özel Kalem',
+                amount: Number(e.amount) || 0,
+              }))
+              .filter((e: { name: string; amount: number }) => e.amount > 0 || e.name);
+          }
+        } catch {}
+      }
+
+      const nextIncomes = freshIncomes.length > 0 ? freshIncomes : incomes;
+      setIncomes(nextIncomes);
+      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(nextIncomes));
+
+      if (freshExpenses.length > 0) {
+        const merged: NegotiatedItem[] = freshExpenses.map((exp, idx) => {
+          const existing = items.find(
+            (it) => it.name.trim().toLowerCase() === exp.name.trim().toLowerCase()
+          );
+          if (
+            existing &&
+            (exp.amount === existing.originalAmount || exp.amount === existing.currentAmount)
+          ) {
+            return existing;
+          }
+
+          const category = detectCategory(exp.name);
+          const amount = exp.amount;
+          let targetCut = amount;
+          if (category === 'A') targetCut = amount;
+          if (category === 'B') targetCut = Math.round((amount * 0.85) / 100) * 100;
+          if (category === 'C') targetCut = Math.round((amount * 0.5) / 100) * 100;
+
+          const initialDialogue = getNegotiationDialogue({
+            category,
+            round: 0,
+            isSettled: false,
+            context: {
+              userName,
+              itemName: exp.name,
+              currentAmount: amount,
+              suggestedCut: targetCut,
+            },
+          });
+
+          return {
+            id: existing?.id || `item-sync-${Date.now()}-${idx}`,
+            name: exp.name,
+            category,
+            defaultAmount: amount,
+            originalAmount: amount,
+            currentAmount: amount,
+            targetCutAmount: targetCut,
+            status: 'pending' as const,
+            turns: 0,
+            lastDialogue: initialDialogue,
+            chatHistory: [
+              {
+                id: `msg-sync-${idx}-${Date.now()}`,
+                sender: 'ai' as const,
+                text: initialDialogue,
+                time: 'Şimdi',
+              },
+            ],
+            description: '',
+          };
+        });
+
+        const firstUnsettled = merged.findIndex((it) => it.status !== 'settled');
+        const normalized = merged.map((it, idx) =>
+          idx === firstUnsettled && it.status === 'pending'
+            ? { ...it, status: 'in_progress' as const }
+            : it
+        );
+
+        setItems(normalized);
+        const allSettled = normalized.every((it) => it.status === 'settled');
+        if (!allSettled && firstUnsettled !== -1) {
+          setCurrentIndex(firstUnsettled);
+          setIsFinishedAll(false);
+          setIsLessonCompleted(false);
+          localStorage.removeItem(LESSON_2_KEY);
+        }
+        persistNegotiatedData(normalized, allSettled && isLessonCompleted);
+      }
+
+      const newFp = buildBudgetFingerprint(
+        nextIncomes,
+        (freshExpenses.length > 0 ? freshExpenses : items.map((i) => ({ name: i.name, amount: i.currentAmount }))).map(
+          (e, i) => ({ id: `w1-${i}`, name: e.name, amount: e.amount })
+        )
+      );
+      localStorage.setItem(WEEK_2_SYNC_FP_KEY, newFp);
+      setHasWeek1Drift(false);
+    } catch {
+      // ignore
+    }
+  };
 
   const currentItem = items[currentIndex];
 
@@ -714,6 +891,9 @@ export function ExpenseNegotiator() {
       for (const key of POSSIBLE_STORAGE_KEYS) {
         localStorage.setItem(key, payload);
       }
+      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(validIncomes));
+      localStorage.setItem(WEEK_2_SYNC_FP_KEY, buildBudgetFingerprint(validIncomes, validExpenses));
+      setHasWeek1Drift(false);
     } catch {}
 
     setIsEditingTable(false);
@@ -743,6 +923,9 @@ export function ExpenseNegotiator() {
       for (const key of POSSIBLE_STORAGE_KEYS) {
         localStorage.setItem(key, payload);
       }
+      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(incomes));
+      localStorage.setItem(WEEK_2_SYNC_FP_KEY, buildBudgetFingerprint(incomes, updatedExpenses));
+      setHasWeek1Drift(false);
     } catch {
       // ignore
     }
@@ -807,6 +990,22 @@ export function ExpenseNegotiator() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!isSpotlightActive && hasWeek1Drift && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-xs sm:text-sm text-[#0E1E38] leading-relaxed">
+            1. haftadaki gelir veya gider tutarlarını güncellediğini fark ettik ortak. Güncellenen kalemleri pazarlık masasına taşımak için tek tıkla senkronize edebilirsin.
+          </p>
+          <button
+            type="button"
+            onClick={handleSyncWithWeek1}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 min-h-[42px]"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Güncel Veriyle Eşitle</span>
+          </button>
+        </div>
+      )}
 
       {/* =========================================================================
           ANA ÇALIŞMA MASASI:
@@ -908,6 +1107,22 @@ export function ExpenseNegotiator() {
                       </span>
                     </div>
                   </div>
+
+                  {hasWeek1Drift && (
+                    <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/80 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs sm:text-sm text-[#0E1E38] leading-relaxed">
+                        1. haftadaki gelir veya gider tutarlarını güncellediğini fark ettik ortak. Güncel tabloyu masaya taşımak için tek tıkla eşitleyebilirsin.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleSyncWithWeek1}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Güncel Veriyle Eşitle</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Beyaz Kart Üzerinde Büyütülmüş ve Ferah Kesintisiz Diyalog Alanı */}
                   <div className="my-2 sm:my-3 flex-1 overflow-y-auto max-h-[46vh] sm:max-h-[50vh] pr-2 space-y-4">
@@ -1503,24 +1718,50 @@ export function ExpenseNegotiator() {
                     Tasarruf planlamasını başarıyla tamamladın. Hayat standardını bozmadan her ay masada tam <strong className="text-emerald-400 font-semibold">+{monthlySaved.toLocaleString('tr-TR')} ₺</strong> ek sermaye ürettin. Bu rakam yılda <strong className="text-emerald-400 font-semibold">+{yearlySaved.toLocaleString('tr-TR')} ₺</strong> değerinde üreten şirket hissesi demektir!
                   </p>
 
-                  <div className="pt-1">
-                    <p className="text-emerald-300 font-semibold text-sm sm:text-base">
-                      Sıradaki ders haftaya Pazartesi gelecektir.
-                    </p>
-                  </div>
+                  {!nextActiveTopic && (
+                    <div className="pt-1">
+                      <p className="text-emerald-300 font-semibold text-sm sm:text-base">
+                        Sıradaki ders haftaya Pazartesi gelecektir.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      window.location.href = '/dashboard/akademi';
-                    }}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
-                  >
-                    <span>Akademi Haritasına Dön</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  {nextActiveTopic ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          router.push(`/dashboard/akademi?ders=${nextActiveTopic.id}`, { scroll: true });
+                        }}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                      >
+                        <span>{nextActiveTopic.weekNumber}. Haftanın Dersine Geç</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          router.push('/dashboard/akademi', { scroll: true });
+                        }}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-3.5 text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <span>Akademi Haritasına Dön</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        router.push('/dashboard/akademi', { scroll: true });
+                      }}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                    >
+                      <span>Akademi Haritasına Dön</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
               </div>

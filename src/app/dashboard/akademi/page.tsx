@@ -15,6 +15,11 @@ import {
 import { UNIT_1_CONFIG, getLessonContent } from "@/data/academy/unit-1";
 import { CashFlowSimulator } from "@/components/academy/CashFlowSimulator";
 import { ExpenseNegotiator } from "@/components/academy/ExpenseNegotiator";
+import { BudgetRuleBalancer } from "@/components/academy/BudgetRuleBalancer";
+import {
+  getAcademyProgressSnapshot,
+  getFocusWidgetState,
+} from "@/data/academy/academy-sync";
 import { useUser } from "@/components/providers/UserProvider";
 
 function AkademiContent() {
@@ -35,66 +40,28 @@ function AkademiContent() {
   
   // Uygulama ekranı açık mı durumu
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
-  const [isLesson1Done, setIsLesson1Done] = useState(false);
-  const [isLesson2Done, setIsLesson2Done] = useState(false);
   const [completedTopics, setCompletedTopics] = useState<Record<string, boolean>>({});
   const [topicProgress, setTopicProgress] = useState<Record<string, number>>({});
 
   useEffect(() => {
     try {
       if (typeof window !== "undefined") {
-        const userMeta = userCtx?.user?.user_metadata || {};
-
-        const l1 = 
-          localStorage.getItem("finai_lesson_1_completed") === "true" ||
-          userMeta.academy_lesson_1_completed === true;
-
-        const l2 = 
-          localStorage.getItem("finai_lesson_2_completed") === "true" ||
-          localStorage.getItem("finai_academy_1_2_completed") === "true" ||
-          userMeta.academy_lesson_2_completed === true;
-
-        setIsLesson1Done(l1);
-        setIsLesson2Done(l2);
-
-        let p1 = l1 ? 100 : 0;
-        if (!l1 && localStorage.getItem("finai_cash_flow_incomes")) {
-          p1 = 50;
-        }
-
-        let p2 = l2 ? 100 : 0;
-        if (!l2) {
-          const raw = localStorage.getItem("finai_academy_1_2_data");
-          if (raw) {
-            try {
-              const parsed = JSON.parse(raw);
-              const items = parsed.items || (Array.isArray(parsed) ? parsed : []);
-              if (Array.isArray(items) && items.length > 0) {
-                const settled = items.filter((it: any) => it.status === "settled").length;
-                p2 = Math.round((settled / items.length) * 100);
-              }
-            } catch {}
-          }
-        }
-
-        setCompletedTopics({
-          "1-1": l1,
-          "1-2": l2,
-        });
-
-        setTopicProgress({
-          "1-1": p1,
-          "1-2": p2,
-        });
+        const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || {};
+        const snapshot = getAcademyProgressSnapshot(userCtx?.user?.id, userMeta);
+        setCompletedTopics(snapshot.completedTopics);
+        setTopicProgress(snapshot.topicProgress);
       }
     } catch {}
-  }, [userCtx?.user?.id, urlTopic]);
+  }, [userCtx?.user?.id, urlTopic, selectedTopicId, isSimulatorOpen]);
+
+  const focusWidget = useMemo(
+    () => getFocusWidgetState(completedTopics),
+    [completedTopics]
+  );
 
   useEffect(() => {
     setSelectedTopicId(urlTopic);
-    if (!urlTopic) {
-      setIsSimulatorOpen(false);
-    }
+    setIsSimulatorOpen(false);
   }, [urlTopic]);
 
   const handleOpenTopic = (topicId: string) => {
@@ -140,33 +107,19 @@ function AkademiContent() {
               <div className="w-full p-5 sm:p-6 xl:p-8 bg-[#0E1E38] text-white rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl shadow-[#0E1E38]/10 border border-white/10">
                 <div className="space-y-1.5 flex-1 pr-4">
                   <h3 className="text-lg sm:text-xl lg:text-2xl font-medium text-white clash-title tracking-tight">
-                    {isLesson1Done && isLesson2Done 
-                      ? "1. Üniteyi Başarıyla Tamamladın!"
-                      : isLesson1Done 
-                      ? "Tasarruf Nedir ve Nasıl Yapılır?" 
-                      : "Gelir ve Gider Yönetimi"}
+                    {focusWidget.title}
                   </h3>
                   <p className="text-xs sm:text-sm lg:text-base text-white/70 leading-relaxed font-normal">
-                    {isLesson1Done && isLesson2Done
-                      ? "Nakit akışı ve tasarruf masası simülasyonlarını başarıyla tamamladın. Yeni haftalık dersler yakında aktif hale gelecektir."
-                      : isLesson1Done 
-                      ? "Cimrilik değil, cüzdandaki görünmeyen kaçakları tespit etme ve budama bilinci." 
-                      : "Finansal gücün ne kadar kazandığınla değil; ay bittiğinde masada ne bırakabildiğinle başlar."}
+                    {focusWidget.description}
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => handleOpenTopic(isLesson1Done && isLesson2Done ? "1-2" : isLesson1Done ? "1-2" : "1-1")}
+                  onClick={() => handleOpenTopic(focusWidget.targetTopicId)}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 xl:px-6 xl:py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg shrink-0 cursor-pointer group"
                 >
-                  <span>
-                    {isLesson1Done && isLesson2Done 
-                      ? "Dersleri İncele" 
-                      : isLesson1Done 
-                      ? "2. Haftanın Dersine Başla" 
-                      : "1. Haftanın Dersine Başla"}
-                  </span>
+                  <span>{focusWidget.buttonLabel}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>
@@ -454,11 +407,13 @@ function AkademiContent() {
                     ))}
                   </div>
                 ) : (
-                  /* 2. HAFTA: Bölmesiz, Alt Başlıksız, Akıcı Editoryal Paragraflar */
+                  /* Bölmesiz, Alt Başlıksız, Akıcı Editoryal Paragraflar */
                   <div className="space-y-6 sm:space-y-8 w-full text-slate-700 font-normal leading-relaxed text-base sm:text-lg lg:text-xl">
-                    {lessonContent.paragraphs?.slice(0, 3).map((p, pIdx) => (
-                      <p key={pIdx}>{p}</p>
-                    ))}
+                    {lessonContent.paragraphs
+                      ?.slice(0, lessonContent.highlightInsertAfterIndex ?? 3)
+                      .map((p, pIdx) => (
+                        <p key={pIdx}>{p}</p>
+                      ))}
 
                     {/* İki Kritik Soru (Widget YOK - Doğrudan Saf Metin Akışı) */}
                     {lessonContent.bulletQuestions && lessonContent.bulletQuestions.length > 0 && (
@@ -474,9 +429,26 @@ function AkademiContent() {
                       </div>
                     )}
 
-                    {lessonContent.paragraphs?.slice(3).map((p, pIdx) => (
-                      <p key={pIdx + 3}>{p}</p>
-                    ))}
+                    {/* Vurgu Maddeleri (Saf Tipografik Akış — Kutusuz Liste) */}
+                    {lessonContent.highlightBullets && lessonContent.highlightBullets.length > 0 && (
+                      <div className="space-y-4 my-6 pl-2 sm:pl-4 border-l-2 border-[#004BFA]/30 py-1">
+                        {lessonContent.highlightBullets.map((b, bIdx) => (
+                          <div key={bIdx} className="flex items-start gap-3">
+                            <span className="w-2 h-2 rounded-full bg-[#004BFA] mt-2.5 shrink-0" />
+                            <p className="text-base sm:text-lg lg:text-xl text-slate-700 leading-relaxed">
+                              <strong className="font-semibold text-[#0E1E38]">{b.prefix}</strong>{' '}
+                              {b.text}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {lessonContent.paragraphs
+                      ?.slice(lessonContent.highlightInsertAfterIndex ?? 3)
+                      .map((p, pIdx) => (
+                        <p key={pIdx + (lessonContent.highlightInsertAfterIndex ?? 3)}>{p}</p>
+                      ))}
                   </div>
                 )}
 
@@ -497,7 +469,9 @@ function AkademiContent() {
               /* FAZ 2: SAF UYGULAMA MASASI
                  (Tüm sayfa genişliğinde, dikkat dağıtmayan doğrudan karar istasyonu) */
               <div className="flex-1 flex flex-col space-y-6 animate-in fade-in duration-300 w-full">
-                {selectedTopicId === "1-2" ? (
+                {selectedTopicId === "1-3" ? (
+                  <BudgetRuleBalancer />
+                ) : selectedTopicId === "1-2" ? (
                   <ExpenseNegotiator />
                 ) : (
                   <CashFlowSimulator />
