@@ -486,11 +486,19 @@ export function BudgetRuleBalancer() {
         {/* Sağ 5 Sütun: FinAi Workspace Ekibi Canlı Ortaklık Değerlendirmesi */}
         <div className="lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-[#0E1E38] text-white flex flex-col justify-between space-y-5">
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#78B8F5]">
-                FinAi Workspace Ekibi
-              </span>
-              <span className="text-xs font-numbers text-emerald-400">
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <img src="/icon.png" alt="FinAi" className="w-8 h-8 object-contain shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="text-sm sm:text-base font-semibold text-white tracking-wide clash-title truncate">
+                    FinAi Workspace Ekibi
+                  </h4>
+                  <span className="text-[11px] text-white/55 block">
+                    Kişisel Bütçe ve Sermaye Akıl Hocası • Şimdi
+                  </span>
+                </div>
+              </div>
+              <span className="text-xs font-numbers text-emerald-400 shrink-0">
                 %{targetNeedsPct} / %{targetWantsPct} / %{targetInvestPct}
               </span>
             </div>
