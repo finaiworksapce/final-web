@@ -6,24 +6,12 @@ import {
   ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
-  Coins,
-  Layers,
-  Pencil,
-  Plus,
   RefreshCw,
-  RotateCcw,
-  ShieldCheck,
-  Sliders,
-  Trash2,
-  TrendingUp,
-  Wallet,
-  X,
 } from 'lucide-react';
 import { useUser } from '@/components/providers/UserProvider';
 import {
   AcademyCashItem,
   BudgetBucketType,
-  CASHFLOW_KEYS,
   SavedWeek3Budget,
   buildBudgetFingerprint,
   detectDefaultBucket,
@@ -62,11 +50,6 @@ export function BudgetRuleBalancer() {
     newBucketLabel: string;
   } | null>(null);
   const [isLessonCompleted, setIsLessonCompleted] = useState<boolean>(false);
-
-  // Kalemleri Düzenle Modalı
-  const [isEditingModal, setIsEditingModal] = useState<boolean>(false);
-  const [editIncomes, setEditIncomes] = useState<AcademyCashItem[]>([]);
-  const [editExpenses, setEditExpenses] = useState<AcademyCashItem[]>([]);
 
   // İlk yükleme: Kayıtlı 3. hafta verisi + Hafta 2 / Hafta 1 canlı veri kontrolü
   useEffect(() => {
@@ -312,137 +295,20 @@ export function BudgetRuleBalancer() {
     saveCurrentState({ nextOverrides: updatedOverrides });
   };
 
-  // 3 Sürgülü Akıllı Terazi (%100 Toplam Kilidi)
-  const handleNeedsSlider = (val: number) => {
-    const clampedNeeds = Math.min(90, Math.max(10, Math.round(val)));
-    const remaining = 100 - clampedNeeds;
-
-    // Yatırımı korumaya öncelik ver, esnekliği önce İstek havuzundan karşıla
-    let nextInvest = Math.min(targetInvestPct, remaining);
-    let nextWants = remaining - nextInvest;
-    if (nextWants < 0) {
-      nextWants = 0;
-      nextInvest = remaining;
-    }
-
-    setTargetNeedsPct(clampedNeeds);
-    setTargetWantsPct(nextWants);
-    setTargetInvestPct(nextInvest);
-    setLastTrigger('slider');
-
-    saveCurrentState({
-      nextNeedsPct: clampedNeeds,
-      nextWantsPct: nextWants,
-      nextInvestPct: nextInvest,
-    });
-  };
-
-  const handleWantsSlider = (val: number) => {
-    const clampedWants = Math.min(80, Math.max(0, Math.round(val)));
-    const remaining = 100 - clampedWants;
-
-    // Zorunlu ihtiyacı sabit tutmaya öncelik ver, İstek ile Yatırım arasındaki teraziyi göster
-    let nextNeeds = Math.min(targetNeedsPct, remaining);
-    let nextInvest = remaining - nextNeeds;
-    if (nextInvest < 0) {
-      nextInvest = 0;
-      nextNeeds = remaining;
-    }
-
-    setTargetNeedsPct(nextNeeds);
-    setTargetWantsPct(clampedWants);
-    setTargetInvestPct(nextInvest);
-    setLastTrigger('slider');
-
-    saveCurrentState({
-      nextNeedsPct: nextNeeds,
-      nextWantsPct: clampedWants,
-      nextInvestPct: nextInvest,
-    });
-  };
-
-  const handleInvestSlider = (val: number) => {
-    const clampedInvest = Math.min(80, Math.max(0, Math.round(val)));
-    const remaining = 100 - clampedInvest;
-
-    // Zorunlu ihtiyacı koru, ek yatırım payını önce İstek havuzundan aktar
-    let nextNeeds = Math.min(targetNeedsPct, remaining);
-    let nextWants = remaining - nextNeeds;
-    if (nextWants < 0) {
-      nextWants = 0;
-      nextNeeds = remaining;
-    }
-
-    setTargetNeedsPct(nextNeeds);
-    setTargetWantsPct(nextWants);
-    setTargetInvestPct(clampedInvest);
-    setLastTrigger('slider');
-
-    saveCurrentState({
-      nextNeedsPct: nextNeeds,
-      nextWantsPct: nextWants,
-      nextInvestPct: clampedInvest,
-    });
-  };
-
-  // Hazır Hızlı Şablon Uygulayıcı
-  const applyPreset = (n: number, w: number, i: number) => {
-    setTargetNeedsPct(n);
-    setTargetWantsPct(w);
-    setTargetInvestPct(i);
-    setLastTrigger('slider');
-
-    saveCurrentState({
-      nextNeedsPct: n,
-      nextWantsPct: w,
-      nextInvestPct: i,
-    });
-  };
-
-  const applyCurrentAsTarget = () => {
-    if (totalIncome <= 0) return;
-    const cappedNeeds = Math.min(85, Math.max(10, currentNeedsPct));
-    const cappedWants = Math.min(100 - cappedNeeds, Math.max(0, currentWantsPct));
-    const cappedInvest = Math.max(0, 100 - cappedNeeds - cappedWants);
-    applyPreset(cappedNeeds, cappedWants, cappedInvest);
-  };
-
-  // FinAi Workspace Ekibi Dinamik Karar Diyaloğu (Onaylı C.3 Metinleri — 1-3 Cümle)
+  // FinAi Workspace Ekibi Dinamik Karar Diyaloğu (1-3 Cümle)
   const partnerDialogue = useMemo(() => {
     if (lastTrigger === 'bucket_move' && lastMovedInfo) {
-      return `${lastMovedInfo.name} kalemini ${lastMovedInfo.newBucketLabel} havuzuna taşıdık ortak; zorunlu ihtiyaç tabanın anında %${currentNeedsPct} olarak güncellendi. Kendi yaşam önceliklerini en doğru sen bilirsin, şimdi bu yeni tabloya göre hedef oranını netleştirelim.`;
+      return `${lastMovedInfo.name} kalemini ${lastMovedInfo.newBucketLabel} havuzuna taşıdık ortak; zorunlu ihtiyaç tabanın anında %${currentNeedsPct} olarak güncellendi. Kendi yaşam önceliklerini en doğru sen bilirsin, şimdi bu yeni tabloya göre kuralını netleştirelim.`;
     }
 
     if (lastTrigger === 'initial') {
       if (currentInvestPct >= 20 && currentNeedsPct <= 55) {
-        return `Geçen haftaki pazarlığın meyvesi masada net görünüyor ${userName}; şu an gelirinin %${currentInvestPct} kadarını (${Math.max(0, currentFreeCash).toLocaleString('tr-TR')} ₺) doğrudan yatırıma ayırabiliyorsun. İstersen bu güçlü oranı aynen kendi kuralın olarak kilitleyebilir veya sürgülerle ince ayar yapabilirsin ortak.`;
+        return `Geçen haftaki pazarlığın meyvesi masada net görünüyor ${userName}; şu an gelirinin %${currentInvestPct} kadarını (${Math.max(0, currentFreeCash).toLocaleString('tr-TR')} ₺) doğrudan yatırıma ayırabiliyorsun. İstersen kalemlerini havuzlar arasında düzenleyip bu güçlü kuralı kilitleyebilirsin ortak.`;
       }
       if (currentNeedsPct > 55) {
-        return `Röntgene baktığımızda zorunlu giderlerinin şu an gelirinin %${currentNeedsPct} dilimini kapladığını görüyoruz ${userName}; günümüz kira ve mutfak şartlarında bu çok doğal bir tablo. Kitaptaki 50'ye takılmadan istek havuzunu biraz dengeleyip yatırım payını koruyacak gerçekçi bir oran seçelim ortak.`;
+        return `Röntgene baktığımızda zorunlu giderlerinin şu an gelirinin %${currentNeedsPct} dilimini kapladığını görüyoruz ${userName}; günümüz kira ve mutfak şartlarında bu çok doğal bir tablo. Kitaptaki 50'ye takılmadan harcama havuzlarını gözden geçirip yatırım payını koruyacak gerçekçi bir denge kuralım ortak.`;
       }
-      return `Şu an harcamalar sonrası masada kalan yatırım payın %${currentInvestPct} seviyesinde kalıyor ${userName}. Gel aşağıdaki sürgülerle istek kalemlerinden küçük bir alanı geleceğine aktaralım ve her ay düzenli çalışacak tohum sermayeni güvenceye alalım.`;
-    }
-
-    // Sürgü Durumu Kontrolleri
-    if (targetNeedsPct < currentNeedsPct - 3) {
-      const diffAmt = Math.max(0, currentNeedsAmount - targetNeedsAmount);
-      return `Dikkat ortak; şu anki gerçek zorunlu giderlerin gelirinin %${currentNeedsPct} kadarken hedefi %${targetNeedsPct} seviyesine çektin. Bu hedefe gerçekten inebilmek için aylık ${diffAmt.toLocaleString('tr-TR')} ₺ sabit gider azaltman veya gelir musluğunu büyütmen gerekecek; uygulanabilir olduğundan eminsen el sıkışalım.`;
-    }
-
-    if (targetInvestPct < 10) {
-      return `Yatırım payını %${targetInvestPct} seviyesine indirmek geleceğe göndereceğin tohum sermayeyi neredeyse durdurur ${userName}. İstek havuzundan ufak bir payı buraya kaydırıp en azından %15–%20 bandında bir yatırım kalkanı tutmanı öneririm ortak.`;
-    }
-
-    if (targetWantsPct <= 5) {
-      return `Yatırım heyecanını çok iyi anlıyorum ${userName} ama kendine hiç nefes alanı bırakmayan (%${targetWantsPct} istek) bir bütçe birkaç ay sonra yorgunluk yaratır. Uzun vadeli yatırımcılık maratondur ortak; sosyal yaşamına sürdürülebilir bir pay bırakmak disiplini korumanı sağlar.`;
-    }
-
-    if (targetNeedsPct > 50 && targetInvestPct >= 15) {
-      return `İşte ayakları yere basan gerçek bir iş ortağı planı ${userName}! Sabit yaşam giderlerini sıkıştırmadan %${targetNeedsPct} / %${targetWantsPct} / %${targetInvestPct} dengesini kurdun ve her ay ${targetInvestMonthly.toLocaleString('tr-TR')} ₺ sermayeyi geleceğine ayırdın; hazırsan bu kuralı kilitleyelim.`;
-    }
-
-    if (targetNeedsPct <= 50 && targetInvestPct >= 20) {
-      return `Kusursuz bir terazi kurdun ortak; %${targetNeedsPct} / %${targetWantsPct} / %${targetInvestPct} kuralıyla hem bugünkü konforunu koruyor hem de yılda ${targetInvestYearly.toLocaleString('tr-TR')} ₺ yeni yatırım sermayesi üretiyorsun. El sıkışıp bu kuralı sistemine kaydedebiliriz.`;
+      return `Şu an harcamalar sonrası masada kalan yatırım payın %${currentInvestPct} seviyesinde kalıyor ${userName}. Aşağıdaki harcama havuzlarını gözden geçirip her ay düzenli çalışacak tohum sermayeni güvenceye alalım.`;
     }
 
     return `Sabit yaşam giderlerini sıkıştırmadan %${targetNeedsPct} / %${targetWantsPct} / %${targetInvestPct} dengesini kurdun ve her ay ${targetInvestMonthly.toLocaleString('tr-TR')} ₺ sermayeyi geleceğine ayırdın ${userName}; hazırsan bu kuralı kilitleyelim.`;
@@ -452,70 +318,17 @@ export function BudgetRuleBalancer() {
     currentNeedsPct,
     currentInvestPct,
     currentFreeCash,
-    currentNeedsAmount,
     targetNeedsPct,
     targetWantsPct,
     targetInvestPct,
-    targetNeedsAmount,
     targetInvestMonthly,
-    targetInvestYearly,
     userName,
   ]);
-
-  // Veri kaynağı açıklama satırı (Onaylı C.1 Metinleri)
-  const sourceBannerText = useMemo(() => {
-    if (dataSource === 'week2') {
-      return '2. haftadaki harcama pazarlığında el sıkıştığımız güncel gelir ve gider kalemlerin masaya otomatik aktarıldı.';
-    }
-    if (dataSource === 'week1') {
-      return '1. haftada girdiğin nakit akışı tablon masaya aktarıldı. Dilersen kalemleri buradan da düzenleyebilirsin.';
-    }
-    return 'Henüz önceki haftaların tablosunu doldurmadığın için örnek başlangıç bütçesi yüklendi; sağ üstteki "Kalemleri Düzenle" butonuyla kendi gerçek rakamlarını girebilirsin.';
-  }, [dataSource]);
 
   // Dersi Tamamla & Kuralı Kilitle
   const handleCompleteLesson = () => {
     setIsLessonCompleted(true);
     saveCurrentState({ completed: true });
-  };
-
-  // Kalemleri Düzenle Modalı İşlemleri
-  const handleOpenEditModal = () => {
-    setEditIncomes(JSON.parse(JSON.stringify(incomes)));
-    setEditExpenses(JSON.parse(JSON.stringify(expenses)));
-    setIsEditingModal(true);
-  };
-
-  const handleSaveEditedModal = () => {
-    const validIncomes = editIncomes.filter((i) => i.name.trim() && Number(i.amount) > 0);
-    const validExpenses = editExpenses.filter((e) => e.name.trim() && Number(e.amount) > 0);
-    if (validIncomes.length === 0 || validExpenses.length === 0) return;
-
-    const newFp = buildBudgetFingerprint(validIncomes, validExpenses);
-    setIncomes(validIncomes);
-    setExpenses(validExpenses);
-    setSavedFingerprint(newFp);
-    setLatestUpstreamFingerprint(newFp);
-
-    // Ana nakit akışı deposunu da senkronize tut
-    try {
-      const cashPayload = JSON.stringify({
-        incomes: validIncomes,
-        expenses: validExpenses,
-      });
-      for (const key of CASHFLOW_KEYS) {
-        localStorage.setItem(key, cashPayload);
-      }
-    } catch {
-      // ignore
-    }
-
-    saveCurrentState({
-      nextIncomes: validIncomes,
-      nextExpenses: validExpenses,
-      nextFingerprint: newFp,
-    });
-    setIsEditingModal(false);
   };
 
   const nextActiveTopic = getNextActiveTopic('1-3');
@@ -532,41 +345,6 @@ export function BudgetRuleBalancer() {
 
   return (
     <div className="w-full space-y-8 font-clash text-[#0E1E38] select-none overflow-x-hidden">
-      {/* =========================================================================
-          ÜST DURUM & SENKRONİZASYON ÇUBUĞU
-          ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#004BFA] uppercase tracking-wider">
-            <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span>3. Hafta Karar İstasyonu · 50 / 30 / 20 Bütçe Sistemi</span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            {sourceBannerText}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleOpenEditModal}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-[#004BFA]/50 hover:text-[#004BFA] text-xs font-semibold text-[#0E1E38] transition-colors cursor-pointer min-h-[40px]"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            <span>Kalemleri Düzenle</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyPreset(50, 30, 20)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition-colors cursor-pointer min-h-[40px]"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>50/30/20 Sıfırla</span>
-          </button>
-        </div>
-      </div>
-
       {/* ÖNERİ 3: ÖNCEKİ HAFTALARDA DEĞİŞİKLİK ALGILANDIĞINDA CANLI SENKRONİZASYON UYARISI */}
       {hasUpstreamDrift && (
         <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -733,211 +511,27 @@ export function BudgetRuleBalancer() {
       </div>
 
       {/* =========================================================================
-          BÖLÜM 2: KENDİ BÜTÇE KURALINI AYARLA (DİNAMİK TERAZİ SÜRGÜLERİ)
-          ========================================================================= */}
-      <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-white space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[#004BFA] shrink-0" />
-              <h3 className="text-lg sm:text-xl font-medium text-[#0E1E38] clash-title tracking-tight">
-                Kendi Bütçe Kuralını Ayarla
-              </h3>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Mevcut Zorunlu Tabanın:{' '}
-              <strong className="font-numbers text-[#0E1E38]">
-                %{currentNeedsPct} ({currentNeedsAmount.toLocaleString('tr-TR')} ₺)
-              </strong>
-            </p>
-          </div>
-
-          {/* Hazır Hızlı Şablon Butonları */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={applyCurrentAsTarget}
-              className="px-3 py-2 rounded-xl border border-slate-200 hover:border-[#004BFA] text-xs font-medium text-[#0E1E38] bg-slate-50 hover:bg-white transition-colors cursor-pointer min-h-[38px]"
-            >
-              Mevcut Durumum
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset(50, 30, 20)}
-              className={`px-3 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer min-h-[38px] ${
-                targetNeedsPct === 50 && targetWantsPct === 30 && targetInvestPct === 20
-                  ? 'bg-[#004BFA] border-[#004BFA] text-white'
-                  : 'border-slate-200 hover:border-[#004BFA] text-[#0E1E38] bg-slate-50 hover:bg-white'
-              }`}
-            >
-              Klasik 50 / 30 / 20
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset(60, 20, 20)}
-              className={`px-3 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer min-h-[38px] ${
-                targetNeedsPct === 60 && targetWantsPct === 20 && targetInvestPct === 20
-                  ? 'bg-[#004BFA] border-[#004BFA] text-white'
-                  : 'border-slate-200 hover:border-[#004BFA] text-[#0E1E38] bg-slate-50 hover:bg-white'
-              }`}
-            >
-              Türkiye Dengesi (60 / 20 / 20)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset(50, 20, 30)}
-              className={`px-3 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer min-h-[38px] ${
-                targetNeedsPct === 50 && targetWantsPct === 20 && targetInvestPct === 30
-                  ? 'bg-[#004BFA] border-[#004BFA] text-white'
-                  : 'border-slate-200 hover:border-[#004BFA] text-[#0E1E38] bg-slate-50 hover:bg-white'
-              }`}
-            >
-              Hücum Modu (50 / 20 / 30)
-            </button>
-          </div>
-        </div>
-
-        {/* 3 Dinamik Sürgü — Eşit Yükseklikte 3 Sütun (700px Altında Tek Sütun) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          {/* Sürgü 1: Zorunlu İhtiyaçlar */}
-          <div className="flex flex-col justify-between space-y-3 pb-4 lg:pb-0 lg:pr-6 border-b lg:border-b-0 lg:border-r border-slate-100">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-sm font-semibold text-[#0E1E38]">Zorunlu İhtiyaçlar</span>
-              <div className="text-right">
-                <span className="text-xl font-numbers text-[#0E1E38]">%{targetNeedsPct}</span>
-                <span className="block text-xs font-numbers text-slate-500">
-                  {targetNeedsAmount.toLocaleString('tr-TR')} ₺ / ay
-                </span>
-              </div>
-            </div>
-
-            <div className="relative pt-2 pb-1">
-              {/* Öneri 4: Mevcut Zorunlu Taban İşareti (10..90 ölçeğinde) */}
-              {currentNeedsPct >= 10 && currentNeedsPct <= 90 && (
-                <div
-                  style={{ left: `${((currentNeedsPct - 10) / 80) * 100}%` }}
-                  className="absolute top-0 -translate-x-1/2 pointer-events-none flex flex-col items-center"
-                  title={`Mevcut Zorunlu Tabanın: %${currentNeedsPct}`}
-                >
-                  <span className="w-0.5 h-3 bg-amber-500 rounded-full" />
-                </div>
-              )}
-              <input
-                type="range"
-                min={10}
-                max={90}
-                step={1}
-                value={targetNeedsPct}
-                onChange={(e) => handleNeedsSlider(Number(e.target.value))}
-                aria-label="Zorunlu İhtiyaçlar Yüzdesi"
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#0E1E38]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Mevcut: %{currentNeedsPct}</span>
-              <span>Taban çizgisi: {currentNeedsAmount.toLocaleString('tr-TR')} ₺</span>
-            </div>
-          </div>
-
-          {/* Sürgü 2: Kişisel İstekler */}
-          <div className="flex flex-col justify-between space-y-3 pb-4 lg:pb-0 lg:px-3 border-b lg:border-b-0 lg:border-r border-slate-100">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-sm font-semibold text-[#004BFA]">Kişisel İstekler</span>
-              <div className="text-right">
-                <span className="text-xl font-numbers text-[#004BFA]">%{targetWantsPct}</span>
-                <span className="block text-xs font-numbers text-slate-500">
-                  {targetWantsAmount.toLocaleString('tr-TR')} ₺ / ay
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2 pb-1">
-              <input
-                type="range"
-                min={0}
-                max={80}
-                step={1}
-                value={targetWantsPct}
-                onChange={(e) => handleWantsSlider(Number(e.target.value))}
-                aria-label="Kişisel İstekler Yüzdesi"
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#004BFA]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Mevcut: %{currentWantsPct}</span>
-              <span>Şu anki tutar: {currentWantsAmount.toLocaleString('tr-TR')} ₺</span>
-            </div>
-          </div>
-
-          {/* Sürgü 3: Yatırım & Gelecek Sermayesi */}
-          <div className="flex flex-col justify-between space-y-3 lg:pl-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-sm font-semibold text-emerald-600">
-                Yatırım & Gelecek Sermayesi
-              </span>
-              <div className="text-right">
-                <span className="text-xl font-numbers text-emerald-600">%{targetInvestPct}</span>
-                <span className="block text-xs font-numbers text-emerald-700">
-                  {targetInvestMonthly.toLocaleString('tr-TR')} ₺ / ay
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2 pb-1">
-              <input
-                type="range"
-                min={0}
-                max={80}
-                step={1}
-                value={targetInvestPct}
-                onChange={(e) => handleInvestSlider(Number(e.target.value))}
-                aria-label="Yatırım ve Gelecek Sermayesi Yüzdesi"
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#10B981]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Mevcut: %{currentInvestPct}</span>
-              <span>Yıllık karşılık: {targetInvestYearly.toLocaleString('tr-TR')} ₺</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          BÖLÜM 3: HARCAMA HAVUZLARIN (KALEM SINIFLANDIRMA & TEK TIK TRANSFER)
+          BÖLÜM 2: HARCAMA HAVUZLARIN (KALEM SINIFLANDIRMA & TEK TIK TRANSFER)
           ========================================================================= */}
       <div className="space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-lg sm:text-xl font-medium text-[#0E1E38] clash-title tracking-tight">
-            Harcama Havuzların
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Kalemlerin geçen haftaki yapısına göre otomatik yerleştirildi. Hayat düzenine göre farklı
-            bir havuza ait olduğunu düşündüğün kalemi tek tıkla İhtiyaç veya İstek havuzuna
-            taşıyabilirsin.
-          </p>
-        </div>
+        <h3 className="text-lg sm:text-xl font-medium text-[#0E1E38] clash-title tracking-tight">
+          Harcama Havuzların
+        </h3>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          {/* KOVA 1: Zorunlu İhtiyaçlar */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between space-y-4">
+          {/* KOVA 1: Zorunlu İhtiyaçlar (#0E1E38 çok hafif arka plan rengi) */}
+          <div className="p-5 sm:p-6 rounded-2xl border border-[#0E1E38]/15 bg-[#0E1E38]/[0.03] flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              <div className="pb-3 border-b border-slate-100 space-y-1">
+              <div className="pb-3 border-b border-[#0E1E38]/10">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-base font-semibold text-[#0E1E38]">Zorunlu İhtiyaçlar</h4>
                   <span className="text-sm font-numbers text-[#0E1E38]">
                     {currentNeedsAmount.toLocaleString('tr-TR')} ₺
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Temel barınma, mutfak, fatura, ulaşım ve sabit yükümlülükler
-                </p>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#0E1E38]/10">
                 {needsItems.length === 0 ? (
                   <p className="py-4 text-xs text-slate-400">Bu havuzda henüz kalem bulunmuyor.</p>
                 ) : (
@@ -958,7 +552,7 @@ export function BudgetRuleBalancer() {
                         type="button"
                         onClick={() => handleToggleBucket(item.name, 'needs')}
                         title="Kişisel İstekler havuzuna taşı"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#004BFA] text-[11px] font-medium text-slate-600 hover:text-[#004BFA] transition-colors cursor-pointer shrink-0 min-h-[34px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/80 hover:border-[#004BFA] text-[11px] font-medium text-slate-600 hover:text-[#004BFA] transition-colors cursor-pointer shrink-0 min-h-[34px]"
                       >
                         <ArrowLeftRight className="w-3 h-3" />
                         <span>İsteklere Taşı</span>
@@ -969,28 +563,25 @@ export function BudgetRuleBalancer() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div className="pt-3 border-t border-[#0E1E38]/10 flex items-center justify-between text-xs text-slate-500">
               <span>Gelirdeki Mevcut Payı</span>
               <span className="font-numbers font-semibold text-[#0E1E38]">%{currentNeedsPct}</span>
             </div>
           </div>
 
-          {/* KOVA 2: Kişisel İstekler */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between space-y-4">
+          {/* KOVA 2: Kişisel İstekler (#004BFA çok hafif arka plan rengi) */}
+          <div className="p-5 sm:p-6 rounded-2xl border border-[#004BFA]/15 bg-[#004BFA]/[0.03] flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              <div className="pb-3 border-b border-slate-100 space-y-1">
+              <div className="pb-3 border-b border-[#004BFA]/10">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-base font-semibold text-[#004BFA]">Kişisel İstekler</h4>
                   <span className="text-sm font-numbers text-[#004BFA]">
                     {currentWantsAmount.toLocaleString('tr-TR')} ₺
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Sosyal yaşam, dışarıda yeme, abonelikler ve esnek harcamalar
-                </p>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#004BFA]/10">
                 {wantsItems.length === 0 ? (
                   <p className="py-4 text-xs text-slate-400">
                     Tüm giderlerin şu an Zorunlu İhtiyaçlar havuzunda yer alıyor.
@@ -1013,7 +604,7 @@ export function BudgetRuleBalancer() {
                         type="button"
                         onClick={() => handleToggleBucket(item.name, 'wants')}
                         title="Zorunlu İhtiyaçlar havuzuna taşı"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#0E1E38] text-[11px] font-medium text-slate-600 hover:text-[#0E1E38] transition-colors cursor-pointer shrink-0 min-h-[34px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/80 hover:border-[#0E1E38] text-[11px] font-medium text-slate-600 hover:text-[#0E1E38] transition-colors cursor-pointer shrink-0 min-h-[34px]"
                       >
                         <ArrowLeftRight className="w-3 h-3" />
                         <span>İhtiyaca Taşı</span>
@@ -1024,16 +615,16 @@ export function BudgetRuleBalancer() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div className="pt-3 border-t border-[#004BFA]/10 flex items-center justify-between text-xs text-slate-500">
               <span>Gelirdeki Mevcut Payı</span>
               <span className="font-numbers font-semibold text-[#004BFA]">%{currentWantsPct}</span>
             </div>
           </div>
 
-          {/* KOVA 3: Yatırım & Gelecek Sermayesi */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between space-y-4">
+          {/* KOVA 3: Yatırım & Gelecek Sermayesi (#10B981 çok hafif arka plan rengi) */}
+          <div className="p-5 sm:p-6 rounded-2xl border border-[#10B981]/20 bg-[#10B981]/[0.04] flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              <div className="pb-3 border-b border-slate-100 space-y-1">
+              <div className="pb-3 border-b border-[#10B981]/15">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-base font-semibold text-emerald-600">
                     Yatırım & Gelecek Sermayesi
@@ -1042,13 +633,10 @@ export function BudgetRuleBalancer() {
                     {Math.max(0, currentFreeCash).toLocaleString('tr-TR')} ₺
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Gelirden harcamalar çıktıktan sonra masada kalan net güç
-                </p>
               </div>
 
               <div className="space-y-3 pt-1 text-xs sm:text-sm text-slate-600">
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#10B981]/10">
                   <span>Şu Anki Serbest Nakit</span>
                   <span
                     className={`font-numbers font-semibold ${
@@ -1059,7 +647,7 @@ export function BudgetRuleBalancer() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#10B981]/10">
                   <span>Yeni Hedef Yatırımın (%{targetInvestPct})</span>
                   <span className="font-numbers font-semibold text-emerald-600">
                     {targetInvestMonthly.toLocaleString('tr-TR')} ₺ / ay
@@ -1075,60 +663,11 @@ export function BudgetRuleBalancer() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div className="pt-3 border-t border-[#10B981]/15 flex items-center justify-between text-xs text-slate-500">
               <span>Hedeflenen Yatırım Oranı</span>
               <span className="font-numbers font-semibold text-emerald-600">%{targetInvestPct}</span>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          BÖLÜM 4: 4'LÜ ÖZET METRİK KARTLARI (ONAYLI C.4 METİNLERİ)
-          ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 items-stretch">
-        <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-[#004BFA]" />
-            <span>Kişisel Bütçe Kuralın</span>
-          </span>
-          <div className="text-2xl sm:text-3xl font-numbers text-[#0E1E38] mt-2">
-            %{targetNeedsPct} / %{targetWantsPct} / %{targetInvestPct}
-          </div>
-          <span className="text-xs text-slate-500 mt-1">İhtiyaç · İstek · Yatırım Oranın</span>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0E1E38]" />
-            <span>Zorunlu İhtiyaç Tabanın</span>
-          </span>
-          <div className="text-2xl sm:text-3xl font-numbers text-[#0E1E38] mt-2">
-            {targetNeedsAmount.toLocaleString('tr-TR')} ₺ / ay
-          </div>
-          <span className="text-xs text-slate-500 mt-1">5. Hafta Acil Fon Hesabının Temeli</span>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Aylık Yatırım Bütçen</span>
-          </span>
-          <div className="text-2xl sm:text-3xl font-numbers text-emerald-600 mt-2">
-            {targetInvestMonthly.toLocaleString('tr-TR')} ₺ / ay
-          </div>
-          <span className="text-xs text-slate-500 mt-1">Her Ay Başı Ayrılacak Tohum Sermaye</span>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-[#0E1E38] uppercase tracking-wider flex items-center gap-1.5">
-            <Coins className="w-3.5 h-3.5 text-[#004BFA]" />
-            <span>Yıllık Sermaye Gücün</span>
-          </span>
-          <div className="text-2xl sm:text-3xl font-numbers text-[#0E1E38] mt-2">
-            {targetInvestYearly.toLocaleString('tr-TR')} ₺ / yıl
-          </div>
-          <span className="text-xs text-slate-500 mt-1">12 Aylık Düzenli Yatırım Kapasitesi</span>
         </div>
       </div>
 
@@ -1234,192 +773,6 @@ export function BudgetRuleBalancer() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-3.5 text-xs text-white/70 hover:text-white transition-colors cursor-pointer min-h-[44px]"
               >
                 <span>Kuralımı Güncelle</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          GELİR & HARCAMA KALEMLERİNİ DÜZENLEME MODALI
-          ========================================================================= */}
-      {isEditingModal && (
-        <div className="fixed inset-0 z-50 bg-[#0E1E38]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <h4 className="text-lg font-semibold text-[#0E1E38] clash-title">
-                  Gelir ve Harcama Kalemlerini Düzenle
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Rakamlarını güncellediğinde 50/30/20 bütçe terazin anında yeniden hesaplanır.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditingModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* GELİRLER */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0E1E38] uppercase tracking-wider">
-                  Gelir Kalemleri
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditIncomes((prev) => [
-                      ...prev,
-                      { id: `inc-${Date.now()}`, name: 'Ek Gelir', amount: 5000 },
-                    ])
-                  }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Gelir Ekle</span>
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {editIncomes.map((inc, idx) => (
-                  <div key={inc.id || idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <input
-                      type="text"
-                      value={inc.name}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setEditIncomes((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, name: val } : it))
-                        );
-                      }}
-                      placeholder="Gelir Adı"
-                      className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
-                    />
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1 sm:w-36">
-                        <input
-                          type="number"
-                          min={0}
-                          value={inc.amount}
-                          onChange={(e) => {
-                            const val = Math.max(0, Number(e.target.value) || 0);
-                            setEditIncomes((prev) =>
-                              prev.map((it, i) => (i === idx ? { ...it, amount: val } : it))
-                            );
-                          }}
-                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-numbers text-[#0E1E38]"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
-                          ₺
-                        </span>
-                      </div>
-                      {editIncomes.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditIncomes((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="p-2 text-slate-400 hover:text-rose-600 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* GİDERLER */}
-            <div className="space-y-3 pt-3 border-t border-slate-100">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0E1E38] uppercase tracking-wider">
-                  Harcama Kalemleri
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditExpenses((prev) => [
-                      ...prev,
-                      { id: `exp-${Date.now()}`, name: 'Yeni Harcama', amount: 2000 },
-                    ])
-                  }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Gider Ekle</span>
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {editExpenses.map((exp, idx) => (
-                  <div key={exp.id || idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <input
-                      type="text"
-                      value={exp.name}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setEditExpenses((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, name: val } : it))
-                        );
-                      }}
-                      placeholder="Harcama Adı"
-                      className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
-                    />
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1 sm:w-36">
-                        <input
-                          type="number"
-                          min={0}
-                          value={exp.amount}
-                          onChange={(e) => {
-                            const val = Math.max(0, Number(e.target.value) || 0);
-                            setEditExpenses((prev) =>
-                              prev.map((it, i) => (i === idx ? { ...it, amount: val } : it))
-                            );
-                          }}
-                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-numbers text-[#0E1E38]"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
-                          ₺
-                        </span>
-                      </div>
-                      {editExpenses.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditExpenses((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="p-2 text-slate-400 hover:text-rose-600 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setIsEditingModal(false)}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer min-h-[40px]"
-              >
-                İptal
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveEditedModal}
-                className="px-6 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
-              >
-                Kaydet ve Masaya Dön
               </button>
             </div>
           </div>
