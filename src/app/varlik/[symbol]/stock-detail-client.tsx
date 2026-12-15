@@ -249,6 +249,9 @@ export default function StockDetailClient({
   const isDashboardRoute = pathname.startsWith("/dashboard/varlik");
   const isBilancoRoute = initialTab === "financials" && !isDashboardRoute;
   const isTemettuRoute = initialTab === "dividends" && !isDashboardRoute;
+  const isOrtaklikRoute = initialTab === "ownership" && !isDashboardRoute;
+  const isRakiplerRoute = initialTab === "ratios" && !isDashboardRoute;
+  const isSubSeoRoute = isBilancoRoute || isTemettuRoute || isOrtaklikRoute || isRakiplerRoute;
   const sidebarSlotRef = useRef<HTMLDivElement>(null);
   const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
 
@@ -862,6 +865,13 @@ export default function StockDetailClient({
                   </Link>
                 );
               }
+              if (!isDashboardRoute && tab.id === "ratios" && !isRakiplerRoute) {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}/rakipler`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
               if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
                 return (
                   <Link key={tab.id} href={`/varlik/${symbol}/temettu`} className={itemClass}>
@@ -869,7 +879,14 @@ export default function StockDetailClient({
                   </Link>
                 );
               }
-              if ((isBilancoRoute || isTemettuRoute) && tab.id === "overview") {
+              if (!isDashboardRoute && tab.id === "ownership" && !isOrtaklikRoute) {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}/ortaklik`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
+              if (isSubSeoRoute && tab.id === "overview") {
                 return (
                   <Link key={tab.id} href={`/varlik/${symbol}`} className={itemClass}>
                     {content}
@@ -934,6 +951,13 @@ export default function StockDetailClient({
                 </Link>
               );
             }
+            if (!isDashboardRoute && tab.id === "ratios" && !isRakiplerRoute) {
+              return (
+                <Link key={tab.id} href={`/varlik/${symbol}/rakipler`} className={mobileClass}>
+                  {mobileContent}
+                </Link>
+              );
+            }
             if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
               return (
                 <Link key={tab.id} href={`/varlik/${symbol}/temettu`} className={mobileClass}>
@@ -941,7 +965,14 @@ export default function StockDetailClient({
                 </Link>
               );
             }
-            if ((isBilancoRoute || isTemettuRoute) && tab.id === "overview") {
+            if (!isDashboardRoute && tab.id === "ownership" && !isOrtaklikRoute) {
+              return (
+                <Link key={tab.id} href={`/varlik/${symbol}/ortaklik`} className={mobileClass}>
+                  {mobileContent}
+                </Link>
+              );
+            }
+            if (isSubSeoRoute && tab.id === "overview") {
               return (
                 <Link key={tab.id} href={`/varlik/${symbol}`} className={mobileClass}>
                   {mobileContent}
@@ -1277,7 +1308,60 @@ export default function StockDetailClient({
         {/* MODÜL 3: SEKTÖR & RAKİPLER (SECTOR PEERS & BENCHMARK) */}
         {/* ========================================================================= */}
         {activeNavTab === "ratios" && (
-          <StockSectorPeersSection symbol={symbol} />
+          <div className="space-y-6">
+            {isRakiplerRoute && (
+              <header className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-blue-200">
+                    BIST Sektör &amp; Rakip Analizi
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/varlik/${symbol}`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    >
+                      Genel Bakış
+                    </Link>
+                    <Link
+                      href={`/varlik/${symbol}/bilanco`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white text-[#040989] hover:bg-blue-50 transition-colors"
+                    >
+                      Bilanço Tabloları →
+                    </Link>
+                  </div>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  {fullName} ({symbol}) Sektör Karşılaştırması ve BIST Rakipleri
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100/85 leading-relaxed">
+                  {symbol} hissesinin aynı sektördeki rakipleriyle F/K, PD/DD, FD/FAVÖK çarpanları ve kârlılık karşılaştırması.
+                </p>
+              </header>
+            )}
+            <StockSectorPeersSection symbol={symbol} />
+            {isRakiplerRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isRakiplerRoute && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} Sektör ve Rakip Analizi Hakkında Sıkça Sorulan Sorular`}
+                  items={[
+                    {
+                      question: `${symbol} hangi sektörde yer alıyor ve en yakın rakipleri hangileri?`,
+                      answer: `${fullName} (${symbol}) hissesi ile aynı BIST sektöründe işlem gören benzer şirketlerin piyasa değeri, değerleme çarpanları ve finansal performansları bu sayfada yan yana karşılaştırılmaktadır.`,
+                    },
+                    {
+                      question: `${symbol} sektör ortalamasına göre ucuz mu pahalı mı nasıl anlaşılır?`,
+                      answer: `Şirketin F/K, PD/DD ve FD/FAVÖK oranlarını yukarıdaki tabloda sektör medyanı ve rakipleriyle kıyaslayarak görece iskontolu veya primli işlem görüp görmediğini analiz edebilirsiniz.`,
+                    },
+                    {
+                      question: `Sektör karşılaştırması yaparken tek başına F/K oranına bakmak yeterli mi?`,
+                      answer: `Hayır. F/K oranı tek seferlik kârlardan etkilenebilir; bu nedenle PD/DD, özsermaye kârlılığı (ROE), borçluluk ve satış büyümesi rakiplerle birlikte değerlendirilmelidir.`,
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {/* ========================================================================= */}
@@ -1344,10 +1428,63 @@ export default function StockDetailClient({
         {/* MODÜL 6: ORTAKLIK YAPISI (İŞ YATIRIM RESMİ ORTAKLIK & YABANCI ORANI) */}
         {/* ========================================================================= */}
         {activeNavTab === "ownership" && (
-          <StockOwnershipStructureCard
-            symbol={symbol}
-            fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
-          />
+          <div className="space-y-6">
+            {isOrtaklikRoute && (
+              <header className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-blue-200">
+                    BIST Ortaklık Yapısı &amp; Yabancı Takas
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/varlik/${symbol}`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    >
+                      Genel Bakış
+                    </Link>
+                    <Link
+                      href={`/varlik/${symbol}/temettu`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white text-[#040989] hover:bg-blue-50 transition-colors"
+                    >
+                      Temettü &amp; Sermaye →
+                    </Link>
+                  </div>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  {fullName} ({symbol}) Ortaklık Yapısı, Ana Hissedarlar ve Yabancı Oranı
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100/85 leading-relaxed">
+                  {symbol} şirketinin güncel ortaklık dağılımı, halka açıklık (fiili dolaşım) oranı ve yabancı yatırımcı takas payı.
+                </p>
+              </header>
+            )}
+            <StockOwnershipStructureCard
+              symbol={symbol}
+              fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
+            />
+            {isOrtaklikRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isOrtaklikRoute && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} Ortaklık Yapısı Hakkında Sıkça Sorulan Sorular`}
+                  items={[
+                    {
+                      question: `${symbol} şirketi kimin ve en büyük ortakları kimlerdir?`,
+                      answer: `${fullName} (${symbol}) şirketinin sermayesinde %5 ve üzeri paya sahip resmi ortakları, pay tutarları ve sermaye oranları bu sayfada güncel KAP ve takas verileriyle listelenmektedir.`,
+                    },
+                    {
+                      question: `${symbol} halka açıklık (fiili dolaşım) ve yabancı oranı nedir?`,
+                      answer: `${symbol} hissesinin borsada işlem gören fiili dolaşım oranı ile yabancı yatırımcı takas oranı bu sayfadaki Ortaklık Yapısı & Yabancı Oranı kartında düzenli olarak güncellenir.`,
+                    },
+                    {
+                      question: `Ortaklık yapısı ve yabancı oranı hisse analizinde neden önemlidir?`,
+                      answer: `Güçlü ana ortak yapısı kurumsal yönetim istikrarını, fiili dolaşım oranı hissenin likidite ve oynaklık karakterini, yabancı oranındaki değişimler ise kurumsal fon ilgisini gösterir.`,
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {/* ========================================================================= */}

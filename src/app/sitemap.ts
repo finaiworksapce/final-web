@@ -77,19 +77,42 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     }));
 
-  // BIST Temettü & Sermaye Artırımı Sayfaları (/varlik/[symbol]/temettu)
-  const temettuPages: MetadataRoute.Sitemap = (
+  const corporateSymbols = (
     manifest
       ? manifest.stocks.map((s) => s.s.toUpperCase())
       : SEO_PUBLIC_STOCK_SYMBOLS.filter((s) => !isNonCorporateInstrument(s))
-  )
-    .filter((symbol) => !isNonCorporateInstrument(symbol))
-    .map((symbol) => ({
-      url: `${baseUrl}/varlik/${symbol}/temettu`,
-      lastModified: staticLastMod,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
+  ).filter((symbol) => !isNonCorporateInstrument(symbol));
 
-  return [...staticPages, ...academyPages, ...sectorPages, ...stockPages, ...bilancoPages, ...temettuPages];
+  // BIST Temettü, Ortaklık Yapısı ve Sektör Rakipleri Sayfaları
+  const temettuPages: MetadataRoute.Sitemap = corporateSymbols.map((symbol) => ({
+    url: `${baseUrl}/varlik/${symbol}/temettu`,
+    lastModified: staticLastMod,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
+
+  const ortaklikPages: MetadataRoute.Sitemap = corporateSymbols.map((symbol) => ({
+    url: `${baseUrl}/varlik/${symbol}/ortaklik`,
+    lastModified: staticLastMod,
+    changeFrequency: 'monthly',
+    priority: 0.75,
+  }));
+
+  const rakiplerPages: MetadataRoute.Sitemap = corporateSymbols.map((symbol) => ({
+    url: `${baseUrl}/varlik/${symbol}/rakipler`,
+    lastModified: staticLastMod,
+    changeFrequency: 'weekly',
+    priority: 0.78,
+  }));
+
+  return [
+    ...staticPages,
+    ...academyPages,
+    ...sectorPages,
+    ...stockPages,
+    ...bilancoPages,
+    ...temettuPages,
+    ...ortaklikPages,
+    ...rakiplerPages,
+  ];
 }
