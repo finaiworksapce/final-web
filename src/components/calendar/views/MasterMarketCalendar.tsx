@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
     ChevronLeft,
@@ -8,23 +8,26 @@ import {
     ListFilter,
     ArrowUpRight,
     ArrowRight,
-    Building2,
-    Coins,
-    TrendingUp,
-    Globe2,
     Clock,
     Loader2,
+    X,
+    Briefcase,
 } from "lucide-react";
+import StockLogo from "@/components/StockLogo";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import {
     CalendarTab,
+    getEconomicEventTimestamp,
+    getEconomicImpactLevel,
     getIpoPhase,
     getItemTimestamp,
+    getItemYield,
     isDividendDateAnnounced,
     isDividendDateMatch,
     isEarningsDateMatch,
     isEconomicDateMatch,
     isEconomicEventReleased,
+    isIpoDateAnnounced,
     isIpoDateMatch,
     normalizeSymbol,
     getIpoStatusLabel,
@@ -64,11 +67,20 @@ interface DetailedDayItem {
     categoryLabel: string;
     barColor: string;
     badgeClass: string;
+    inPortfolio: boolean;
     time?: string;
     symbol: string;
     title: string;
-    meta: string;
     href?: string;
+    linkLabel?: string;
+    // Structured real metrics
+    impactLevel?: 1 | 2 | 3;
+    previous?: string;
+    forecast?: string;
+    actual?: string;
+    isReleased?: boolean;
+    metrics?: { label: string; value: string }[];
+    educationalNote?: string;
 }
 
 const WEEKDAYS = [
@@ -81,11 +93,34 @@ const WEEKDAYS = [
     "Pazar",
 ];
 
+const WEEKDAYS_SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
 function isSameDay(a: Date, b: Date): boolean {
     return (
         a.getDate() === b.getDate() &&
         a.getMonth() === b.getMonth() &&
         a.getFullYear() === b.getFullYear()
+    );
+}
+
+function PanelImportanceDots({ level }: { level: 1 | 2 | 3 }) {
+    const label = level === 3 ? "3/3 Yüksek" : level === 2 ? "2/3 Orta" : "1/3 Düşük";
+    return (
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-numbers text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                {[1, 2, 3].map((idx) => (
+                    <span
+                        key={idx}
+                        className={`w-1.5 h-1.5 rounded-full ${
+                            idx <= level
+                                ? "bg-[#0E1E38] dark:bg-[#78B8F5]"
+                                : "border border-slate-400/80 dark:border-slate-600 bg-transparent"
+                        }`}
+                    />
+                ))}
+            </span>
+            <span>{label}</span>
+        </span>
     );
 }
 
@@ -109,6 +144,7 @@ export function MasterMarketCalendar({
 }: MasterMarketCalendarProps) {
     const [viewMode, setViewMode] = useState<"monthly" | "weekly">("monthly");
     const [portfolioOnly, setPortfolioOnly] = useState(false);
+    const [isDayPanelOpen, setIsDayPanelOpen] = useState(false);
 
     const today = useMemo(() => new Date(), []);
 
@@ -130,7 +166,6 @@ export function MasterMarketCalendar({
 
     const visibleEconomic = useMemo(() => {
         if (portfolioOnly) return [];
-        // Keep consistent with economic view country filter (exclude CN/JP/DE)
         return economicEvents.filter((item) => {
             const c = (item.country || item.currency || "").toLowerCase();
             if (
@@ -148,6 +183,65 @@ export function MasterMarketCalendar({
             return true;
         });
     }, [economicEvents, portfolioOnly]);
+
+    // Step day inside right panel (syncs viewDate if month changes)
+    const handleStepDay = (delta: number) => {
+        const next = new Date(
+            selectedDate.getFullYear(),
+            selectedDate.getMonth(),
+            selectedDate.getDate() + delta
+        );
+        onSelectDate(next);
+        if (
+            next.getMonth() !== viewDate.getMonth() ||
+            next.getFullYear() !== viewDate.getFullYear()
+        ) {
+            onChangeViewDate(new Date(next.getFullYear(), next.getMonth(), 1));
+        }
+    };
+
+    // Keyboard navigation when panel is open (ESC to close, Left/Right to step days)
+    useEffect(() => {
+        if (!isDayPanelOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === "INPUT" ||
+                    target.tagName === "TEXTAREA" ||
+                    target.tagName === "SELECT" ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (e.key === "Escape") {
+                setIsDayPanelOpen(false);
+            } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                handleStepDay(-1);
+            } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                handleStepDay(1);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    });
+
+    const handleDayCellClick = (cellDate: Date) => {
+        if (isDayPanelOpen && isSameDay(cellDate, selectedDate)) {
+            setIsDayPanelOpen(false);
+            return;
+        }
+        onSelectDate(cellDate);
+        if (
+            cellDate.getMonth() !== viewDate.getMonth() ||
+            cellDate.getFullYear() !== viewDate.getFullYear()
+        ) {
+            onChangeViewDate(new Date(cellDate.getFullYear(), cellDate.getMonth(), 1));
+        }
+        setIsDayPanelOpen(true);
+    };
 
     // Monthly 7-column grid (Monday first)
     const monthGrid = useMemo(() => {
@@ -199,12 +293,11 @@ export function MasterMarketCalendar({
         const diffMon = dow === 0 ? -6 : 1 - dow;
         const monday = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + diffMon);
         return Array.from({ length: 7 }, (_, i) => {
-            const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-            return d;
+            return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
         });
     }, [selectedDate]);
 
-    // Build compact cell preview lines matching Mockup 1
+    // Compact cell preview lines
     const getCellSummaryLines = (cellDate: Date): DaySummaryLine[] => {
         const lines: DaySummaryLine[] = [];
 
@@ -282,22 +375,35 @@ export function MasterMarketCalendar({
         return lines;
     };
 
-    // Detailed items for any given day (used in Day Detail strip & Weekly View)
+    // Detailed items for any given day (Portfolio matches float to the top!)
     const getDayDetailedItems = (targetDate: Date): DetailedDayItem[] => {
         const items: DetailedDayItem[] = [];
 
         visibleEconomic.forEach((ev) => {
             if (isEconomicDateMatch(ev, targetDate)) {
+                const impactLevel = getEconomicImpactLevel(ev.impact);
+                const isReleased = isEconomicEventReleased(ev);
                 items.push({
                     category: "economic",
                     categoryLabel: "Ekonomik Veri",
                     barColor: "bg-amber-400",
-                    badgeClass: "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+                    badgeClass:
+                        "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+                    inPortfolio: false,
                     time: ev.time || "",
                     symbol: formatEconomicCountryCode(ev.country, ev.currency),
                     title: ev.event || "Makroekonomik Veri",
-                    meta: `Önceki: ${ev.previous || "—"} · Beklenti: ${ev.forecast || "—"}`,
+                    impactLevel,
+                    previous: ev.previous || "—",
+                    forecast: ev.forecast || "—",
+                    actual: isReleased ? ev.actual : "Bekleniyor",
+                    isReleased,
+                    educationalNote:
+                        impactLevel === 3
+                            ? "Yüksek önemdeki makro verilerde beklenti sapması kur ve endekste kısa vadeli oynaklık yaratabilir."
+                            : undefined,
                     href: `/dashboard/economic-calendar/${encodeURIComponent(ev.id || ev.event)}`,
+                    linkLabel: "Veriyi İncele",
                 });
             }
         });
@@ -305,15 +411,36 @@ export function MasterMarketCalendar({
         visibleDividends.forEach((d) => {
             if (isDividendDateMatch(d, targetDate)) {
                 const sym = normalizeSymbol(d.symbol);
+                const inPortfolio = Boolean(sym && portfolioSymbols.has(sym));
+                const formattedNet =
+                    d.netAmountFormatted ||
+                    (d.netAmountPerShare
+                        ? `${Number(d.netAmountPerShare).toLocaleString("tr-TR", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 4,
+                          })} ₺`
+                        : "—");
+                const formattedYield = `%${getItemYield(d).toLocaleString("tr-TR", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })}`;
                 items.push({
                     category: "dividends",
                     categoryLabel: "Temettü",
                     barColor: "bg-emerald-500",
-                    badgeClass: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
+                    badgeClass:
+                        "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
+                    inPortfolio,
                     symbol: sym || "-",
                     title: d.companyName || sym,
-                    meta: `${d.netAmountFormatted || "-"} · Verim: %${Number(d.yieldPercent || 0).toFixed(2)}`,
+                    metrics: [
+                        { label: "Hisse Başı Net", value: formattedNet },
+                        { label: "Temettü Verimi", value: formattedYield },
+                    ],
+                    educationalNote:
+                        "Hakediş tarihinden 1 iş günü önce seans kapanışında hisseyi elinde tutan yatırımcılar temettü almaya hak kazanır.",
                     href: sym && sym !== "-" ? `/dashboard/varlik/${sym}` : undefined,
+                    linkLabel: "Şirket Detayı",
                 });
             }
         });
@@ -321,15 +448,23 @@ export function MasterMarketCalendar({
         visibleEarnings.forEach((e) => {
             if (isEarningsDateMatch(e, targetDate)) {
                 const sym = normalizeSymbol(e.symbol);
+                const inPortfolio = Boolean(sym && portfolioSymbols.has(sym));
                 items.push({
                     category: "earnings",
                     categoryLabel: "Bilanço",
                     barColor: "bg-[#2563EB]",
                     badgeClass: "bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300",
+                    inPortfolio,
                     symbol: sym || "-",
                     title: e.companyName || sym,
-                    meta: `${e.period || "Dönem"} Finansal Sonuçları`,
+                    metrics: [
+                        { label: "Dönem", value: e.period || "2026/3Ç" },
+                        { label: "Açıklama Tarihi", value: e.earningsDate || toTrDate(targetDate) },
+                    ],
+                    educationalNote:
+                        "Çeyreklik net kâr, hasılat ve FAVÖK marjı sonuçları şirketin temel değerleme çarpanlarını günceller.",
                     href: sym && sym !== "-" ? `/dashboard/varlik/${sym}` : undefined,
+                    linkLabel: "Bilanço Analizi",
                 });
             }
         });
@@ -337,26 +472,87 @@ export function MasterMarketCalendar({
         visibleIpos.forEach((ipo) => {
             if (isIpoDateMatch(ipo, targetDate)) {
                 const sym = normalizeSymbol(ipo.symbol);
+                const inPortfolio = Boolean(sym && portfolioSymbols.has(sym));
                 items.push({
                     category: "ipo",
                     categoryLabel: "Halka Arz",
                     barColor: "bg-purple-600",
-                    badgeClass: "bg-purple-50 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300",
+                    badgeClass:
+                        "bg-purple-50 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300",
+                    inPortfolio,
                     symbol: sym && sym !== "-" ? sym : "IPO",
                     title: ipo.companyName || sym,
-                    meta: `${ipo.dateRange || "Talep Toplama"} · ${getIpoStatusLabel(ipo)}`,
+                    metrics: [
+                        { label: "Talep Toplama", value: ipo.dateRange || "—" },
+                        { label: "Arz Fiyatı", value: ipo.price ? `${ipo.price} TL` : "Belirlenmedi" },
+                        { label: "Durum", value: getIpoStatusLabel(ipo) },
+                    ],
+                    educationalNote:
+                        "Talep toplama tarihleri içinde aracı kurumunuzun halka arz menüsünden başvuruda bulunabilirsiniz.",
                     href: sym && sym !== "-" && sym.length >= 2 ? `/dashboard/varlik/${sym}` : undefined,
+                    linkLabel: "Şirket Detayı",
                 });
             }
         });
 
-        return items;
+        // Float portfolio matches to the top while preserving order within each group
+        return items.sort((a, b) => Number(b.inPortfolio) - Number(a.inPortfolio));
     };
 
     const selectedDayItems = useMemo(
         () => getDayDetailedItems(selectedDate),
-        [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos]
+        [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos, portfolioSymbols]
     );
+
+    // Nearest upcoming event date after selectedDate (for smart empty-day jump)
+    const nextUpcomingEventDate = useMemo(() => {
+        const selectedEnd = new Date(
+            selectedDate.getFullYear(),
+            selectedDate.getMonth(),
+            selectedDate.getDate(),
+            23,
+            59,
+            59,
+            999
+        ).getTime();
+
+        let bestTs = Infinity;
+        let bestDate: Date | null = null;
+
+        const consider = (ts: number) => {
+            if (ts > selectedEnd && ts < bestTs) {
+                bestTs = ts;
+                const d = new Date(ts);
+                bestDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            }
+        };
+
+        visibleEconomic.forEach((ev) => {
+            const ts = getEconomicEventTimestamp(ev);
+            if (ts > 0) consider(ts);
+        });
+        visibleDividends.forEach((d) => {
+            if (isDividendDateAnnounced(d)) {
+                consider(getItemTimestamp(d, "paymentDate"));
+            }
+        });
+        visibleEarnings.forEach((e) => {
+            consider(getItemTimestamp(e, "earningsDate"));
+        });
+        visibleIpos.forEach((i) => {
+            if (isIpoDateAnnounced(i) && i.startDate) {
+                const ts = new Date(`${i.startDate}T00:00:00`).getTime();
+                if (!isNaN(ts)) consider(ts);
+            }
+        });
+
+        return bestDate as Date | null;
+    }, [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos]);
+
+    const handleJumpToDate = (target: Date) => {
+        onSelectDate(target);
+        onChangeViewDate(new Date(target.getFullYear(), target.getMonth(), 1));
+    };
 
     const handlePrevPeriod = () => {
         if (viewMode === "monthly") {
@@ -394,7 +590,7 @@ export function MasterMarketCalendar({
         weekday: "long",
     });
 
-    // Live real summary counts for the 4-way navigation strip (computed from existing live data)
+    // Live real summary counts for the elegant 4-column editorial strip
     const navStats = useMemo(() => {
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -427,109 +623,323 @@ export function MasterMarketCalendar({
                     : `${dividends.length} kayıt`,
             iposMeta:
                 activeOrUpcomingIpos > 0
-                    ? `${activeOrUpcomingIpos} aktif / yaklaşan`
+                    ? `${activeOrUpcomingIpos} aktif`
                     : `${ipos.length} kayıt`,
             economicMeta:
                 pendingEconomic > 0
                     ? `${pendingEconomic} beklenen`
-                    : `${visibleEconomic.length} kayıt`,
+                    : `${visibleEconomic.length} veri`,
         };
     }, [earnings, dividends, ipos, visibleEconomic]);
 
-    const categoryGateways: {
+    const editorialCategories: {
         id: CalendarTab;
         title: string;
         descriptor: string;
         stat: string;
-        accentBar: string;
-        iconBg: string;
-        hoverBorder: string;
-        icon: React.ElementType;
+        dotColor: string;
+        underlineColor: string;
     }[] = [
         {
             id: "earnings",
             title: "Bilanço Takvimi",
             descriptor: "Şirket Kârlılığı",
             stat: navStats.earningsMeta,
-            accentBar: "bg-[#2563EB]",
-            iconBg: "text-[#2563EB] dark:text-[#78B8F5]",
-            hoverBorder: "hover:border-[#2563EB]/70 dark:hover:border-[#78B8F5]/60",
-            icon: Building2,
+            dotColor: "bg-[#2563EB]",
+            underlineColor: "bg-[#2563EB]",
         },
         {
             id: "dividends",
             title: "Temettü Takvimi",
             descriptor: "Kâr Payı",
             stat: navStats.dividendsMeta,
-            accentBar: "bg-emerald-500",
-            iconBg: "text-emerald-600 dark:text-emerald-400",
-            hoverBorder: "hover:border-emerald-500/70 dark:hover:border-emerald-400/60",
-            icon: Coins,
+            dotColor: "bg-emerald-500",
+            underlineColor: "bg-emerald-500",
         },
         {
             id: "ipo",
             title: "Halka Arz Takvimi",
             descriptor: "Yeni Pay Satışı",
             stat: navStats.iposMeta,
-            accentBar: "bg-purple-600",
-            iconBg: "text-purple-600 dark:text-purple-400",
-            hoverBorder: "hover:border-purple-600/70 dark:hover:border-purple-400/60",
-            icon: TrendingUp,
+            dotColor: "bg-purple-600",
+            underlineColor: "bg-purple-600",
         },
         {
             id: "economic",
             title: "Ekonomik Takvim",
             descriptor: "Makro Göstergeler",
             stat: navStats.economicMeta,
-            accentBar: "bg-amber-400",
-            iconBg: "text-amber-600 dark:text-amber-400",
-            hoverBorder: "hover:border-amber-500/70 dark:hover:border-amber-400/60",
-            icon: Globe2,
+            dotColor: "bg-amber-400",
+            underlineColor: "bg-amber-400",
         },
     ];
+
+    // Reusable Day Detail Panel content (used in Desktop 35% split column & Mobile drawer)
+    const renderDayPanelBody = () => (
+        <>
+            {/* Panel Header */}
+            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0 bg-slate-50/50 dark:bg-slate-900/40">
+                <div className="min-w-0">
+                    <span className="block text-[10px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 font-medium">
+                        Günlük Piyasa Gündemi
+                    </span>
+                    <h2 className="clash-title text-lg text-[#0E1E38] dark:text-white capitalize leading-snug mt-0.5">
+                        {formattedSelectedDay}
+                    </h2>
+                    <span className="block font-numbers text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {selectedDayItems.length > 0
+                            ? `${selectedDayItems.length} kayıt listeleniyor`
+                            : "Kayıtlı olay yok"}
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => handleStepDay(-1)}
+                        aria-label="Önceki gün"
+                        title="Önceki gün (←)"
+                        className="p-1.5 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                        <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleStepDay(1)}
+                        aria-label="Sonraki gün"
+                        title="Sonraki gün (→)"
+                        className="p-1.5 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                        <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsDayPanelOpen(false)}
+                        aria-label="Paneli kapat"
+                        title="Kapat (ESC)"
+                        className="p-1.5 ml-1 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Panel Body — Individual news/events listed cleanly one by one */}
+            <div className="flex-1 overflow-y-auto px-5 py-2">
+                {selectedDayItems.length === 0 ? (
+                    <div className="py-12 flex flex-col items-start gap-3">
+                        <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
+                            <Clock className="w-4 h-4 shrink-0" />
+                            <span>Bu tarihte kayıtlı piyasa olayı bulunmuyor.</span>
+                        </div>
+
+                        {nextUpcomingEventDate && (
+                            <button
+                                type="button"
+                                onClick={() => handleJumpToDate(nextUpcomingEventDate)}
+                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-xs font-medium text-[#0E1E38] dark:text-slate-100 transition-colors cursor-pointer"
+                            >
+                                <span>
+                                    En yakın sonraki etkinlik:{" "}
+                                    <span className="font-numbers">
+                                        {nextUpcomingEventDate.toLocaleDateString("tr-TR", {
+                                            day: "numeric",
+                                            month: "long",
+                                            year: "numeric",
+                                        })}
+                                    </span>
+                                </span>
+                                <ArrowRight className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#78B8F5]" />
+                            </button>
+                        )}
+                    </div>
+                ) : (
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                        {selectedDayItems.map((item, idx) => (
+                            <article key={idx} className="py-4 first:pt-3 last:pb-4 space-y-2.5">
+                                {/* Top Meta Row */}
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span
+                                            className={`w-[3px] h-3.5 rounded-full shrink-0 ${item.barColor}`}
+                                            aria-hidden="true"
+                                        />
+                                        <span
+                                            className={`px-2 py-0.5 rounded text-[11px] font-medium ${item.badgeClass}`}
+                                        >
+                                            {item.categoryLabel}
+                                        </span>
+                                        {item.time && (
+                                            <span className="font-numbers text-xs text-slate-500 dark:text-slate-400">
+                                                {item.time}
+                                            </span>
+                                        )}
+                                        {item.category === "economic" && (
+                                            <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-slate-200">
+                                                {item.symbol}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {item.inPortfolio && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border border-[#2563EB]/30 bg-blue-50/70 text-[#1D4ED8] dark:bg-blue-950/50 dark:text-[#78B8F5] dark:border-blue-800">
+                                            <Briefcase className="w-2.5 h-2.5" />
+                                            <span>Portföyünüzde</span>
+                                        </span>
+                                    )}
+
+                                    {item.impactLevel && (
+                                        <PanelImportanceDots level={item.impactLevel} />
+                                    )}
+                                </div>
+
+                                {/* Title & Identity */}
+                                {item.category === "economic" ? (
+                                    <h3 className="text-sm font-medium text-[#0E1E38] dark:text-white leading-snug">
+                                        {item.title}
+                                    </h3>
+                                ) : (
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <StockLogo
+                                            symbol={item.symbol === "IPO" ? "" : item.symbol}
+                                            className="w-7 h-7 shrink-0"
+                                        />
+                                        <div className="min-w-0">
+                                            <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block leading-tight">
+                                                {item.symbol}
+                                            </span>
+                                            <h3 className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
+                                                {item.title}
+                                            </h3>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Economic 3-Column Numbers (Önceki | Beklenti | Açıklanan) */}
+                                {item.category === "economic" && (
+                                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100/90 dark:border-slate-800/70">
+                                        <div>
+                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                                                Önceki
+                                            </span>
+                                            <span className="font-numbers text-xs text-slate-600 dark:text-slate-300">
+                                                {item.previous}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                                                Beklenti
+                                            </span>
+                                            <span className="font-numbers text-xs text-[#0E1E38] dark:text-slate-200">
+                                                {item.forecast}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                                                Açıklanan
+                                            </span>
+                                            <span
+                                                className={`font-numbers text-xs ${
+                                                    item.isReleased
+                                                        ? "font-semibold text-[#0E1E38] dark:text-white"
+                                                        : "text-slate-400 dark:text-slate-500"
+                                                }`}
+                                            >
+                                                {item.actual}
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Corporate Action Metrics */}
+                                {item.metrics && item.metrics.length > 0 && (
+                                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1 border-t border-slate-100/90 dark:border-slate-800/70">
+                                        {item.metrics.map((m) => (
+                                            <div key={m.label}>
+                                                <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                                                    {m.label}
+                                                </span>
+                                                <span className="font-numbers text-xs font-medium text-[#0E1E38] dark:text-slate-100">
+                                                    {m.value}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* FinAi Educational Micro-Note */}
+                                {item.educationalNote && (
+                                    <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                        {item.educationalNote}
+                                    </p>
+                                )}
+
+                                {/* Action Link */}
+                                {item.href && (
+                                    <div className="pt-0.5">
+                                        <Link
+                                            href={item.href}
+                                            className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#78B8F5] hover:underline"
+                                        >
+                                            <span>{item.linkLabel || "İncele"}</span>
+                                            <ArrowUpRight className="w-3.5 h-3.5" />
+                                        </Link>
+                                    </div>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </>
+    );
 
     return (
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             {/* Editorial Full-Width Hero Banner */}
-            <CalendarHeroBanner
-                theme="master"
-                title="Genel Piyasa Takvimi ve Rehberi"
-            >
-                {/* Solid 4-Column Calendar Navigation Gateway Strip */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
-                    {categoryGateways.map((item) => {
-                        const IconComp = item.icon;
-                        return (
-                            <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => onSelectCategory(item.id)}
-                                className={`group relative flex items-center justify-between gap-3 w-full text-left pl-4 pr-3.5 py-3 rounded-lg bg-white/95 dark:bg-[#07112E] border border-slate-200/90 dark:border-slate-800 ${item.hoverBorder} hover:bg-white dark:hover:bg-[#0B1940] transition-all cursor-pointer overflow-hidden`}
-                            >
-                                <span
-                                    className={`absolute left-0 top-0 bottom-0 w-1 ${item.accentBar}`}
-                                    aria-hidden="true"
-                                />
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <IconComp className={`w-4 h-4 shrink-0 ${item.iconBg}`} />
-                                    <div className="min-w-0">
-                                        <span className="block text-[13px] font-semibold text-[#0E1E38] dark:text-white leading-tight truncate">
-                                            {item.title}
-                                        </span>
-                                        <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                            <span>{item.descriptor}</span>
-                                            <span aria-hidden="true">·</span>
-                                            <span className="font-numbers text-[#0E1E38]/80 dark:text-slate-300">
-                                                {loading ? "..." : item.stat}
-                                            </span>
-                                        </span>
-                                    </div>
-                                </div>
-                                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0E1E38] dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
-                            </button>
-                        );
-                    })}
-                </div>
+            <CalendarHeroBanner theme="master" title="Genel Piyasa Takvimi ve Rehberi">
+                {/* Ultra-Elegant Hairline-Divided 4-Column Editorial Navigation Rail */}
+                <nav
+                    aria-label="Alt takvim görünümleri"
+                    className="mt-3 border-y border-[#0E1E38]/10 dark:border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#0E1E38]/10 dark:divide-slate-800/90"
+                >
+                    {editorialCategories.map((item) => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onSelectCategory(item.id)}
+                            className="group relative flex flex-col justify-between text-left px-4 py-3.5 first:lg:pl-1 last:lg:pr-1 hover:bg-white/55 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+                        >
+                            {/* Top subtle metadata line */}
+                            <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] font-medium text-slate-500 dark:text-slate-400">
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dotColor}`}
+                                        aria-hidden="true"
+                                    />
+                                    <span>{item.descriptor}</span>
+                                </span>
+                                <span className="font-numbers text-[11px] text-slate-500 dark:text-slate-400 group-hover:text-[#0E1E38] dark:group-hover:text-slate-200 transition-colors">
+                                    {loading ? "—" : item.stat}
+                                </span>
+                            </div>
+
+                            {/* Bottom editorial serif title + glide arrow */}
+                            <div className="flex items-center justify-between gap-2 mt-2">
+                                <span className="clash-title text-[16px] sm:text-[17px] text-[#0E1E38] dark:text-white tracking-tight">
+                                    {item.title}
+                                </span>
+                                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0E1E38] dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                            </div>
+
+                            {/* Crisp hover accent hairline */}
+                            <span
+                                className={`absolute bottom-0 left-0 right-0 h-[2px] ${item.underlineColor} scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200`}
+                                aria-hidden="true"
+                            />
+                        </button>
+                    ))}
+                </nav>
             </CalendarHeroBanner>
 
             {/* Full-Viewport Main Content */}
@@ -622,251 +1032,240 @@ export function MasterMarketCalendar({
                 )}
 
                 {/* ========================================= */}
-                {/* MONTHLY FULL-WIDTH GRID VIEW */}
+                {/* FLUID SPLIT CONTAINER: 100% -> 65% Calendar / 35% Right Day Panel */}
                 {/* ========================================= */}
-                {viewMode === "monthly" && (
-                    <div className="w-full overflow-x-auto">
-                        <div className="min-w-[780px] border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#050A24]">
-                            {/* Day of week header */}
-                            <div className="grid grid-cols-7 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60">
-                                {WEEKDAYS.map((day, idx) => (
-                                    <div
-                                        key={day}
-                                        className={`py-2.5 px-3 text-center text-xs sm:text-[13px] font-medium text-[#0E1E38] dark:text-slate-200 ${
-                                            idx >= 5 ? "bg-[#EEF3FB]/80 dark:bg-slate-900/90" : ""
-                                        } ${idx > 0 ? "border-l border-slate-200/70 dark:border-slate-800" : ""}`}
-                                    >
-                                        {day}
+                <div className="w-full flex items-start gap-5">
+                    {/* LEFT / MAIN CALENDAR AREA */}
+                    <div
+                        className={`min-w-0 transition-all duration-200 ${
+                            isDayPanelOpen ? "w-full lg:w-[65%]" : "w-full"
+                        }`}
+                    >
+                        {/* MONTHLY FULL-WIDTH GRID VIEW */}
+                        {viewMode === "monthly" && (
+                            <div className="w-full overflow-x-auto">
+                                <div
+                                    className={`${
+                                        isDayPanelOpen ? "min-w-[600px]" : "min-w-[760px]"
+                                    } border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#050A24]`}
+                                >
+                                    {/* Day of week header */}
+                                    <div className="grid grid-cols-7 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60">
+                                        {WEEKDAYS.map((day, idx) => (
+                                            <div
+                                                key={day}
+                                                className={`py-2.5 px-2 text-center text-xs sm:text-[13px] font-medium text-[#0E1E38] dark:text-slate-200 ${
+                                                    idx >= 5
+                                                        ? "bg-[#EEF3FB]/80 dark:bg-slate-900/90"
+                                                        : ""
+                                                } ${
+                                                    idx > 0
+                                                        ? "border-l border-slate-200/70 dark:border-slate-800"
+                                                        : ""
+                                                }`}
+                                            >
+                                                <span className={isDayPanelOpen ? "hidden xl:inline" : ""}>
+                                                    {day}
+                                                </span>
+                                                {isDayPanelOpen && (
+                                                    <span className="xl:hidden">
+                                                        {WEEKDAYS_SHORT[idx]}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
 
-                            {/* Calendar Cells */}
-                            <div className="grid grid-cols-7">
-                                {monthGrid.map((cell, idx) => {
-                                    const colIndex = idx % 7;
-                                    const isWeekend = colIndex >= 5;
-                                    const isTodayCell = isSameDay(cell.date, today);
-                                    const isSelected = isSameDay(cell.date, selectedDate);
-                                    const lines = getCellSummaryLines(cell.date);
+                                    {/* Calendar Cells */}
+                                    <div className="grid grid-cols-7">
+                                        {monthGrid.map((cell, idx) => {
+                                            const colIndex = idx % 7;
+                                            const isWeekend = colIndex >= 5;
+                                            const isTodayCell = isSameDay(cell.date, today);
+                                            const isSelected =
+                                                isDayPanelOpen && isSameDay(cell.date, selectedDate);
+                                            const lines = getCellSummaryLines(cell.date);
+
+                                            return (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => handleDayCellClick(cell.date)}
+                                                    className={`min-h-[108px] lg:min-h-[122px] p-2.5 text-left align-top flex flex-col justify-start gap-1.5 transition-colors cursor-pointer relative ${
+                                                        colIndex > 0
+                                                            ? "border-l border-slate-200/70 dark:border-slate-800"
+                                                            : ""
+                                                    } ${
+                                                        idx >= 7
+                                                            ? "border-t border-slate-200/70 dark:border-slate-800"
+                                                            : ""
+                                                    } ${
+                                                        isSelected
+                                                            ? "bg-[#EFF6FF]/75 dark:bg-blue-950/40 ring-1 ring-inset ring-[#2563EB]/70 z-10"
+                                                            : isWeekend
+                                                            ? "bg-[#F3F6FC]/85 dark:bg-slate-900/45 hover:bg-[#EAF0FA]/80 dark:hover:bg-slate-900/70"
+                                                            : "bg-white dark:bg-[#050A24] hover:bg-slate-50/80 dark:hover:bg-slate-900/40"
+                                                    }`}
+                                                >
+                                                    {/* Day Number */}
+                                                    <div className="flex items-center justify-between w-full">
+                                                        <span
+                                                            className={`font-numbers text-xs sm:text-[13px] leading-none inline-flex items-center justify-center ${
+                                                                isTodayCell
+                                                                    ? "w-6 h-6 rounded-full bg-[#2563EB] text-white font-semibold"
+                                                                    : cell.isCurrentMonth
+                                                                    ? "text-[#0E1E38] dark:text-slate-100 font-medium"
+                                                                    : "text-slate-300 dark:text-slate-600"
+                                                            }`}
+                                                        >
+                                                            {cell.dayNum}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Category Event Lines */}
+                                                    {lines.length > 0 && (
+                                                        <div className="w-full space-y-1.5 mt-0.5">
+                                                            {lines.slice(0, 3).map((line) => (
+                                                                <div
+                                                                    key={line.category}
+                                                                    className="flex items-start gap-1.5 min-w-0"
+                                                                    title={line.text}
+                                                                >
+                                                                    <span
+                                                                        className={`w-[3px] min-h-[14px] self-stretch rounded-full shrink-0 ${line.barColor}`}
+                                                                    />
+                                                                    <span
+                                                                        className={`text-[11px] sm:text-xs leading-snug truncate ${line.textColor}`}
+                                                                    >
+                                                                        {line.text}
+                                                                    </span>
+                                                                </div>
+                                                            ))}
+                                                            {lines.length > 3 && (
+                                                                <span className="block text-[10px] font-numbers text-slate-400 pl-2">
+                                                                    +{lines.length - 3} kategori daha
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* WEEKLY FULL-WIDTH VIEW */}
+                        {viewMode === "weekly" && (
+                            <div className="grid grid-cols-1 md:grid-cols-7 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#050A24]">
+                                {weekDays.map((dayDate, idx) => {
+                                    const isWeekend = idx >= 5;
+                                    const isTodayCell = isSameDay(dayDate, today);
+                                    const isSelected =
+                                        isDayPanelOpen && isSameDay(dayDate, selectedDate);
+                                    const dayItems = getDayDetailedItems(dayDate);
 
                                     return (
                                         <button
                                             key={idx}
                                             type="button"
-                                            onClick={() => onSelectDate(cell.date)}
-                                            className={`min-h-[112px] lg:min-h-[126px] p-2.5 text-left align-top flex flex-col justify-start gap-1.5 transition-colors cursor-pointer relative ${
-                                                colIndex > 0
-                                                    ? "border-l border-slate-200/70 dark:border-slate-800"
-                                                    : ""
-                                            } ${
-                                                idx >= 7
-                                                    ? "border-t border-slate-200/70 dark:border-slate-800"
+                                            onClick={() => handleDayCellClick(dayDate)}
+                                            className={`min-h-[260px] text-left flex flex-col cursor-pointer transition-colors ${
+                                                idx > 0
+                                                    ? "border-t md:border-t-0 md:border-l border-slate-200/80 dark:border-slate-800"
                                                     : ""
                                             } ${
                                                 isSelected
-                                                    ? "bg-[#EFF6FF]/65 dark:bg-blue-950/35 ring-1 ring-inset ring-[#2563EB]/60 z-10"
+                                                    ? "bg-[#EFF6FF]/60 dark:bg-blue-950/35 ring-1 ring-inset ring-[#2563EB]/60"
                                                     : isWeekend
-                                                    ? "bg-[#F3F6FC]/85 dark:bg-slate-900/45 hover:bg-[#EAF0FA]/80 dark:hover:bg-slate-900/70"
-                                                    : "bg-white dark:bg-[#050A24] hover:bg-slate-50/80 dark:hover:bg-slate-900/40"
+                                                    ? "bg-[#F3F6FC]/85 dark:bg-slate-900/45 hover:bg-[#EAF0FA]/80"
+                                                    : "bg-white dark:bg-[#050A24] hover:bg-slate-50/70"
                                             }`}
                                         >
-                                            {/* Day Number */}
-                                            <div className="flex items-center justify-between w-full">
+                                            <div className="px-3 py-2.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between w-full">
+                                                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                                    {isDayPanelOpen ? WEEKDAYS_SHORT[idx] : WEEKDAYS[idx]}
+                                                </span>
                                                 <span
-                                                    className={`font-numbers text-xs sm:text-[13px] leading-none inline-flex items-center justify-center ${
+                                                    className={`font-numbers text-xs inline-flex items-center justify-center ${
                                                         isTodayCell
                                                             ? "w-6 h-6 rounded-full bg-[#2563EB] text-white font-semibold"
-                                                            : cell.isCurrentMonth
-                                                            ? "text-[#0E1E38] dark:text-slate-100 font-medium"
-                                                            : "text-slate-300 dark:text-slate-600"
+                                                            : "text-[#0E1E38] dark:text-slate-100 font-medium"
                                                     }`}
                                                 >
-                                                    {cell.dayNum}
+                                                    {dayDate.getDate()}
                                                 </span>
                                             </div>
 
-                                            {/* Category Event Lines (Vertical left accent bar — zero nested boxes) */}
-                                            {lines.length > 0 && (
-                                                <div className="w-full space-y-1.5 mt-0.5">
-                                                    {lines.slice(0, 3).map((line) => (
+                                            <div className="p-2.5 space-y-2.5 flex-1 w-full">
+                                                {dayItems.length === 0 ? (
+                                                    <span className="block text-[11px] text-slate-400 dark:text-slate-500 pt-2">
+                                                        Kayıtlı etkinlik yok
+                                                    </span>
+                                                ) : (
+                                                    dayItems.map((item, iIdx) => (
                                                         <div
-                                                            key={line.category}
-                                                            className="flex items-start gap-1.5 min-w-0"
-                                                            title={line.text}
+                                                            key={iIdx}
+                                                            className="flex items-start gap-2 text-xs min-w-0"
                                                         >
                                                             <span
-                                                                className={`w-[3px] min-h-[14px] self-stretch rounded-full shrink-0 ${line.barColor}`}
+                                                                className={`w-[3px] self-stretch rounded-full shrink-0 ${item.barColor}`}
                                                             />
-                                                            <span
-                                                                className={`text-[11px] sm:text-xs leading-snug truncate ${line.textColor}`}
-                                                            >
-                                                                {line.text}
-                                                            </span>
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    {item.time && (
+                                                                        <span className="font-numbers text-[10px] text-slate-400 shrink-0">
+                                                                            {item.time}
+                                                                        </span>
+                                                                    )}
+                                                                    <span className="font-medium text-[#0E1E38] dark:text-white truncate">
+                                                                        {item.symbol}
+                                                                    </span>
+                                                                </div>
+                                                                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                                                                    {item.title}
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                    ))}
-                                                    {lines.length > 3 && (
-                                                        <span className="block text-[10px] font-numbers text-slate-400 pl-2">
-                                                            +{lines.length - 3} kategori daha
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
+                                                    ))
+                                                )}
+                                            </div>
                                         </button>
                                     );
                                 })}
                             </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* ========================================= */}
-                {/* WEEKLY FULL-WIDTH VIEW */}
-                {/* ========================================= */}
-                {viewMode === "weekly" && (
-                    <div className="grid grid-cols-1 md:grid-cols-7 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#050A24]">
-                        {weekDays.map((dayDate, idx) => {
-                            const isWeekend = idx >= 5;
-                            const isTodayCell = isSameDay(dayDate, today);
-                            const isSelected = isSameDay(dayDate, selectedDate);
-                            const dayItems = getDayDetailedItems(dayDate);
-
-                            return (
-                                <div
-                                    key={idx}
-                                    onClick={() => onSelectDate(dayDate)}
-                                    className={`min-h-[260px] flex flex-col cursor-pointer transition-colors ${
-                                        idx > 0
-                                            ? "border-t md:border-t-0 md:border-l border-slate-200/80 dark:border-slate-800"
-                                            : ""
-                                    } ${
-                                        isSelected
-                                            ? "bg-[#EFF6FF]/45 dark:bg-blue-950/25"
-                                            : isWeekend
-                                            ? "bg-[#F3F6FC]/85 dark:bg-slate-900/45"
-                                            : "bg-white dark:bg-[#050A24]"
-                                    }`}
-                                >
-                                    <div className="px-3 py-2.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
-                                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                            {WEEKDAYS[idx]}
-                                        </span>
-                                        <span
-                                            className={`font-numbers text-xs inline-flex items-center justify-center ${
-                                                isTodayCell
-                                                    ? "w-6 h-6 rounded-full bg-[#2563EB] text-white font-semibold"
-                                                    : "text-[#0E1E38] dark:text-slate-100 font-medium"
-                                            }`}
-                                        >
-                                            {dayDate.getDate()}
-                                        </span>
-                                    </div>
-
-                                    <div className="p-2.5 space-y-2.5 flex-1">
-                                        {dayItems.length === 0 ? (
-                                            <span className="block text-[11px] text-slate-400 dark:text-slate-500 pt-2">
-                                                Kayıtlı etkinlik yok
-                                            </span>
-                                        ) : (
-                                            dayItems.map((item, iIdx) => (
-                                                <div
-                                                    key={iIdx}
-                                                    className="flex items-start gap-2 text-xs min-w-0"
-                                                >
-                                                    <span
-                                                        className={`w-[3px] self-stretch rounded-full shrink-0 ${item.barColor}`}
-                                                    />
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center gap-1.5">
-                                                            {item.time && (
-                                                                <span className="font-numbers text-[10px] text-slate-400 shrink-0">
-                                                                    {item.time}
-                                                                </span>
-                                                            )}
-                                                            <span className="font-medium text-[#0E1E38] dark:text-white truncate">
-                                                                {item.symbol}
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
-                                                            {item.title}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-
-                {/* ========================================= */}
-                {/* SELECTED DAY EDITORIAL AGENDA STRIP (Flat, zero nested cards) */}
-                {/* ========================================= */}
-                <section className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
-                    <div>
-                        <h2 className="clash-title text-lg text-[#0E1E38] dark:text-white capitalize">
-                            {formattedSelectedDay}
-                        </h2>
+                        )}
                     </div>
 
-                    {selectedDayItems.length === 0 ? (
-                        <div className="py-8 flex items-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                            <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                            <span>
-                                Bu tarih için kayıtlı piyasa etkinliği bulunmuyor. Üstteki kategorilerden birine tıklayarak tüm dönem kayıtlarını inceleyebilirsiniz.
-                            </span>
-                        </div>
-                    ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-b border-slate-200/70 dark:border-slate-800">
-                            {selectedDayItems.map((item, idx) => (
-                                <div
-                                    key={idx}
-                                    className="py-3 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
-                                >
-                                    <div className="flex items-start sm:items-center gap-3 min-w-0">
-                                        <span
-                                            className={`w-[3px] h-7 rounded-full shrink-0 ${item.barColor}`}
-                                        />
-                                        <span
-                                            className={`px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${item.badgeClass}`}
-                                        >
-                                            {item.categoryLabel}
-                                        </span>
-                                        {item.time && (
-                                            <span className="font-numbers text-xs text-slate-500 dark:text-slate-400 shrink-0">
-                                                {item.time}
-                                            </span>
-                                        )}
-                                        <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white shrink-0">
-                                            {item.symbol}
-                                        </span>
-                                        <div className="min-w-0">
-                                            <p className="text-xs sm:text-sm text-[#0E1E38] dark:text-slate-100 truncate">
-                                                {item.title}
-                                            </p>
-                                            <p className="font-numbers text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                                {item.meta}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {item.href && (
-                                        <Link
-                                            href={item.href}
-                                            className="inline-flex items-center gap-1 text-xs text-[#2563EB] dark:text-[#78B8F5] hover:underline shrink-0 self-end sm:self-center"
-                                        >
-                                            <span>İncele</span>
-                                            <ArrowUpRight className="w-3.5 h-3.5" />
-                                        </Link>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
+                    {/* DESKTOP RIGHT-SIDE 35% STICKY DAY DETAIL PANEL */}
+                    {isDayPanelOpen && (
+                        <aside
+                            aria-label="Seçili gün detay paneli"
+                            className="hidden lg:flex w-[35%] shrink-0 sticky top-20 max-h-[calc(100vh-6rem)] flex-col border border-slate-200/90 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden"
+                        >
+                            {renderDayPanelBody()}
+                        </aside>
                     )}
-                </section>
+                </div>
             </div>
+
+            {/* MOBILE / TABLET SLIDE-OVER RIGHT DRAWER (< lg) */}
+            {isDayPanelOpen && (
+                <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
+                    <div
+                        className="fixed inset-0 bg-[#02041A]/35"
+                        onClick={() => setIsDayPanelOpen(false)}
+                        aria-hidden="true"
+                    />
+                    <aside
+                        aria-label="Seçili gün detay paneli"
+                        className="relative z-10 w-full max-w-md h-full bg-white dark:bg-[#050A24] border-l border-slate-200 dark:border-slate-800 flex flex-col shadow-xl"
+                    >
+                        {renderDayPanelBody()}
+                    </aside>
+                </div>
+            )}
         </div>
     );
 }
