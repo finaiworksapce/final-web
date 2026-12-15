@@ -17,7 +17,11 @@ import {
   type CalendarFaqItem,
 } from "@/components/calendar/PublicCalendarSeoWidgets";
 import type { CalendarTab } from "@/components/calendar/views/calendar-utils";
-import { formatCompactTry, formatSignedPct } from "@/lib/seo-bilanco-helper";
+import {
+  SEO_SECTOR_DEFINITIONS,
+  formatCompactTry,
+  formatSignedPct,
+} from "@/lib/seo-bilanco-helper";
 import hubSummaryData from "@/data/bilanco-hub-summary.json";
 
 export const revalidate = 1800;
@@ -181,23 +185,62 @@ export default async function TakvimTypePage({
       ? "Halka Arz Takvimi Hakkında Sıkça Sorulan Sorular"
       : "Ekonomik Takvim Hakkında Sıkça Sorulan Sorular";
 
-  // S3: Son açıklanan / en güncel 2026/3Ç bilançolar (Net Kâr & Satış Büyümesiyle)
-  const latestBilancoCards =
+  // S3 + Eski /haberler/bilanco widgetları: Son açıklananlar, Net Kâr Büyümesi Liderleri, Kâr Devleri, Sektör Karnesi
+  const bilanco2026Rows =
     cfg.slug === "bilanco"
-      ? ((hubSummaryData as { rows?: HubRow[] })?.rows || [])
-          .filter(
-            (r) =>
-              r.latestPeriod === "2026/9" &&
-              typeof r.netProfit === "number" &&
-              r.netProfit > 0
-          )
-          .sort((a, b) => {
-            const d = (b.updatedAt || "").localeCompare(a.updatedAt || "");
-            if (d !== 0) return d;
-            return (b.netProfit || 0) - (a.netProfit || 0);
-          })
-          .slice(0, 8)
+      ? ((hubSummaryData as { rows?: HubRow[] })?.rows || []).filter(
+          (r) =>
+            r.latestPeriod === "2026/9" &&
+            typeof r.netProfit === "number" &&
+            r.netProfit > 0
+        )
       : [];
+
+  const latestBilancoCards = [...bilanco2026Rows]
+    .sort((a, b) => {
+      const d = (b.updatedAt || "").localeCompare(a.updatedAt || "");
+      if (d !== 0) return d;
+      return (b.netProfit || 0) - (a.netProfit || 0);
+    })
+    .slice(0, 8);
+
+  const bestNetProfitGrowth = [...bilanco2026Rows]
+    .filter(
+      (r) =>
+        typeof r.netProfitYoyPct === "number" &&
+        r.netProfitYoyPct > 0 &&
+        r.netProfitYoyPct < 5000 &&
+        (r.netProfit || 0) >= 100_000_000
+    )
+    .sort((a, b) => (b.netProfitYoyPct || 0) - (a.netProfitYoyPct || 0))
+    .slice(0, 8);
+
+  const profitGiants = [...bilanco2026Rows]
+    .sort((a, b) => (b.netProfit || 0) - (a.netProfit || 0))
+    .slice(0, 8);
+
+  const sectorScorecard = (() => {
+    if (cfg.slug !== "bilanco") return [];
+    const byName = new Map<string, { name: string; totalNetProfit: number; count: number }>();
+    for (const r of bilanco2026Rows) {
+      const key = r.sector || "Diğer";
+      const cur = byName.get(key) || { name: key, totalNetProfit: 0, count: 0 };
+      cur.totalNetProfit += r.netProfit || 0;
+      cur.count += 1;
+      byName.set(key, cur);
+    }
+    return [...byName.values()]
+      .sort((a, b) => b.totalNetProfit - a.totalNetProfit)
+      .slice(0, 8)
+      .map((s) => {
+        const matched = SEO_SECTOR_DEFINITIONS.find(
+          (def) =>
+            def.name.toLowerCase() === s.name.toLowerCase() ||
+            def.displayTitle.toLowerCase().includes(s.name.toLowerCase())
+        );
+        return { ...s, slug: matched?.slug || null };
+      });
+  })();
 
   const jsonLdBlocks: any[] = [
     {
@@ -310,6 +353,114 @@ export default async function TakvimTypePage({
         </section>
       )}
 
+      {cfg.slug === "bilanco" && (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
+        <section
+          aria-label="2026/3Ç Bilanço Liderleri ve Sektör Karnesi"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4 space-y-4"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri) */}
+            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                  2026/3Ç Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Yıllık net kârını (YoY %) en çok artıran BIST şirketleri
+                </p>
+              </div>
+              <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                {bestNetProfitGrowth.map((item, idx) => (
+                  <li key={item.symbol} className="py-2 flex items-center justify-between gap-2">
+                    <Link
+                      href={`/varlik/${item.symbol}/bilanco`}
+                      className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                    >
+                      {idx + 1}. {item.symbol}{" "}
+                      <span className="font-normal text-slate-400">• {item.sector}</span>
+                    </Link>
+                    <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                      <span className="text-slate-500 hidden sm:inline">
+                        {formatCompactTry(item.netProfit)}
+                      </span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        {formatSignedPct(item.netProfitYoyPct)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* En Yüksek Net Kâr Açıklayan BIST Şirketleri (Kâr Devleri) */}
+            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                  2026/3Ç En Yüksek Net Kâr Açıklayan BIST Şirketleri
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Borsa İstanbul&apos;un 9 aylık dönemde en yüksek net kâr üreten şirketleri
+                </p>
+              </div>
+              <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                {profitGiants.map((item, idx) => (
+                  <li key={item.symbol} className="py-2 flex items-center justify-between gap-2">
+                    <Link
+                      href={`/varlik/${item.symbol}/bilanco`}
+                      className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                    >
+                      {idx + 1}. {item.symbol}{" "}
+                      <span className="font-normal text-slate-400">• {item.sector}</span>
+                    </Link>
+                    <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+                      {formatCompactTry(item.netProfit)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+
+          {/* 2026/3Ç Sektör Bilanço Karnesi */}
+          {sectorScorecard.length > 0 && (
+            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                  2026/3Ç Sektör Bilanço Karnesi (En Yüksek Toplam Net Kâr)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Kâr açıklayan şirketlerin sektör bazlı toplam net kâr sıralaması
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {sectorScorecard.map((sec) => {
+                  const content = (
+                    <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors">
+                      <div className="text-xs font-bold text-[#0E1E38] dark:text-white truncate">
+                        {sec.name}
+                      </div>
+                      <div className="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+                        {formatCompactTry(sec.totalNetProfit)}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {sec.count} kârlı şirket
+                      </div>
+                    </div>
+                  );
+                  return sec.slug ? (
+                    <Link key={sec.name} href={`/varlik/sektor/${sec.slug}`}>
+                      {content}
+                    </Link>
+                  ) : (
+                    <div key={sec.name}>{content}</div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {cfg.widgetCategory === "temettu" && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
           <DividendHighlightsWidget items={dividends} />
@@ -329,6 +480,29 @@ export default async function TakvimTypePage({
       {faqItems.length > 0 && (
         <CalendarFaqSection title={faqTitle} items={faqItems} />
       )}
+
+      {/* 22 Sektör Bilanço Karşılaştırma Link Şeridi */}
+      <section
+        aria-label="Sektörlere Göre BIST Bilanço Karşılaştırmaları"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"
+      >
+        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+            Sektörlere Göre BIST Bilanço Karşılaştırmaları ({SEO_SECTOR_DEFINITIONS.length} Sektör)
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {SEO_SECTOR_DEFINITIONS.map((sec) => (
+              <Link
+                key={sec.slug}
+                href={`/varlik/sektor/${sec.slug}`}
+                className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 text-[#0E1E38] dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 transition-colors"
+              >
+                {sec.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
     </AdaptiveAppShell>
   );
 }
