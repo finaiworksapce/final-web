@@ -10,6 +10,7 @@ import {
   SEO_STOCK_NAMES,
   extractBilancoSeoSummary,
   getPriorityStaticStockSymbols,
+  getSymbolCalendarAlerts,
   isNonCorporateInstrument,
   loadStaticBilancoForSeo,
 } from '@/lib/seo-bilanco-helper';
@@ -133,9 +134,10 @@ export default async function Page({ params }: PageProps) {
   const symbol = rawSymbol.toUpperCase().replace('.IS', '').trim();
   if (rawSymbol !== symbol) permanentRedirect(`/varlik/${symbol}`);
 
-  const [profile, bilancoDataset] = await Promise.all([
+  const [profile, bilancoDataset, calendarAlert] = await Promise.all([
     getCompanyProfile(symbol),
     getCachedBilanco(symbol),
+    getSymbolCalendarAlerts(symbol),
   ]);
 
   const nonCorporate = isNonCorporateInstrument(symbol);
@@ -254,6 +256,7 @@ export default async function Page({ params }: PageProps) {
         symbol={symbol}
         initialBilancoDataset={bilancoDataset}
         bilancoSummary={bilancoSummary}
+        calendarAlert={calendarAlert}
       />
     </>
   );

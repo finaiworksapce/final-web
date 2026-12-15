@@ -10,9 +10,10 @@ import { NewsThumbnail } from "@/components/news/NewsThumbnail";
 interface NewsHeroCardProps {
     mainNews: EnrichedNewsItem;
     subNews: EnrichedNewsItem[];
+    isPublic?: boolean;
 }
 
-export function NewsHeroCard({ mainNews, subNews }: NewsHeroCardProps) {
+export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCardProps) {
     const [bgImageError, setBgImageError] = useState(false);
 
     if (!mainNews) return null;
@@ -87,7 +88,7 @@ export function NewsHeroCard({ mainNews, subNews }: NewsHeroCardProps) {
 
                 {/* 4. Başlık ve Kısa Özet (Sol %65 genişlik alanı ile sınırlı) */}
                 <div className="relative z-10 px-5 sm:px-7 md:px-8 my-auto max-w-xl space-y-2.5">
-                    <Link href={`/dashboard/news/${mainNews.slug}`} className="block group/link">
+                    <Link href={isPublic && mainNews.link ? mainNews.link : `/dashboard/news/${mainNews.slug}`} target={isPublic && mainNews.link ? "_blank" : undefined} rel={isPublic && mainNews.link ? "noopener noreferrer" : undefined} className="block group/link">
                         <h2 className="text-xl sm:text-2xl md:text-[28px] font-normal leading-snug tracking-tight text-white group-hover/link:text-blue-200 transition-colors line-clamp-2 drop-shadow-md">
                             {mainNews.title}
                         </h2>
@@ -135,7 +136,7 @@ export function NewsHeroCard({ mainNews, subNews }: NewsHeroCardProps) {
                     {subNews.slice(0, 4).map((item, idx) => (
                         <Link
                             key={item.id || idx}
-                            href={`/dashboard/news/${item.slug}`}
+                            href={isPublic && item.link ? item.link : `/dashboard/news/${item.slug}`} target={isPublic && item.link ? "_blank" : undefined} rel={isPublic && item.link ? "noopener noreferrer" : undefined}
                             className="group py-2.5 first:pt-1 last:pb-1 flex items-center gap-3 hover:bg-slate-50/70 rounded-xl px-2 -mx-2 transition-colors cursor-pointer"
                         >
                             {/* Sabit Ölçü ve Aspect Ratio'da Thumbnail (Referans görseldeki kompakt ölçü) */}

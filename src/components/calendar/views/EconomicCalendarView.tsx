@@ -46,6 +46,8 @@ interface EconomicCalendarViewProps {
     onClearAll: () => void;
     onPageChange: (page: number) => void;
     onItemsPerPageChange: (size: PageSizeOption) => void;
+    isPublic?: boolean;
+    bannerTitle?: string;
 }
 
 const COUNTRY_QUICK_LINKS: { id: string; label: string }[] = [
@@ -103,13 +105,15 @@ export function EconomicCalendarView({
     onClearAll,
     onPageChange,
     onItemsPerPageChange,
+    isPublic = false,
+    bannerTitle,
 }: EconomicCalendarViewProps) {
     return (
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             <CalendarHeroBanner
                 theme="economic"
-                title="Ekonomik Takvim ve Makro Veri Rehberi"
-                showBackButton
+                title={bannerTitle || "Ekonomik Takvim ve Makro Veri Rehberi"}
+                showBackButton={!isPublic}
                 onBack={onBack}
             >
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#0E1E38] dark:text-slate-200">
@@ -341,13 +345,19 @@ export function EconomicCalendarView({
                                                     {countryCode}
                                                 </td>
                                                 <td className="py-3.5 px-4 min-w-[220px] max-w-[380px]">
-                                                    <Link
-                                                        href={detailHref}
-                                                        className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm text-[#0E1E38] dark:text-white hover:text-[#2563EB] dark:hover:text-[#78B8F5] hover:underline transition-colors group"
-                                                    >
-                                                        <span className="leading-snug">{item.event}</span>
-                                                        <ExternalLink className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                                                    </Link>
+                                                    {isPublic ? (
+                                                        <span className="text-[13px] sm:text-sm font-medium text-[#0E1E38] dark:text-white leading-snug">
+                                                            {item.event}
+                                                        </span>
+                                                    ) : (
+                                                        <Link
+                                                            href={detailHref}
+                                                            className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm text-[#0E1E38] dark:text-white hover:text-[#2563EB] dark:hover:text-[#78B8F5] hover:underline transition-colors group"
+                                                        >
+                                                            <span className="leading-snug">{item.event}</span>
+                                                            <ExternalLink className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                                                        </Link>
+                                                    )}
                                                 </td>
                                                 <td className="py-3.5 px-4 whitespace-nowrap">
                                                     <ImportanceDots level={impactLevel} />

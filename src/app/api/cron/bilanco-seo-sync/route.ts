@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
         const isInWindow = res.meta.inEarningsWindow || earningsWindowSymbols.has(symbol);
 
         if (hasNewQuarters || isInWindow || Boolean(manualSymbolsParam)) {
-          recordSymbolBilancoRefresh(symbol, res.meta.syncedAt);
+          recordSymbolBilancoRefresh(symbol, res.meta.syncedAt, res.data);
           if (hasNewQuarters) {
             updatedSymbols.push(symbol);
             newQuartersBySymbol[symbol] = res.meta.newQuartersAdded;

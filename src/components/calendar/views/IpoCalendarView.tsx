@@ -45,6 +45,8 @@ interface IpoCalendarViewProps {
     onClearAll: () => void;
     onPageChange: (page: number) => void;
     onItemsPerPageChange: (size: PageSizeOption) => void;
+    isPublic?: boolean;
+    bannerTitle?: string;
 }
 
 export function IpoCalendarView({
@@ -70,13 +72,15 @@ export function IpoCalendarView({
     onClearAll,
     onPageChange,
     onItemsPerPageChange,
+    isPublic = false,
+    bannerTitle,
 }: IpoCalendarViewProps) {
     return (
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             <CalendarHeroBanner
                 theme="ipo"
-                title="Halka Arz Takvimi ve Talep Toplama Rehberi"
-                showBackButton
+                title={bannerTitle || "Halka Arz Takvimi ve Talep Toplama Rehberi"}
+                showBackButton={!isPublic}
                 onBack={onBack}
             >
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#0E1E38] dark:text-slate-200">
@@ -254,7 +258,7 @@ export function IpoCalendarView({
                                                         <div className="min-w-0">
                                                             {hasLink ? (
                                                                 <Link
-                                                                    href={`/dashboard/varlik/${cleanSym}`}
+                                                                    href={isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`}
                                                                     className="font-numbers text-[13px] font-semibold text-[#0E1E38] dark:text-white hover:text-purple-700 dark:hover:text-purple-300 hover:underline block leading-tight"
                                                                     title={`${cleanSym} Şirket Detayına Git`}
                                                                 >

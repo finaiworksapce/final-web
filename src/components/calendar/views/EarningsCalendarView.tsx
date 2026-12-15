@@ -47,6 +47,9 @@ interface EarningsCalendarViewProps {
     onClearAll: () => void;
     onPageChange: (page: number) => void;
     onItemsPerPageChange: (size: PageSizeOption) => void;
+    isPublic?: boolean;
+    bannerTitle?: string;
+    hideBanner?: boolean;
 }
 
 export function EarningsCalendarView({
@@ -74,13 +77,17 @@ export function EarningsCalendarView({
     onClearAll,
     onPageChange,
     onItemsPerPageChange,
+    isPublic = false,
+    bannerTitle,
+    hideBanner = false,
 }: EarningsCalendarViewProps) {
     return (
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
+            {!hideBanner && (
             <CalendarHeroBanner
                 theme="earnings"
-                title="Bilanço Takvimi ve Finansal Sonuç Rehberi"
-                showBackButton
+                title={bannerTitle || "Bilanço Takvimi ve Finansal Sonuç Rehberi"}
+                showBackButton={!isPublic}
                 onBack={onBack}
             >
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#0E1E38] dark:text-slate-200">
@@ -112,6 +119,7 @@ export function EarningsCalendarView({
                     />
                 </div>
             </CalendarHeroBanner>
+            )}
 
             <div className="w-full px-4 sm:px-6 lg:px-10 py-6 space-y-5">
                 {/* Filter Bar */}
@@ -273,7 +281,7 @@ export function EarningsCalendarView({
                                                         <div className="min-w-0">
                                                             {hasLink ? (
                                                                 <Link
-                                                                    href={`/dashboard/varlik/${cleanSym}`}
+                                                                    href={isPublic ? `/varlik/${cleanSym}/bilanco` : `/dashboard/varlik/${cleanSym}`}
                                                                     className="font-numbers text-[13px] font-semibold text-[#0E1E38] dark:text-white hover:text-[#2563EB] dark:hover:text-[#78B8F5] hover:underline block leading-tight"
                                                                     title={`${cleanSym} Şirket Detayına Git`}
                                                                 >

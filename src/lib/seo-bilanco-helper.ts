@@ -3,6 +3,10 @@ import path from "path";
 import type { BilancoDataset, BilancoRowTuple } from "@/lib/bilanco-service";
 import { SEO_PUBLIC_STOCK_SYMBOLS } from "@/lib/seo-public-stock-symbols";
 import { sectorMapping } from "@/data/sectorMapping";
+import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
+import halkarzSnapshot from "@/lib/halkarz-real-snapshot.json";
+import type { SymbolCalendarAlert } from "@/lib/seo-bilanco-shared";
+import bundledHubSummary from "@/data/bilanco-hub-summary.json";
 
 export const SEO_STOCK_NAMES: Record<string, string> = {
   "ASELS": "Aselsan Elektronik San. ve Tic. A.Ş.",
@@ -599,58 +603,131 @@ export function extractBilancoSeoSummary(
 }
 
 let _cachedHubRows: BilancoHubRow[] | null = null;
+const RUNTIME_HUB_ROW_OVERRIDES = new Map<string, BilancoHubRow>();
+
+function datasetToHubRow(dataset: BilancoDataset, sym: string): BilancoHubRow | null {
+  const summary = extractBilancoSeoSummary(dataset, sym);
+  if (!summary) return null;
+
+  const byKey = new Map(summary.metrics.map((m) => [m.key, m]));
+  const rev = byKey.get("revenue");
+  const net = byKey.get("netProfit");
+  const eq = byKey.get("equity");
+  const assets = byKey.get("totalAssets");
+
+  return {
+    symbol: sym,
+    sector: summary.sektor,
+    grup: summary.grup,
+    latestPeriod: summary.latestPeriod,
+    totalQuarters: summary.totalQuarters,
+    updatedAt: summary.updatedAt,
+    revenue: rev?.latest ?? null,
+    revenueLabel: rev?.label || "Satış Gelirleri",
+    revenueYoyPct: rev?.yoyChangePct ?? null,
+    netProfit: net?.latest ?? null,
+    netProfitYoyPct: net?.yoyChangePct ?? null,
+    equity: eq?.latest ?? null,
+    totalAssets: assets?.latest ?? null,
+  };
+}
+
+function applyRuntimeOverrides(baseRows: BilancoHubRow[]): BilancoHubRow[] {
+  if (RUNTIME_HUB_ROW_OVERRIDES.size === 0) return baseRows;
+  const map = new Map(baseRows.map((r) => [r.symbol, r]));
+  for (const [sym, row] of RUNTIME_HUB_ROW_OVERRIDES.entries()) {
+    map.set(sym, row);
+  }
+  return Array.from(map.values());
+}
 
 /**
- * /varlik hub sayfası için tüm arşivlenmiş BIST hisselerinin son dönem bilanço özet satırlarını üretir.
- * Build/ISR sırasında sunucu belleğinde önbelleklenir.
+ * /varlik, /haberler/bilanco ve /varlik/sektor/[slug] sayfaları için tüm arşivlenmiş
+ * BIST hisselerinin son dönem bilanço özet satırlarını üretir.
+ *
+ * 3 Katmanlı Güvenilir Yükleme (Vercel serverless'ta asla boş dönmez):
+ * 1. Local FS (dev / build): public/data/bilanco/hub-summary.json veya tekil JSON'lar
+ * 2. Vercel Edge CDN: /data/bilanco/hub-summary.json (tek HTTP isteği, 30 dk revalidate)
+ * 3. Bundle Fallback: src/data/bilanco-hub-summary.json (0ms, %100 garantili 626+ şirket)
+ * + Üzerine cron'un yakaladığı canlı bilanço güncellemeleri anında uygulanır.
  */
 export async function loadAllBilancoHubRows(): Promise<BilancoHubRow[]> {
-  if (_cachedHubRows) return _cachedHubRows;
-
-  const manifest = await loadBilancoManifest();
-  const symbols = manifest
-    ? manifest.stocks.map((s) => s.s)
-    : SEO_PUBLIC_STOCK_SYMBOLS.filter((s) => !isNonCorporateInstrument(s));
-
-  const results: BilancoHubRow[] = [];
-
-  for (const sym of symbols) {
-    try {
-      const segments = ["public", "data", "bilanco", `${path.basename(sym)}.json`];
-      const fullPath = path.join(process.cwd(), ...segments);
-      if (!fs.existsSync(fullPath)) continue;
-      const dataset = JSON.parse(fs.readFileSync(fullPath, "utf8")) as BilancoDataset;
-      const summary = extractBilancoSeoSummary(dataset, sym);
-      if (!summary) continue;
-
-      const byKey = new Map(summary.metrics.map((m) => [m.key, m]));
-      const rev = byKey.get("revenue");
-      const net = byKey.get("netProfit");
-      const eq = byKey.get("equity");
-      const assets = byKey.get("totalAssets");
-
-      results.push({
-        symbol: sym,
-        sector: summary.sektor,
-        grup: summary.grup,
-        latestPeriod: summary.latestPeriod,
-        totalQuarters: summary.totalQuarters,
-        updatedAt: summary.updatedAt,
-        revenue: rev?.latest ?? null,
-        revenueLabel: rev?.label || "Satış Gelirleri",
-        revenueYoyPct: rev?.yoyChangePct ?? null,
-        netProfit: net?.latest ?? null,
-        netProfitYoyPct: net?.yoyChangePct ?? null,
-        equity: eq?.latest ?? null,
-        totalAssets: assets?.latest ?? null
-      });
-    } catch {
-      // skip corrupted entry
-    }
+  if (_cachedHubRows && _cachedHubRows.length > 0) {
+    return applyRuntimeOverrides(_cachedHubRows);
   }
 
-  _cachedHubRows = results;
-  return results;
+  // 1a. Local FS hızlı yol: önceden derlenmiş hub-summary.json
+  try {
+    const summaryPath = path.join(process.cwd(), "public", "data", "bilanco", "hub-summary.json");
+    if (fs.existsSync(summaryPath)) {
+      const parsed = JSON.parse(fs.readFileSync(summaryPath, "utf8")) as { rows?: BilancoHubRow[] };
+      if (Array.isArray(parsed?.rows) && parsed.rows.length > 0) {
+        _cachedHubRows = parsed.rows;
+        return applyRuntimeOverrides(_cachedHubRows);
+      }
+    }
+  } catch {
+    // Tekil dosyalara veya CDN/bundle'a düş
+  }
+
+  // 1b. Local FS tekil JSON taraması (dev/build sırasında hub-summary yoksa)
+  try {
+    const manifest = await loadBilancoManifest();
+    const symbols = manifest
+      ? manifest.stocks.map((s) => s.s)
+      : SEO_PUBLIC_STOCK_SYMBOLS.filter((s) => !isNonCorporateInstrument(s));
+
+    const results: BilancoHubRow[] = [];
+    for (const sym of symbols) {
+      try {
+        const segments = ["public", "data", "bilanco", `${path.basename(sym)}.json`];
+        const fullPath = path.join(process.cwd(), ...segments);
+        if (!fs.existsSync(fullPath)) continue;
+        const dataset = JSON.parse(fs.readFileSync(fullPath, "utf8")) as BilancoDataset;
+        const row = datasetToHubRow(dataset, sym);
+        if (row) results.push(row);
+      } catch {
+        // skip corrupted entry
+      }
+    }
+
+    if (results.length > 0) {
+      _cachedHubRows = results;
+      return applyRuntimeOverrides(_cachedHubRows);
+    }
+  } catch {
+    // Fallback to CDN / bundle below
+  }
+
+  // 2. Vercel Edge CDN tek istek fallback (public/data/bilanco/hub-summary.json)
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.finai.net.tr";
+  try {
+    const res = await fetch(`${siteUrl}/data/bilanco/hub-summary.json`, {
+      next: { revalidate: 1800 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const parsed = (await res.json()) as { rows?: BilancoHubRow[] };
+      if (Array.isArray(parsed?.rows) && parsed.rows.length > 0) {
+        _cachedHubRows = parsed.rows;
+        return applyRuntimeOverrides(_cachedHubRows);
+      }
+    }
+  } catch {
+    // Fallback to bundled JSON below
+  }
+
+  // 3. Bundle Fallback (Next.js server bundle içine gömülü 626+ şirket — asla 0 dönmez)
+  const bundledRows = Array.isArray((bundledHubSummary as { rows?: BilancoHubRow[] })?.rows)
+    ? ((bundledHubSummary as { rows: BilancoHubRow[] }).rows)
+    : [];
+
+  if (bundledRows.length > 0) {
+    _cachedHubRows = bundledRows;
+    return applyRuntimeOverrides(_cachedHubRows);
+  }
+
+  return [];
 }
 
 export interface SeoSectorDefinition {
@@ -745,10 +822,20 @@ export async function loadSectorBilancoData(slug: string) {
 // Canlı cron güncellemelerinde sembol bazlı taze lastModified kaydı (runtime bellek)
 const RUNTIME_FRESHNESS_MAP = new Map<string, string>();
 
-export function recordSymbolBilancoRefresh(symbol: string, isoTimestamp?: string): void {
+export function recordSymbolBilancoRefresh(
+  symbol: string,
+  isoTimestamp?: string,
+  updatedDataset?: BilancoDataset
+): void {
   const clean = symbol.toUpperCase().replace(".IS", "").trim();
   if (!clean) return;
   RUNTIME_FRESHNESS_MAP.set(clean, isoTimestamp || new Date().toISOString());
+  if (updatedDataset) {
+    const freshRow = datasetToHubRow(updatedDataset, clean);
+    if (freshRow) {
+      RUNTIME_HUB_ROW_OVERRIDES.set(clean, freshRow);
+    }
+  }
   // Hub önbelleğini temizle ki yeni değerler bir sonraki ISR'da yansısın
   _cachedHubRows = null;
 }
@@ -760,5 +847,86 @@ export function getSymbolBilancoLastModified(symbol: string, fallback: Date): Da
     if (!Number.isNaN(parsed.getTime())) return parsed;
   }
   return fallback;
+}
+
+function parseTrDateMs(trDate?: string | null): number | null {
+  if (!trDate || !trDate.includes(".")) return null;
+  const parts = trDate.trim().split(".");
+  if (parts.length !== 3) return null;
+  const d = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  const y = parseInt(parts[2], 10);
+  if (!d || !m || !y) return null;
+  const ts = Date.UTC(y, m - 1, d);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+/**
+ * W7: Hisse ve bilanço sayfaları için koşullu Yaklaşan Bilanço / Temettü Tarihi şeridi verisi.
+ * Yalnızca takvimde aktif kaydı bulunan hisseler için dolu döner (yoksa null).
+ */
+export async function getSymbolCalendarAlerts(rawSymbol: string): Promise<SymbolCalendarAlert | null> {
+  const symbol = rawSymbol.toUpperCase().replace(".IS", "").trim();
+  if (!symbol || isNonCorporateInstrument(symbol)) return null;
+
+  let earningsDate: string | null = null;
+  let earningsPeriod: string | null = null;
+  let earningsDaysSince: number | null = null;
+
+  try {
+    const feed = await getScheduledEarningsFeed(false);
+    const matches = feed
+      .filter((e) => e.symbol === symbol && e.daysSinceRelease >= -90 && e.daysSinceRelease <= 14)
+      .sort((a, b) => Math.abs(a.daysSinceRelease) - Math.abs(b.daysSinceRelease));
+    if (matches.length > 0) {
+      earningsDate = matches[0].earningsDate;
+      earningsPeriod = matches[0].period || null;
+      earningsDaysSince = matches[0].daysSinceRelease;
+    }
+  } catch {
+    // ignore
+  }
+
+  let dividendDate: string | null = null;
+  let dividendAmount: string | null = null;
+  let dividendYield: number | null = null;
+
+  try {
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const rawDivs = (halkarzSnapshot as { rawDividends?: any[] })?.rawDividends || [];
+    const matchingDivs = rawDivs
+      .filter((d) => String(d?.t_bistkod || "").toUpperCase().trim() === symbol)
+      .map((d) => ({
+        date: String(d.t_tarih || "").trim(),
+        ts: parseTrDateMs(d.t_tarih),
+        net: d.t_temt_net ? `${String(d.t_temt_net).trim()} TL` : null,
+        yieldNum: d.t_yuzde ? parseFloat(String(d.t_yuzde).replace(",", ".")) : null,
+      }))
+      .filter((d) => d.ts !== null && d.ts >= todayUtc - 14 * 24 * 60 * 60 * 1000)
+      .sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+
+    if (matchingDivs.length > 0) {
+      dividendDate = matchingDivs[0].date;
+      dividendAmount = matchingDivs[0].net;
+      dividendYield =
+        matchingDivs[0].yieldNum !== null && Number.isFinite(matchingDivs[0].yieldNum)
+          ? matchingDivs[0].yieldNum
+          : null;
+    }
+  } catch {
+    // ignore
+  }
+
+  if (!earningsDate && !dividendDate) return null;
+
+  return {
+    earningsDate,
+    earningsPeriod,
+    earningsDaysSince,
+    dividendDate,
+    dividendAmount,
+    dividendYield,
+  };
 }
 

@@ -55,6 +55,7 @@ import {
   formatCompactTry,
   formatSignedPct,
   type BilancoSeoSummary,
+  type SymbolCalendarAlert,
 } from "@/lib/seo-bilanco-shared";
 import { sectorMapping } from "@/data/sectorMapping";
 
@@ -231,16 +232,21 @@ export type NavTabType = "overview" | "financials" | "ratios" | "dividends" | "o
 export default function StockDetailClient({
   symbol: rawSymbol,
   initialBilancoDataset = null,
-  bilancoSummary = null
+  bilancoSummary = null,
+  initialTab = "overview",
+  calendarAlert = null
 }: {
   symbol: string;
   initialBilancoDataset?: BilancoDataset | null;
   bilancoSummary?: BilancoSeoSummary | null;
+  initialTab?: NavTabType;
+  calendarAlert?: SymbolCalendarAlert | null;
 }) {
   // Clean symbol (Remove .IS suffix for clean UI display)
   const symbol = rawSymbol.toUpperCase().replace(/\.IS$/, '').trim();
   const pathname = usePathname() || "";
   const isDashboardRoute = pathname.startsWith("/dashboard/varlik");
+  const isBilancoRoute = initialTab === "financials" && !isDashboardRoute;
   const sidebarSlotRef = useRef<HTMLDivElement>(null);
   const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
 
@@ -276,7 +282,7 @@ export default function StockDetailClient({
   }, [symbol]);
 
   const [activeTimeframe, setActiveTimeframe] = useState("1G");
-  const [activeNavTab, setActiveNavTab] = useState<NavTabType>("overview");
+  const [activeNavTab, setActiveNavTab] = useState<NavTabType>(initialTab);
   const [activeFinancialTab, setActiveFinancialTab] = useState<"income" | "balance" | "cashFlow">("income");
   const [statementPeriodType, setStatementPeriodType] = useState<"quarterly" | "annual">("quarterly");
   
@@ -819,22 +825,19 @@ export default function StockDetailClient({
             </div>
           </div>
 
-          {/* MODÜLER SEKME BUTONLARI (Doğrudan Sekme Değiştirici) */}
+          {/* MODÜLER SEKME BUTONLARI (Public rotada Genel Bakış <-> Bilanço gerçek SEO Link'i olarak çalışır) */}
           <div className="space-y-1.5 pt-1">
             {navItems.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeNavTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => handleTabChange(tab.id)}
-                  className={cn(
-                    "w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-normal transition-all border text-left",
-                    isActive
-                      ? "bg-white text-[#0E1E38] border-white shadow-xl scale-[1.02]"
-                      : "bg-blue-950/40 text-blue-100 border-blue-800/40 hover:bg-blue-800/70 hover:text-white"
-                  )}
-                >
+              const itemClass = cn(
+                "w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-normal transition-all border text-left",
+                isActive
+                  ? "bg-white text-[#0E1E38] border-white shadow-xl scale-[1.02]"
+                  : "bg-blue-950/40 text-blue-100 border-blue-800/40 hover:bg-blue-800/70 hover:text-white"
+              );
+              const content = (
+                <>
                   <div className="flex items-center gap-3">
                     <Icon className={cn("w-4 h-4", isActive ? "text-[#0E1E38]" : "text-blue-300")} />
                     <span>{tab.label}</span>
@@ -847,6 +850,31 @@ export default function StockDetailClient({
                       {tab.count}
                     </span>
                   )}
+                </>
+              );
+
+              if (!isDashboardRoute && tab.id === "financials" && bilancoSummary && !isBilancoRoute) {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}/bilanco`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
+              if (isBilancoRoute && tab.id === "overview") {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
+
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => handleTabChange(tab.id)}
+                  className={itemClass}
+                >
+                  {content}
                 </button>
               );
             })}
@@ -868,7 +896,7 @@ export default function StockDetailClient({
         {/* MOBİL MODÜL GEZİNTİ PİLL BARI (YALNIZCA KÜÇÜK EKRANLARDA / md:hidden) */}
         <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-slate-200/80 scrollbar-none max-w-full">
           <Link 
-            href="/dashboard/data"
+            href={isDashboardRoute ? "/dashboard/data" : "/varlik"}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-normal border border-slate-200 shadow-sm shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#0E1E38]" />
@@ -877,23 +905,79 @@ export default function StockDetailClient({
           {navItems.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeNavTab === tab.id;
+            const mobileClass = cn(
+              "px-3 py-1.5 text-xs font-normal rounded-xl transition-all border whitespace-nowrap flex items-center gap-1.5 shadow-sm shrink-0",
+              isActive
+                ? "bg-[#0E1E38] text-white border-[#78B8F5]"
+                : "bg-white text-slate-600 border-slate-200"
+            );
+            const mobileContent = (
+              <>
+                <Icon className={cn("w-3.5 h-3.5", isActive ? "text-white" : "text-slate-400")} />
+                <span>{tab.label}</span>
+              </>
+            );
+
+            if (!isDashboardRoute && tab.id === "financials" && bilancoSummary && !isBilancoRoute) {
+              return (
+                <Link key={tab.id} href={`/varlik/${symbol}/bilanco`} className={mobileClass}>
+                  {mobileContent}
+                </Link>
+              );
+            }
+            if (isBilancoRoute && tab.id === "overview") {
+              return (
+                <Link key={tab.id} href={`/varlik/${symbol}`} className={mobileClass}>
+                  {mobileContent}
+                </Link>
+              );
+            }
             return (
               <button
                 key={tab.id}
                 onClick={() => handleTabChange(tab.id)}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-normal rounded-xl transition-all border whitespace-nowrap flex items-center gap-1.5 shadow-sm shrink-0",
-                  isActive
-                    ? "bg-[#0E1E38] text-white border-[#78B8F5]"
-                    : "bg-white text-slate-600 border-slate-200"
-                )}
+                className={mobileClass}
               >
-                <Icon className={cn("w-3.5 h-3.5", isActive ? "text-white" : "text-slate-400")} />
-                <span>{tab.label}</span>
+                {mobileContent}
               </button>
             );
           })}
         </div>
+
+        {/* W7: KOŞULLU YAKLAŞAN BİLANÇO / TEMETTÜ TARİHİ ŞERİDİ (YALNIZCA PUBLIC & VERİSİ VARSA) */}
+        {!isDashboardRoute && calendarAlert && (calendarAlert.earningsDate || calendarAlert.dividendDate) && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-blue-50/90 dark:bg-blue-950/35 border border-blue-200/80 dark:border-blue-900/70 rounded-2xl px-4 py-2.5 text-xs text-[#0E1E38] dark:text-blue-100">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {calendarAlert.earningsDate && (
+                <span>
+                  <strong className="font-semibold">{symbol} Bilanço Tarihi:</strong>{" "}
+                  <span className="tabular-nums font-bold">{calendarAlert.earningsDate}</span>
+                  {calendarAlert.earningsPeriod ? ` (${calendarAlert.earningsPeriod})` : ""}
+                  {calendarAlert.earningsDaysSince === 0 ? " — Bugün" : calendarAlert.earningsDaysSince !== null && calendarAlert.earningsDaysSince !== undefined && calendarAlert.earningsDaysSince > 0 ? " — Açıklandı" : ""}
+                </span>
+              )}
+              {calendarAlert.dividendDate && (
+                <span>
+                  <strong className="font-semibold">{symbol} Temettü Tarihi:</strong>{" "}
+                  <span className="tabular-nums font-bold">{calendarAlert.dividendDate}</span>
+                  {calendarAlert.dividendAmount ? ` (${calendarAlert.dividendAmount})` : ""}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {calendarAlert.earningsDate && (
+                <Link href="/haberler/bilanco" className="font-semibold text-blue-700 dark:text-blue-300 hover:underline">
+                  Bilanço Takvimi →
+                </Link>
+              )}
+              {calendarAlert.dividendDate && (
+                <Link href="/haberler/temettu" className="font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">
+                  Temettü Takvimi →
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ========================================================================= */}
         {/* MODÜL 1: GENEL BAKIŞ & GRAFİK (OVERVIEW) */}
@@ -1092,27 +1176,92 @@ export default function StockDetailClient({
         {/* MODÜL 2: FİNANSAL TABLOLAR (FINANCIALS) */}
         {/* ========================================================================= */}
         {activeNavTab === "financials" && (
-          <div className="space-y-4">
-            {bilancoSummary && (
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs">
-                <span className="text-slate-600 dark:text-slate-300">
-                  <strong className="text-[#0E1E38] dark:text-white">{symbol}</strong> resmi mali tabloları ({bilancoSummary.periodRange}) için doğrudan paylaşılabilir sayfa:
-                </span>
-                <Link
-                  href={`/varlik/${symbol}/bilanco`}
-                  className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400 hover:underline"
-                >
-                  <span>/varlik/{symbol}/bilanco</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
+          <div className="space-y-6">
+            {/* /varlik/[symbol]/bilanco PUBLIC SEO HERO (Tek Görünür H1 + 4 KPI + Özet) */}
+            {isBilancoRoute && bilancoSummary && (
+              <header className="bg-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-[11px] font-medium text-blue-200 flex flex-wrap items-center gap-x-2">
+                      <span>{bilancoSummary.sektor}</span>
+                      <span>•</span>
+                      <span>Dönem: {bilancoSummary.periodRange} ({bilancoSummary.totalQuarters} Çeyrek)</span>
+                      <span>•</span>
+                      <span>Güncelleme: {bilancoSummary.updatedAt}</span>
+                    </div>
+                    <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white">
+                      {fullName} ({symbol}) {bilancoSummary.latestPeriodLong} Bilanço ve Mali Tablolar
+                    </h1>
+                  </div>
+                  <Link
+                    href={`/varlik/${symbol}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white border border-white/15 transition-colors shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Canlı Grafik & Özet</span>
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {bilancoSummary.metrics
+                    .filter((m) => m.key === "revenue" || m.key === "netProfit" || m.key === "totalAssets" || m.key === "equity")
+                    .slice(0, 4)
+                    .map((m) => (
+                      <div key={m.key} className="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-0.5">
+                        <div className="text-[11px] text-blue-200 truncate">
+                          {m.label} ({bilancoSummary.latestPeriodShort})
+                        </div>
+                        <div className="text-sm sm:text-base font-bold text-white tabular-nums">
+                          {formatCompactTry(m.latest, bilancoSummary.paraBirimi)}
+                        </div>
+                        {m.yoyChangePct !== null && (
+                          <div className={`text-[10px] font-semibold tabular-nums ${m.yoyChangePct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                            Yıllık {formatSignedPct(m.yoyChangePct)}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                </div>
+
+                {bilancoSummary.narrativeParagraphs.length > 0 && (
+                  <div className="space-y-1.5 text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+                    {bilancoSummary.narrativeParagraphs.map((para, idx) => (
+                      <p key={idx}>{para}</p>
+                    ))}
+                  </div>
+                )}
+              </header>
             )}
+
             {/* RESMİ BIST MALİ TABLOLAR (0 DEĞERLERİ DAHİL + SERBEST ÇEYREK SEÇİCİ + TAKVİM GÜDÜMLÜ OTOMATİK SENKRONİZASYON) */}
             <DetailedFinancialStatementsTable
               symbol={symbol}
               companyName={fullName}
               initialDataset={initialBilancoDataset}
             />
+
+            {/* /varlik/[symbol]/bilanco ALT SEO KATMANI: GÖRÜNÜR SSS & SEKTÖR HİSSELERİ */}
+            {isBilancoRoute && bilancoSummary && bilancoSummary.faqItems.length > 0 && (
+              <section className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>{symbol} Bilanço Sıkça Sorulan Sorular</span>
+                </h2>
+                <dl className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {bilancoSummary.faqItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 p-4 space-y-1.5"
+                    >
+                      <dt className="text-xs font-semibold text-[#0E1E38] dark:text-white">{item.question}</dt>
+                      <dd className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {isBilancoRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
           </div>
         )}
 

@@ -55,6 +55,15 @@ export interface BilancoHubRow {
   totalAssets: number | null;
 }
 
+export interface SymbolCalendarAlert {
+  earningsDate?: string | null;
+  earningsPeriod?: string | null;
+  earningsDaysSince?: number | null;
+  dividendDate?: string | null;
+  dividendAmount?: string | null;
+  dividendYield?: number | null;
+}
+
 export interface SeoSectorDefinition {
   slug: string;
   name: string;

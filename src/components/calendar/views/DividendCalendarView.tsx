@@ -51,6 +51,8 @@ interface DividendCalendarViewProps {
     onClearAll: () => void;
     onPageChange: (page: number) => void;
     onItemsPerPageChange: (size: PageSizeOption) => void;
+    isPublic?: boolean;
+    bannerTitle?: string;
 }
 
 export function DividendCalendarView({
@@ -80,6 +82,8 @@ export function DividendCalendarView({
     onClearAll,
     onPageChange,
     onItemsPerPageChange,
+    isPublic = false,
+    bannerTitle,
 }: DividendCalendarViewProps) {
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -88,8 +92,8 @@ export function DividendCalendarView({
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             <CalendarHeroBanner
                 theme="dividends"
-                title="Temettü Takvimi ve Kâr Payı Rehberi"
-                showBackButton
+                title={bannerTitle || "Temettü Takvimi ve Kâr Payı Rehberi"}
+                showBackButton={!isPublic}
                 onBack={onBack}
             >
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#0E1E38] dark:text-slate-200">
@@ -305,7 +309,7 @@ export function DividendCalendarView({
                                                         <div className="min-w-0">
                                                             {hasLink ? (
                                                                 <Link
-                                                                    href={`/dashboard/varlik/${cleanSym}`}
+                                                                    href={isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`}
                                                                     className="font-numbers text-[13px] font-semibold text-[#0E1E38] dark:text-white hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline block leading-tight"
                                                                     title={`${cleanSym} Şirket Detayına Git`}
                                                                 >
