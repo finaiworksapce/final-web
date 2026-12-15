@@ -857,7 +857,7 @@ function TradingViewScreenerWidget({
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && filteredAndSortedStocks.length > 0) {
-      router.push(`/dashboard/varlik/${filteredAndSortedStocks[0].symbol}`);
+      router.push(`/varlik/${filteredAndSortedStocks[0].symbol}`);
     }
   };
 
@@ -1199,7 +1199,7 @@ function TradingViewScreenerWidget({
                   >
                     <td className="py-2.5 px-3.5 sticky left-0 bg-white dark:bg-[#040989] group-hover:bg-[#f4f6fb] dark:group-hover:bg-[#004BFA]/20 transition-colors z-10 min-w-[215px] max-w-[260px] border-r border-slate-100/80 dark:border-[#5B80FF]/20">
                       <Link
-                        href={`/dashboard/varlik/${item.symbol}`}
+                        href={`/varlik/${item.symbol}`}
                         className="flex items-center gap-3 min-w-0"
                       >
                         <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />

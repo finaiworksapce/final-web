@@ -41,6 +41,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/haberler/bilanco", destination: "/takvim/bilanco", permanent: true },
+      { source: "/haberler/temettu", destination: "/takvim/temettu", permanent: true },
+      { source: "/haberler/halka-arz", destination: "/takvim/halka-arz", permanent: true },
+      { source: "/haberler/ekonomi", destination: "/takvim/ekonomi", permanent: true },
+      { source: "/dashboard/economic-calendar", destination: "/takvim/ekonomi", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

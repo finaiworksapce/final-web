@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Menu, Newspaper, Sparkles, X } from "lucide-react";
+import { BarChart3, CalendarClock, GraduationCap, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export interface PublicSeoNavbarProps {
@@ -17,21 +17,33 @@ export interface PublicSeoNavbarProps {
 const NAV_LINKS = [
   {
     href: "/varlik",
-    label: "Hisseler & Bilançolar",
+    label: "Varlıklar",
     icon: BarChart3,
     match: (p: string) => p === "/varlik" || p.startsWith("/varlik/"),
   },
   {
-    href: "/haberler/bilanco",
-    label: "Bilanço Takvimi",
+    href: "/takvim",
+    label: "Takvim",
     icon: CalendarClock,
-    match: (p: string) => p === "/haberler/bilanco" || p.startsWith("/haberler/bilanco/"),
+    match: (p: string) => p === "/takvim" || p.startsWith("/takvim/"),
   },
   {
     href: "/haberler",
     label: "Haberler",
     icon: Newspaper,
-    match: (p: string) => p === "/haberler" || (p.startsWith("/haberler/") && !p.startsWith("/haberler/bilanco")),
+    match: (p: string) => p === "/haberler" || p.startsWith("/haberler/"),
+  },
+  {
+    href: "/akademi",
+    label: "Akademi",
+    icon: GraduationCap,
+    match: (p: string) => p === "/akademi" || p.startsWith("/akademi/"),
+  },
+  {
+    href: "/ornek-portfoy",
+    label: "Örnek Portföy",
+    icon: PieChart,
+    match: (p: string) => p === "/ornek-portfoy",
   },
 ] as const;
 

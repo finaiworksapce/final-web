@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import StockDetailClient from "../stock-detail-client";
+import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import { FinAiArchiveReader } from "@/lib/api/finai-archive-reader";
 import {
   SEO_STOCK_NAMES as STOCK_NAMES,
@@ -188,7 +189,7 @@ export default async function StockBilancoPage({ params }: PageProps) {
   };
 
   return (
-    <>
+    <AdaptiveAppShell>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
@@ -200,6 +201,6 @@ export default async function StockBilancoPage({ params }: PageProps) {
         bilancoSummary={summary}
         calendarAlert={calendarAlert}
       />
-    </>
+    </AdaptiveAppShell>
   );
 }

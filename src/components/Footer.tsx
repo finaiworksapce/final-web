@@ -18,20 +18,23 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-bold mb-4 text-white">Piyasalar & Bilanço</h3>
+                        <h3 className="font-bold mb-4 text-white">Piyasalar & Takvim</h3>
                         <ul className="space-y-2 text-sm text-white/80 font-medium">
-                            <li><Link href="/varlik" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">BIST Hisseleri & Bilançolar</Link></li>
-                            <li><Link href="/haberler/bilanco" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Bilanço Takvimi</Link></li>
-                            <li><Link href="/haberler/halka-arz" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Halka Arz Takvimi</Link></li>
-                            <li><Link href="/haberler/temettu" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Temettü Takvimi</Link></li>
-                            <li><Link href="/haberler/ekonomi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Ekonomik Takvim</Link></li>
+                            <li><Link href="/varlik" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Varlıklar & BIST Tarayıcı</Link></li>
                             <li><Link href="/haberler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Piyasa Haberleri</Link></li>
+                            <li><Link href="/takvim" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Genel Piyasa Takvimi</Link></li>
+                            <li><Link href="/takvim/bilanco" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Bilanço Takvimi</Link></li>
+                            <li><Link href="/takvim/halka-arz" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Halka Arz Takvimi</Link></li>
+                            <li><Link href="/takvim/temettu" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Temettü Takvimi</Link></li>
+                            <li><Link href="/takvim/ekonomi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Ekonomik Takvim</Link></li>
                         </ul>
                     </div>
 
                     <div>
-                        <h3 className="font-bold mb-4 text-white">FinAI & Kurumsal</h3>
+                        <h3 className="font-bold mb-4 text-white">FinAI & Eğitim</h3>
                         <ul className="space-y-2 text-sm text-white/80 font-medium">
+                            <li><Link href="/akademi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">FinAi Akademi</Link></li>
+                            <li><Link href="/ornek-portfoy" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Örnek Portföy</Link></li>
                             <li><Link href="/about" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Hakkımızda</Link></li>
                             <li><Link href="/login" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Giriş Yap / Üye Ol</Link></li>
                             <li><Link href="/legal/terms" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Kullanım Şartları</Link></li>

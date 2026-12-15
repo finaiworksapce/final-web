@@ -51,7 +51,7 @@ export function NewsCard({ item, index, isPublic = false }: NewsCardProps) {
                             {item.categoryLabel || "Küresel Piyasalar"}
                         </span>
 
-                        <Link href={isPublic && item.link ? item.link : `/dashboard/news/${item.slug}`} target={isPublic && item.link ? "_blank" : undefined} rel={isPublic && item.link ? "noopener noreferrer" : undefined} className="block">
+                        <Link href={isPublic && item.link ? item.link : `/haberler/${item.slug}`} target={isPublic && item.link ? "_blank" : undefined} rel={isPublic && item.link ? "noopener noreferrer" : undefined} className="block">
                             <h3 className="text-xs sm:text-[13px] font-bold text-[#0E1E38] group-hover:text-blue-600 leading-snug transition-colors line-clamp-2">
                                 {item.title}
                             </h3>

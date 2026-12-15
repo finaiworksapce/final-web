@@ -1,0 +1,1093 @@
+"use client";
+
+import { useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
+import { useTheme } from "next-themes";
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  Search, 
+  ChevronRight, 
+  ChevronLeft,
+  Activity,
+  Info,
+  BarChart3,
+  RefreshCw,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Trophy,
+  Flame,
+  X,
+  Filter,
+  ChevronDown,
+  Coins,
+  Minus,
+  Layers,
+  Sparkles,
+  Building2,
+  Check
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { STOCK_SECTORS } from "@/lib/constants/assets-mapping";
+import TradingViewScreenerWidget from "@/components/TradingViewScreenerWidget";
+import StockLogo from "@/components/StockLogo";
+import { BistScreenerStockItem } from "@/app/api/bist/screener/route";
+
+// BIST Şirket Tam Adları Kataloğu
+const STOCK_NAMES: Record<string, string> = {
+    "ATATR": "Ata Turizm İşletmecilik Taşımacılık Madencilik Kuyumculuk San. ve Dış Ticaret A.Ş.",
+    "BESTE": "Best Brands Grup Enerji Yatırım A.Ş.",
+    "AKHAN": "Akhan Un Fabrikası ve Tarım Ürünleri Gıda Sanayi Tic. A.Ş.",
+    "NETCD": "Netcad Yazılım A.Ş.",
+    "ZGYO": "Z Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "MEYSU": "Meysu Gıda San. ve Tic. A.Ş.",
+    "ARFYE": "Arf Bio Yenilenebilir Enerji Üretim A.Ş.",
+    "ZERGY": "Zeray Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "PAHOL": "Pasifik Holding A.Ş.",
+    "ECOGR": "Ecogreen Enerji Holding A.Ş.",
+    "MARMR": "Marmara Holding A.Ş.",
+    "DOFRB": "Dof Robotik Sanayi A.Ş.",
+    "BULGS": "Bulls Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "BALSU": "Balsu Gıda San. ve Tic. A.Ş.",
+    "KLYPV": "Kalyon Güneş Teknolojileri Üretim A.Ş.",
+    "ENDAE": "Enda Enerji Holding A.Ş.",
+    "VSNMD": "Vişne Madencilik Üretim San. ve Tic. A.Ş.",
+    "DSTKF": "Destek Finans Faktoring A.Ş.",
+    "BIGEN": "Birleşim Grup Enerji Yatırımları A.Ş.",
+    "SERNT": "Seranit Granit Seramik San. ve Tic. A.Ş.",
+    "MOPAS": "Mopaş Marketcilik Gıda San. ve Tic. A.Ş.",
+    "AKFIS": "Akfen İnşaat Turizm ve Ticaret A.Ş.",
+    "GLRMK": "Gülermak Ağır Sanayi İnşaat ve Taahhüt A.Ş.",
+    "EGEGY": "Egeyapı Avrupa Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ARMGD": "Armada Gıda Ticaret Sanayi A.Ş.",
+    "SMRVA": "Sümer Varlık Yönetim A.Ş.",
+    "CGCAM": "Çağdaş Cam San. ve Tic. A.Ş.",
+    "BINBN": "(binbin) Bin Ulaşım ve Akıllı Şehir Teknolojileri A.Ş.",
+    "DURKN": "Durukan Şekerleme San. ve Tic. A.Ş.",
+    "CEMZY": "Cem Zeytin A.Ş.",
+    "OZATD": "Özata Denizcilik San. ve Tic. A.Ş.",
+    "AHSGY": "Ahes Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "GUNDG": "Gündoğdu Gıda Süt Ürünleri San. ve Dış Tic. A.Ş.",
+    "TCKRC": "Kıraç Galvaniz Telekominikasyon Metal Makine İnşaat Elektrik San. ve Tic. A.Ş.",
+    "BAHKM": "Bahadır Kimya San. ve Tic. A.Ş.",
+    "DCTTR": "Dct Trading Dış Ticaret A.Ş.",
+    "SEGMN": "Seğmen Kardeşler Gıda Üretim ve Ambalaj Sanayi A.Ş.",
+    "EFOR": "Efor Yatırım Sanayi Tic. A.Ş.",
+    "HOROZ": "Horoz Lojistik Kargo Hizmetleri ve Tic. A.Ş.",
+    "YIGIT": "Yiğit Akü Malzemeleri Nakliyat Turizm İnşaat San. ve Tic. A.Ş.",
+    "ALKLC": "Altınkılıç Gıda ve Süt San. Tic. A.Ş.",
+    "OZYSR": "Özyaşar Tel ve Galvanizleme San. A.Ş.",
+    "ONRYT": "Onur Yüksek Teknoloji A.Ş.",
+    "HRKET": "Hareket Proje Taşımacılığı ve Yük Mühendisliği A.Ş.",
+    "KOCMT": "Koç Metalurji A.Ş.",
+    "ALTNY": "Altınay Savunma Teknolojileri A.Ş.",
+    "KOTON": "Koton Mağazacılık Tekstil San. ve Tic. A.Ş.",
+    "LILAK": "Lila Kağıt San. ve Tic. A.Ş.",
+    "RGYAS": "Rönesans Gayrimenkul Yatırım A.Ş.",
+    "ENTRA": "Ic Enterra Yenilenebilir Enerji A.Ş.",
+    "ODINE": "Odine Solutions Teknoloji Tic. ve San. A.Ş.",
+    "MOGAN": "Mogan Enerji Yatırım Holding A.Ş.",
+    "ARTMS": "Artemis Halı A.Ş.",
+    "OBAMS": "Oba Makarnacılık San. ve Tic. A.Ş.",
+    "ALVES": "Alves Kablo San. ve Tic. A.Ş.",
+    "LMKDC": "Limak Doğu Anadolu Çimento San. ve Tic. A.Ş.",
+    "BORSK": "Bor Şeker A.Ş.",
+    "PATEK": "Pasifik Teknoloji A.Ş.",
+    "AVPGY": "Avrupakent Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "MEGMT": "Mega Metal San. ve Tic. A.Ş.",
+    "KBORU": "Kuzey Boru A.Ş.",
+    "SURGY": "Sur Tatil Evleri Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "CATES": "Çates Elektrik Üretim A.Ş.",
+    "SKYMD": "Şeker Yatırım Menkul Değerler A.Ş.",
+    "BEGYO": "Batı Ege Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "AGROT": "Agrotech Yüksek Teknoloji ve Yatırım A.Ş.",
+    "EKOS": "Ekos Teknoloji ve Elektrik A.Ş.",
+    "BINHO": "1000 Yatırımlar Holding A.Ş.",
+    "MARBL": "Tureks Turunç Madencilik İç ve Dış Tic. A.Ş.",
+    "TABGD": "Tab Gıda San. ve Tic. A.Ş.",
+    "VRGYO": "Vera Konsept Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "MHRGY": "Mhr Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "BORLS": "Borlease Otomotiv A.Ş.",
+    "DOFER": "Dofer Yapı Malzemeleri San. ve Tic. A.Ş.",
+    "MEKAG": "Meka Global Makine İmalat San. ve Tic. A.Ş.",
+    "DMRGD": "Dmr Unlu Mamuller Üretim Gıda Toptan Perakende İhracat A.Ş.",
+    "ADGYO": "Adra Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "HATSN": "Hat-San Gemi İnşaa Bakım Onarım Deniz Nakliyat San. ve Tic. A.Ş.",
+    "REEDR": "Reeder Teknoloji San. ve Tic. A.Ş.",
+    "GIPTA": "Gıpta Ofis Kırtasiye ve Promosyon Ürünleri İmalat San. A.Ş.",
+    "TARKM": "Tarkim Bitki Koruma San. ve Tic. A.Ş.",
+    "EBEBK": "Ebebek Mağazacılık A.Ş.",
+    "KZGYO": "Kuzugrup Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ENERY": "Enerya Enerji A.Ş.",
+    "TATEN": "Tatlıpınar Enerji Üretim A.Ş.",
+    "OFSYM": "Ofis Yem Gıda San. Tic. A.Ş.",
+    "IZENR": "İzdemir Enerji Elektrik Üretim A.Ş.",
+    "ASGYO": "Asce Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "KLSER": "Kaleseramik, Çanakkale Kalebodur Seramik Sanayi A.Ş.",
+    "FZLGY": "Fuzul Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ATAKP": "Atakey Patates Gıda San. ve Tic. A.Ş.",
+    "FORTE": "Forte Bilgi İletişim Teknolojileri ve Savunma Sanayi A.Ş.",
+    "A1CAP": "A1 Capital Yatırım Menkul Değerler A.Ş.",
+    "PASEU": "Pasifik Eurasia Lojistik Dış Ticaret A.Ş.",
+    "KTLEV": "Katılımevim Tasarruf Finansman A.Ş.",
+    "BIENY": "Bien Yapı Ürünleri San. Turizm ve Tic. A.Ş.",
+    "KAYSE": "Kayseri Şeker Fabrikası A.Ş.",
+    "BIGCH": "(BigChefs) Büyük Şefler Gıda Turizm Tekstil Danışmanlık Organizasyon Eğitim San. ve Tic. A.Ş.",
+    "CWENE": "Cw Enerji Mühendislik Tic. ve San. A.Ş.",
+    "GRTHO": "Graınturk Holding A.Ş.",
+    "EUPWR": "Europower Enerji ve Otomasyon Teknolojileri San. Tic. A.Ş.",
+    "CVKMD": "Cvk Maden İşletmeleri San. ve Tic. A.Ş.",
+    "KOPOL": "Koza Polyester San. ve Tic. A.Ş.",
+    "EKSUN": "Eksun Gıda Tarım San. ve Tic. A.Ş.",
+    "AKFYE": "Akfen Yenilenebilir Enerji A.Ş.",
+    "GOKNR": "Göknur Gıda Maddeleri Enerji İmalat İthalat İhracat Tic. ve San. A.Ş.",
+    "BVSAN": "Bülbüloğlu Vinç San. ve Tic. A.Ş.",
+    "MACKO": "Maçkolik İnternet Hizmetleri Tic. A.Ş.",
+    "ASTOR": "Astor Enerji A.Ş.",
+    "TNZTP": "Tapdi Oksijen Özel Sağlık ve Eğitim Hizmetleri San. Tic. A.Ş.",
+    "SOKE": "Söke Değirmencilik San. ve Tic. A.Ş.",
+    "SDTTR": "Sdt Uzay ve Savunma Teknolojileri A.Ş.",
+    "ONCSM": "Oncosem Onkolojik Sistemler San. ve Tic. A.Ş.",
+    "EYGYO": "Eyg Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "TERA": "Tera Yatırım Menkul Değerler A.Ş.",
+    "AHGAZ": "Ahlatcı Doğal Gaz Dağıtım Enerji ve Yatırım A.Ş.",
+    "BRKVY": "Birikim Varlık Yönetim A.Ş.",
+    "PLTUR": "Platform Turizm Taşımacılık Gıda İnşaat Temizlik Hizmetleri San. ve Tic. A.Ş.",
+    "OZSUB": "Özsu Balık Üretim A.Ş.",
+    "SNICA": "Sanica Isı Sanayi A.Ş.",
+    "ALFAS": "Alfa Solar Enerji San. ve Tic. A.Ş.",
+    "AZTEK": "Aztek Teknoloji Ürünleri A.Ş.",
+    "HKTM": "Hidropar Hareket Kontrol Teknolojileri Merkezi San. ve Tic. A.Ş.",
+    "BARMA": "Barem Ambalaj San. ve Tic. A.Ş.",
+    "KRPLS": "Koroplast Temizlik Ambalaj Ürünleri San. ve Dış Ticaret A.Ş.",
+    "KLRHO": "Kiler Holding A.Ş.",
+    "RUBNS": "Rubenis Tekstil San. Tic. A.Ş.",
+    "KCAER": "Kocaer Çelik San. ve Tic. A.Ş.",
+    "PRDGS": "Pardus Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "MAKIM": "Makim Makina Teknolojileri San. Tic. A.Ş.",
+    "EUREN": "Europen Endüstri İnşaat San. ve Tic. A.Ş.",
+    "SEGYO": "Şeker Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "SUNTK": "Sun Tekstil San. ve Tic. A.Ş.",
+    "YYLGD": "Yayla Agro Gıda San. ve Tic. A.Ş.",
+    "BMSTL": "Bms Birleşik Metal San. ve Tic. A.Ş.",
+    "IMASM": "İmaş Makine Sanayi A.Ş.",
+    "KMPUR": "Kimteks Poliüretan San. ve Tic. A.Ş.",
+    "CONSE": "Consus Enerji İşletmeciliği ve Hizmetleri A.Ş.",
+    "SUWEN": "Suwen Tekstil Sanayi Pazarlama A.Ş.",
+    "LIDER": "Ldr Turizm A.Ş.",
+    "SMRTG": "Smart Güneş Enerjisi Teknolojileri Ar-Ge Üretim San. ve Tic. A.Ş.",
+    "ENSRI": "Ensari Deri Gıda San. ve Tic. A.Ş.",
+    "GRSEL": "Gür-Sel Turizm Taşımacılık ve Servis Tic. A.Ş.",
+    "GZNMI": "Gezinomi Seyahat Turizm Tic. A.Ş.",
+    "KLSYN": "Koleksiyon Mobilya Sanayi A.Ş.",
+    "HTTBT": "Hitit Bilgisayar Hizmetleri A.Ş.",
+    "INVES": "Investco Holding A.Ş.",
+    "DAPGM": "Dap Gayrimenkul Geliştirme A.Ş.",
+    "HUNER": "Hun Yenilenebilir Enerji Üretim A.Ş.",
+    "PNLSN": "Panelsan Çatı Cephe Sistemleri San. ve Tic. A.Ş.",
+    "ERCB": "Erciyas Çelik Boru San. A.Ş.",
+    "PSGYO": "Pasifik Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "PCILT": "Pc İletişim ve Medya Hizmetleri San. Tic. A.Ş.",
+    "GMTAS": "Gimat Mağazacılık San. ve Tic. A.Ş.",
+    "KONKA": "Konya Kağıt San. ve Tic. A.Ş.",
+    "MOBTL": "Mobiltel İletişim Hizmetleri San. ve Tic. A.Ş.",
+    "MIATK": "Mia Teknoloji A.Ş.",
+    "ISSEN": "İşbir Sentetik Dokuma Sanayi A.Ş.",
+    "ELITE": "Elite Naturel Organik Gıda San. ve Tic. A.Ş.",
+    "ARASE": "Doğu Aras Enerji Yatırımları A.Ş.",
+    "ULUFA": "Ulusal Faktoring A.Ş.",
+    "IHAAS": "İhlas Haber Ajansı A.Ş.",
+    "ANGEN": "Anatolia Tanı ve Biyoteknoloji Ürünleri Ar-Ge San. ve Tic. A.Ş.",
+    "HEDEF": "Hedef Holding A.Ş.",
+    "GLCVY": "Gelecek Varlık Yönetimi A.Ş.",
+    "MAGEN": "Margün Enerji Üretim San. ve Tic. A.Ş.",
+    "KIMMR": "Ersan Alışveriş Hizmetleri ve Gıda San. Tic. A.Ş.",
+    "TEZOL": "Europap Tezol Kağıt San. ve Tic. A.Ş.",
+    "YEOTK": "Yeo Teknoloji Enerji ve Endüstri A.Ş.",
+    "EGEPO": "Nasmed Özel Sağlık Hizmetleri Ticaret A.Ş.",
+    "BRLSM": "Birleşim Mühendislik Isıtma Soğutma Havalandırma San. ve Tic. A.Ş.",
+    "GESAN": "Girişim Elektrik Sanayi Taahhüt ve Tic. A.Ş.",
+    "KZBGY": "Kızılbük Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "GENIL": "Gen İlaç ve Sağlık Ürünleri San. ve Tic. A.Ş.",
+    "MANAS": "Manas Enerji Yönetimi San. ve Tic. A.Ş.",
+    "A1YEN": "A1 Yenilenebilir Enerji Üretim A.Ş.",
+    "ESCAR": "Escar Turizm Taşımacılık Ticaret A.Ş.",
+    "VBTYZ": "Vbt Yazılım A.Ş.",
+    "KTSKR": "Kütahya Şeker Fabrikası A.Ş.",
+    "EDATA": "E-Data Teknoloji Pazarlama A.Ş.",
+    "MEDTR": "Meditera Tıbbi Malzeme San. ve Tic. A.Ş.",
+    "SELVA": "Selva Gıda Sanayi A.Ş.",
+    "BASGZ": "Başkent Doğalgaz Dağıtım Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "OYYAT": "Oyak Yatırım Menkul Değerler A.Ş.",
+    "BMSCH": "Bms Çelik Hasır San. ve Tic. A.Ş.",
+    "UNLU": "Ünlü Yatırım Holding A.Ş.",
+    "BOBET": "Boğaziçi Beton San. ve Tic. A.Ş.",
+    "ATATP": "Atp Yazılım ve Teknoloji A.Ş.",
+    "MERCN": "Mercan Kimya San. ve Tic. A.Ş.",
+    "KLKIM": "Kalekim Kimyevi Maddeler San. ve Tic. A.Ş.",
+    "PENTA": "Penta Teknoloji Ürünleri Dağıtım Ticaret A.Ş.",
+    "ZRGYO": "Ziraat Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "CANTE": "Çan2 Termik A.Ş.",
+    "AYDEM": "Aydem Yenilenebilir Enerji A.Ş.",
+    "BIOEN": "Biotrend Çevre ve Enerji Yatırımları A.Ş.",
+    "GWIND": "Galata Wind Enerji A.Ş.",
+    "TUREX": "Tureks Turizm Taşımacılık A.Ş.",
+    "QUAGR": "Qua Granite Hayal Yapı ve Ürünleri San. Tic. A.Ş.",
+    "MTRKS": "Matriks Finansal Teknolojiler A.Ş.",
+    "NTGAZ": "Naturelgaz Sanayi ve Ticaret A.Ş.",
+    "ISKPL": "Işık Plastik Sanayi ve Dış Ticaret Pazarlama A.Ş.",
+    "ARZUM": "Arzum Elektrikli Ev Aletleri San. ve Tic. A.Ş.",
+    "KRVGD": "Kervan Gıda San. ve Tic. A.Ş.",
+    "ESEN": "Esenboğa Elektrik Üretim A.Ş.",
+    "DNISI": "Dinamik Isı Yalıtım Malzemeleri San. ve Tic. A.Ş.",
+    "FADE": "Fade Gıda Yatırım San. ve Tic. A.Ş.",
+    "BAYRK": "Bayrak Ebt Taban San. ve Tic. A.Ş.",
+    "ARDYZ": "Ard Grup Bilişim Teknolojileri A.Ş.",
+    "PAPIL": "Papilon Savunma Teknoloji ve Tic. A.Ş.",
+    "YKSLN": "Yükselen Çelik A.Ş.",
+    "NATEN": "Naturel Yenilenebilir Enerji A.Ş.",
+    "DERHL": "Derlüks Yatırım Holding A.Ş.",
+    "CEOEM": "Ceo Event Medya A.Ş.",
+    "SMART": "Smartiks Yazılım A.Ş.",
+    "FORMT": "Formet Çelik Kapı San. ve Tic. A.Ş.",
+    "KFEIN": "Kafein Yazılım Hizmetleri Ticaret A.Ş.",
+    "SOKM": "Şok Marketler Ticaret A.Ş.",
+    "PEKGY": "Peker Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "MPARK": "MLP Sağlık Hizmetleri A.Ş.",
+    "ENJSA": "Enerjisa Enerji A.Ş.",
+    "TLMAN": "Trabzon Liman İşletmeciliği A.Ş.",
+    "SAFKR": "Safkar Ege Soğutmacılık Klima Soğuk Hava Tesisleri İhr. İth. San. ve Tic. A.Ş.",
+    "MAVI": "Mavi Giyim San. ve Tic. A.Ş.",
+    "FONET": "Fonet Bilgi Teknolojileri A.Ş.",
+    "MSGYO": "Mistral Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ISDMR": "İskenderun Demir ve Çelik A.Ş.",
+    "VERTU": "Verusaturk Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "BNTAS": "Bantaş Bandırma Ambalaj San. ve Tic. A.Ş.",
+    "HDFGS": "Hedef Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "AGESA": "Agesa Hayat ve Emeklilik A.Ş.",
+    "ULUUN": "Ulusoy Un San. ve Tic. A.Ş.",
+    "ULUSE": "Ulusoy Elektrik İmalat Taahhüt Tic. A.Ş.",
+    "IZFAS": "İzmir Fırça San. Ve Tic. A.Ş.",
+    "LIDFA": "Lider Faktoring A.Ş.",
+    "PAMEL": "Pamel Yenilenebilir Elektrik Üretimi A.Ş.",
+    "TUCLK": "Tuğçelik Alüminyum ve Metal Mamulleri San. Ve Tic. A.Ş.",
+    "RTALB": "Rta Labaratuvarları Biyolojik Ürünler İlaç ve Makine San. Tic. A.Ş.",
+    "KRGYO": "Körfez Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "POLTK": "Politeknik Metal San. ve Tic. A.Ş.",
+    "GEDZA": "Gediz Ambalaj San. ve Tic. A.Ş.",
+    "TMPOL": "Temapol Polimer Plastik ve İnşaat San. Tic. A.Ş.",
+    "YAYLA": "Yayla Enerji Turizm Ve İnşaat Tic. A.Ş.",
+    "VERUS": "Verusa Holding A.Ş.",
+    "YGGYO": "Yeni Gimat Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "TURGG": "Türker Proje Gayrimenkul ve Yatırım Geliştirme A.Ş.",
+    "SAYAS": "Say Yenilenebilir Enerji Ekipmanları San. ve Tic. A.Ş.",
+    "OTTO": "Otto Holding A.Ş.",
+    "PAGYO": "Panora Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ODAS": "Odaş Elektrik Üretim San. Tic. A.Ş.",
+    "PGSUS": "Pegasus Hava Taşımacılığı A.Ş.",
+    "SRVGY": "Servet Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "HLGYO": "Halk Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "AKSGY": "Akiş Gayrımenkul Yatırım Ortaklığı A.Ş.",
+    "AVHOL": "Avrupa Yatırım Holding A.Ş.",
+    "TMSN": "Tümosan Motor ve Traktör Sanayi A.Ş.",
+    "BERA": "Bera Holding A.Ş.",
+    "LYDYE": "Lydia Yeşil Enerji Kaynakları A.Ş.",
+    "KUYAS": "Kuyaş Yatırım A.Ş.",
+    "JANTS": "Jantsa Jant San. ve Tic. A.Ş.",
+    "DENGE": "Denge Yatırım Holding A.Ş.",
+    "ETILR": "Etiler Gıda ve Ticari Yatırımlar San. ve Tic. A.Ş.",
+    "ACSEL": "Acıselsan Acıpayam Selüloz San. ve Tic. A.Ş.",
+    "TGSAS": "Tgs Dış Ticaret A.Ş.",
+    "POLHO": "Polisan Holding A.Ş.",
+    "OSTIM": "Ostim Endüstriyel Yatırımlar ve İşletme A.Ş.",
+    "TKNSA": "Teknosa İç ve Dış Ticaret A.Ş.",
+    "ORGE": "Orge Enerji Elektrik Taahhüt A.Ş.",
+    "SANFM": "Sanifoam Sünger San. ve Tic. A.Ş.",
+    "BEYAZ": "Beyaz Filo Oto Kiralama A.Ş.",
+    "NIBAS": "Niğbaş Niğde Beton San. ve Tic. A.Ş.",
+    "OSMEN": "Osmanlı Yatırım Menkul Değerler A.Ş.",
+    "OZKGY": "Özak Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "AVOD": "(Avod) A.V.O.D. Kurutulmuş Gıda ve Tarım Ürünleri San. Tic. A.Ş.",
+    "ADESE": "Adese Gayrimenkul Yatırım A.Ş.",
+    "INFO": "İnfo Yatırım Menkul Değerler A.Ş.",
+    "GLRYH": "Güler Yatırım Holding A.Ş.",
+    "DAGI": "Dagi Giyim San. ve Tic. A.Ş.",
+    "KRONT": "Kron Teknoloji A.Ş.",
+    "BLCYT": "Bilici Yatırım San. ve Tic. A.Ş.",
+    "YAPRK": "Yaprak Süt ve Besi Çiftlikleri San. ve Tic. A.Ş.",
+    "AKFGY": "Akfen Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "KLGYO": "Kiler Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ZEDUR": "Zedur Enerji Elektrik Üretim A.Ş.",
+    "LKMNH": "Lokman Hekim Engürüsağ Sağlık Turizm Eğitim Hizmetleri ve İnşaat Taahhüt A.Ş.",
+    "HATEK": "Hateks Hatay Tekstil İşletmeleri A.Ş.",
+    "DESPC": "Despec Bilgisayar Paz. ve Tic. A.Ş.",
+    "DOCO": "DO &#038; CO Aktiengesellschaft",
+    "EKGYO": "Emlak Konut Gayrimenkul Yatırım A.Ş.",
+    "KATMR": "Katmerciler Araç Üstü Ekipman San. ve Tic. A.Ş.",
+    "IHYAY": "İhlas Yayın Holding A.Ş.",
+    "TRGYO": "Torunlar Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "MRGYO": "Martı Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "GEDIK": "Gedik Yatırım Menkul Değerler A.Ş.",
+    "RYGYO": "Reysaş Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "CEMAS": "Çemaş Döküm Sanayi A.Ş.",
+    "ANELE": "Anel Elektrik Proje Taahhüt ve Tic. A.Ş.",
+    "IHGZT": "İhlas Gazetecilik A.Ş.",
+    "AKSEN": "Aksa Enerji Üretim A.Ş.",
+    "TSGYO": "Tskb Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "TRALT": "Türk Altın İşletmeleri A.Ş.",
+    "GOZDE": "Gözde Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "LRSHO": "Loras Holding A.Ş.",
+    "TTKOM": "Türk Telekomünikasyon A.Ş.",
+    "TKFEN": "Tekfen Holding A.Ş.",
+    "ALBRK": "Albaraka Türk Katılım Bankası A.Ş.",
+    "SNGYO": "Sinpaş Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ISMEN": "İş Yatırım Menkul Değerler A.Ş.",
+    "HALKB": "Türkiye Halk Bankası A.Ş.",
+    "TAVHL": "Tav Havalimanları Holding A.Ş.",
+    "UFUK": "Ufuk Yatırım Yönetim ve Gayrimenkul A.Ş.",
+    "KAREL": "Karel Elektronik San. ve Tic. A.Ş.",
+    "INGRM": "Ingram Micro Bilişim Sistemleri A.Ş.",
+    "CCOLA": "Coca-Cola İçecek A.Ş.",
+    "SELEC": "Selçuk Ecza Deposu Tic. ve San. A.Ş.",
+    "VESBE": "Vestel Beyaz Eşya San. ve Tic. A.Ş.",
+    "DGATE": "Datagate Bilgisayar Malzemeleri Ticaret A.Ş.",
+    "RYSAS": "Reysaş Taşımacılık ve Lojistik Ticaret A.Ş.",
+    "VAKBN": "Türkiye Vakıflar Bankası T.A.O.",
+    "BIMAS": "Bim Birleşik Mağazalar A.Ş.",
+    "MARKA": "Marka Yatırım Holding A.Ş.",
+    "TSPOR": "Trabzonspor Sportif Yatırım ve Ticaret A.Ş.",
+    "ISGSY": "İş Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "INDES": "İndeks Bilgisayar Sistemleri Mühendislik San. ve Tic. A.Ş.",
+    "DOAS": "Doğuş Otomotiv Servis ve Ticaret A.Ş.",
+    "TTRAK": "Türk Traktör ve Ziraat Makineleri A.Ş.",
+    "DESA": "Desa Deri San. ve Tic. A.Ş.",
+    "YESIL": "Yeşil Yatırım Holding A.Ş.",
+    "FENER": "Fenerbahçe Fulbol A.Ş.",
+    "GEREL": "Gersan Elektrik Tic. San. A.Ş.",
+    "TRMET": "TR Anadolu Metal Madencilik İşletmeleri A.Ş.",
+    "BLUME": "Blume Metal Kimya A.Ş.",
+    "GSRAY": "Galatasaray Sportif Sınai ve Ticari Yatırımlar A.Ş.",
+    "BJKAS": "Beşiktaş Futbol Yatırımları San. ve Tic. A.Ş.",
+    "ALKA": "Alkim Kağıt San. ve Tic. A.Ş.",
+    "ARENA": "Arena Bilgisayar San. ve Tic. A.Ş.",
+    "LINK": "Link Bilgisayar Sistemleri Yazılımı ve Donanımı San. ve Tic. A.Ş.",
+    "TEKTU": "Tek-Art İnşaat Ticaret Turizm Sanayi ve Yatırımlar A.Ş.",
+    "MNDRS": "Menderes Tekstil San. ve Tic. A.Ş.",
+    "ESCOM": "Escort Teknoloji Yatırım A.Ş.",
+    "TCELL": "Turkcell İletişim Hizmetleri A.Ş.",
+    "ICUGS": "Icu Girişim Sermayesi Yatırım Ortaklığı A.Ş.",
+    "AKENR": "Akenerji Elektrik Üretim A.Ş.",
+    "AYEN": "Ayen Enerji A.Ş.",
+    "TRENJ": "TR Doğal Enerji Kaynakları Araştırma ve Üretim A.Ş.",
+    "RUZYE": "Ruzy Madencilik ve Enerji Yatırımları San. ve Tic. A.Ş.",
+    "ZOREN": "Zorlu Enerji Elektrik Üretim A.Ş.",
+    "LOGO": "Logo Yazılım San. ve Tic. A.Ş.",
+    "BSOKE": "Batısöke Söke Çimento Sanayii T.A.Ş.",
+    "BIGTK": "Big Medya Teknoloji A.Ş.",
+    "ISFIN": "İş Finansal Kiralama A.Ş.",
+    "ALKIM": "Alkim Alkali Kimya A.Ş.",
+    "ANHYT": "Anadolu Hayat Emeklilik A.Ş.",
+    "NUHCM": "Nuh Çimento Sanayi A.Ş.",
+    "KARSN": "Karsan Otomotiv Sanayii ve Tic. A.Ş.",
+    "AGHOL": "AG Anadolu Grubu Holding A.Ş.",
+    "AKSUE": "Aksu Enerji ve Ticaret A.Ş.",
+    "NUGYO": "Nurol Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "IHLGM": "İhlas Gayrimenkul Proje Geliştirme ve Tic. A.Ş.",
+    "ISGYO": "İş Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "GSDHO": "Gsd Holding A.Ş.",
+    "INVEO": "Inveo Yatırım Holding A.Ş.",
+    "ECZYT": "Eczacıbaşı Yatırım Holding Ortaklığı A.Ş.",
+    "IEYHO": "Işıklar Enerji ve Yapı Holding A.Ş.",
+    "ARSAN": "Arsan Holding A.Ş.",
+    "DUNYH": "Dünya Holding A.Ş.",
+    "KGYO": "Koray Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "KRDMD": "Kardemir Karabük Demir Çelik San. ve Tic. A.Ş.",
+    "EMKEL": "Emek Elektrik Endüstrisi A.Ş.",
+    "PENGD": "Penguen Gıda Sanayi A.Ş.",
+    "VAKKO": "Vakko Tekstil ve Hazır Giyim Sanayi İşletmeleri A.Ş.",
+    "METRO": "Metro Ticari ve Mali Yatırımlar Holding A.Ş.",
+    "CMBTN": "Çimbeton Hazırbeton ve Prefabrik Yapı Elemanları San. ve Tic. A.Ş.",
+    "PRKME": "Park Elektrik Üretim Madencilik San. ve Tic. A.Ş.",
+    "KLMSN": "Klimasan Klima San. ve Tic. A.Ş.",
+    "KRSTL": "Kristal Kola ve Meşrubat San. Tic. A.Ş.",
+    "RAYSG": "Ray Sigorta A.Ş.",
+    "DMSAS": "Demisaş Döküm Emaye Mamülleri San. A.Ş.",
+    "SAHOL": "Hacı Ömer Sabancı Holding A.Ş.",
+    "ASUZU": "Anadolu Isuzu Otomotiv San. ve Tic. A.Ş.",
+    "SKBNK": "Şekerbank T.A.Ş.",
+    "VKGYO": "Vakıf Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ALGYO": "Alarko Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "CLEBI": "Çelebi Hava Servisi A.Ş.",
+    "BRYAT": "Borusan Yatırım ve Pazarlama A.Ş.",
+    "SASA": "Sasa Polyester Sanayi A.Ş.",
+    "RALYH": "Ral Yatırım Holding A.Ş.",
+    "ULKER": "Ülker Bisküvi Sanayi A.Ş.",
+    "YATAS": "Yataş Yatak ve Yorgan San. Tic. A.Ş.",
+    "KNFRT": "Konfrut Tarım A.Ş.",
+    "AVGYO": "Avrasya Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "ADEL": "Adel Kalemcilik Tic. Ve San. A.Ş.",
+    "AKCNS": "Akçansa Çimento San. ve Tic. A.Ş.",
+    "DZGYO": "Deniz Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "KAPLM": "Kaplamin Ambalaj San. ve Tic. A.Ş.",
+    "BOSSA": "Bossa Tic. ve San. İşletmeleri T.A.Ş.",
+    "GLYHO": "Global Yatırım Holding A.Ş.",
+    "OTKAR": "Otokar Otomotiv ve Savunma Sanayi A.Ş.",
+    "FRIGO": "Frigo-Pak Gida Maddeleri San. ve Tic. A.Ş.",
+    "SKTAS": "Söktaş Tekstil San. ve Tic. A.Ş.",
+    "BTCIM": "Batıçim Batı Anadolu Çimento Sanayii A.Ş.",
+    "GOLTS": "Göltaş Göller Bölgesi Çimento San. ve Tic. A.Ş.",
+    "GSDDE": "Gsd Denizcilik Gayrimenkul İnşaat San. ve Tic. A.Ş.",
+    "CEMTS": "Çemtaş Çelik Makina San. ve Tic. A.Ş.",
+    "AKGRT": "Aksigorta A.Ş.",
+    "TUKAS": "Tukaş Gıda San. ve Tic. A.Ş.",
+    "AEFES": "Anadolu Efes Biracılık ve Malt Sanayii A.Ş.",
+    "TURSG": "Türkiye Sigorta A.Ş.",
+    "MERKO": "Merko Gıda San. ve Tic. A.Ş.",
+    "BRSAN": "Borusan Birleşik Boru Fabrikaları San. ve Tic. A.Ş.",
+    "OZGYO": "Özderici Gayrimenkul Yatırım Ortaklığı A.Ş.",
+    "DARDL": "Dardanel Önentaş Gıda San. A.Ş.",
+    "BESLR": "Besler Gıda ve Kimya San. ve Tic. A.Ş.",
+    "EPLAS": "Egeplast Ege Plastik Tic. ve San. A.Ş.",
+    "IHLAS": "İhlas Holding A.Ş.",
+    "GARFA": "Garanti Faktoring A.Ş.",
+    "BFREN": "Bosch Fren Sistemleri San. ve Tic. A.Ş.",
+    "EGPRO": "Ege Profil Tic. ve San. A.Ş.",
+    "ANSGR": "Anadolu Anonim Türk Sigorta Şirketi",
+    "LYDHO": "Lydia Holding A.Ş.",
+    "TATGD": "Tat Gıda Sanayi A.Ş.",
+    "DOHOL": "Doğan Sirketler Grubu Holding A.Ş.",
+    "NETAS": "Netaş Telekomünikasyon A.Ş.",
+    "BANVT": "Banvit Bandırma Vitaminli Yem San. A.Ş.",
+    "BURCE": "Burçelik Bursa Çelik Döküm San. A.Ş.",
+    "TRCAS": "Turcas Holding A.Ş.",
+    "HURGZ": "Hürriyet Gazetecilik ve Matbaacılık A.Ş.",
+    "ALARK": "Alarko Holding A.Ş.",
+    "ALCAR": "Alarko Carrier San. ve Tic. A.Ş.",
+    "TEHOL": "Tera Yatırım Teknoloji Holding A.Ş.",
+    "PKENT": "Petrokent Turizm A.Ş.",
+    "DITAS": "Ditaş Bdy Yedek Parça İmalat ve Teknik A.Ş.",
+    "DURDO": "Duran Doğan Basım ve Ambalaj San. A.Ş.",
+    "CRFSA": "CarrefourSA Carrefour Sabancı Ticaret Merkezi A.Ş.",
+    "TUPRS": "Tüpraş Türkiye Petrol Rafinerileri A.Ş.",
+    "VAKFN": "Vakıf Finansal Kiralama A.Ş.",
+    "AFYON": "Afyon Çimento San. T.A.Ş.",
+    "MGROS": "Migros T.A.Ş.",
+    "MNDTR": "Mondi Turkey Oluklu Mukavva Kağıt ve Ambalaj San. A.Ş.",
+    "EDIP": "Edip Gayrimenkul Yatırım San. ve Tic. A.Ş.",
+    "TOASO": "Tofaş Türk Otomobil Fabrikası A.Ş.",
+    "THYAO": "Türk Hava Yolları A.O.",
+    "USAK": "Uşak Seramik Sanayii A.Ş.",
+    "MRSHL": "Marshall Boya ve Vernik San. A.Ş.",
+    "KONYA": "Konya Çimento Sanayii A.Ş.",
+    "PARSN": "Parsan Makina Parçaları Sanayii A.Ş.",
+    "KUTPO": "Kütahya Porselen Sanayii A.Ş.",
+    "FMIZP": "Federal Mogul İzmit Piston ve Pim Üretim Tesisleri A.Ş.",
+    "ASELS": "Aselsan Elektronik San. ve Tic. A.Ş.",
+    "DGNMO": "Doğanlar Mobilya Grubu İmalat San. ve Tic. A.Ş.",
+    "AKBNK": "Akbank T.A.Ş.",
+    "PETKM": "Petkim Petrokimya Holding A.Ş.",
+    "VESTL": "Vestel Elektronik San. ve Tic. A.Ş.",
+    "ECILC": "Eis Eczacıbaşı İlaç Sınai ve Finansal Yatırımlar San. ve Tic. A.Ş.",
+    "GARAN": "Türkiye Garanti Bankası A.Ş.",
+    "ICBCT": "Icbc Turkey Bank A.Ş.",
+    "YUNSA": "Yünsa Yünlü San. ve Tic. A.Ş.",
+    "INTEM": "İntema İnşaat ve Tesisat Malz. Yat. ve Paz. A.Ş.",
+    "MARTI": "Martı Otel İşletmeleri A.Ş.",
+    "GENTS": "Gentaş Dekoratif Yüzeyler San. ve Tic. A.Ş.",
+    "NTHOL": "Net Holding A.Ş.",
+    "TBORG": "Türk Tuborg Bira ve Malt Sanayii A.Ş.",
+    "BUCIM": "Bursa Çimento Fabrikası A.Ş.",
+    "ALCTL": "Alcatel Lucent Teletaş Telekomunikasyon A.Ş.",
+    "AYGAZ": "Aygaz A.Ş.",
+    "PINSU": "Pınar Su San. ve Tic. A.Ş.",
+    "AYCES": "Altın Yunus Çesme Turistik Tesisler A.Ş.",
+    "MAALT": "Marmaris Altınyunus Turistik Tesisleri A.Ş.",
+    "DYOBY": "Dyo Boya Fabrikaları San. ve Tic. A.Ş.",
+    "OYAKC": "Oyak Çimento Fabrikaları A.Ş.",
+    "YKBNK": "Yapı ve Kredi Bankası A.Ş.",
+    "EGEEN": "Ege Endüstri ve Ticaret A.Ş.",
+    "TSKB": "Türkiye Sınai Kalkınma Bankası A.Ş.",
+    "DEVA": "Deva Holding A.Ş.",
+    "PETUN": "Pınar Entegre Et ve Un Sanayi A.Ş.",
+    "PNSUT": "Pınar Süt Mamulleri Sanayi A.Ş.",
+    "MAKTK": "Makina Takım Endustrisi A.Ş.",
+    "BAGFS": "Bagfaş Bandırma Gübre Fabrikaları A.Ş.",
+    "IZMDC": "İzmir Demir Çelik Sanayi A.Ş.",
+    "ARCLK": "Arçelik A.Ş.",
+    "PRKAB": "Türk Prysmian Kablo ve Sistemleri A.Ş.",
+    "GOODY": "Goodyear Lastikleri T.A.Ş.",
+    "AKSA": "Aksa Akrilik Kimya Sanayii A.Ş.",
+    "FROTO": "Ford Otomotiv Sanayi A.Ş.",
+    "SISE": "Türkiye Şişe ve Cam Fabrikaları A.Ş.",
+    "EREGL": "Ereğli Demir ve Çelik Fabrikaları T.A.Ş.",
+    "HEKTS": "Hektaş Ticaret T.A.Ş.",
+    "DOKTA": "Döktaş Dökümcülük Tic. ve San. A.Ş.",
+    "KARTN": "Kartonsan Karton San. ve Tic. A.Ş.",
+    "KCHOL": "Koç Holding A.Ş.",
+    "CIMSA": "Çimsa Çimento San. ve Tic. A.Ş.",
+    "ISCTR": "Türkiye İş Bankası A.Ş. (C)",
+    "BRISA": "Brisa Bridgestone Sabancı Lastik San. ve Tic. A.Ş.",
+    "EGGUB": "Ege Gübre Sanayi A.Ş.",
+    "KORDS": "Kordsa Teknik Tekstil A.Ş.",
+    "GUBRF": "Gübre Fabrikaları T.A.Ş.",
+    "CELHA": "Çelik Halat ve Tel Sanayi A.Ş.",
+    "ENKAI": "Enka İnşaat ve Sanayi A.Ş.",
+    "SARKY": "Sarkuysan Elektrolit Bakır San. ve Tic. A.Ş.",
+    "MERIT": "Merit Turizm Yatırım ve İşletme A.Ş."
+};
+
+// GERÇEK 2025 YILI BIST SEKTÖREL GETİRİ VERİLERİ (SABİT REFERANS)
+const ALL_SECTORS_DATA = [
+    { name: "Teknoloji & Yazılım", annualReturn: 104.4, marketCap: "180 Mr TL", leader: "MIATK" },
+    { name: "Savunma Sanayii", annualReturn: 68.5, marketCap: "380 Mr TL", leader: "ASELS" },
+    { name: "Enerji & Yenilenebilir", annualReturn: 52.4, marketCap: "290 Mr TL", leader: "ASTOR" },
+    { name: "Holdingler & Yatırım", annualReturn: 34.2, marketCap: "550 Mr TL", leader: "KCHOL" },
+    { name: "Demir Çelik & Sanayi", annualReturn: 24.8, marketCap: "170 Mr TL", leader: "EREGL" },
+    { name: "Perakende & Gıda", annualReturn: 18.5, marketCap: "300 Mr TL", leader: "BIMAS" },
+    { name: "Gayrimenkul (GYO)", annualReturn: 15.2, marketCap: "140 Mr TL", leader: "EKGYO" },
+    { name: "Bankacılık & Finans", annualReturn: 13.6, marketCap: "620 Mr TL", leader: "GARAN" },
+    { name: "Otomotiv Sanayi", annualReturn: 11.2, marketCap: "360 Mr TL", leader: "FROTO" },
+    { name: "Havacılık & Ulaştırma", annualReturn: 1.6, marketCap: "450 Mr TL", leader: "THYAO" }
+];
+
+type TopTab = 'gainers' | 'losers' | 'volume';
+
+// GÜVENLİ COMPACT SAYI FORMATLAYICI (BIST Tarayıcısı ile 100% Uyumlu Hacim Formatı)
+function formatCompactNumber(val: number | null | undefined): string {
+  if (val == null || !Number.isFinite(val) || val <= 0) return "-";
+  const abs = Math.abs(val);
+  const sign = val < 0 ? "-" : "";
+  if (abs >= 1_000_000_000_000) {
+    return `${sign}${(abs / 1_000_000_000_000).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} T`;
+  }
+  if (abs >= 1_000_000_000) {
+    return `${sign}${(abs / 1_000_000_000).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} B`;
+  }
+  if (abs >= 1_000_000) {
+    return `${sign}${(abs / 1_000_000).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}${(abs / 1_000).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} K`;
+  }
+  return `${sign}${abs.toLocaleString("tr-TR")}`;
+}
+
+// SEKTÖR HEATMAP DİNAMİK RENK YOĞUNLUĞU HESAPLAYICI (BELİRGİN AÇIK SEVİYELER)
+function getSectorHeatmapStyle(annualReturn: number, isSelected: boolean) {
+  if (isSelected) {
+    return "bg-[#0E1E38] text-white border-[#78B8F5] shadow-md ring-2 ring-[#78B8F5]/30 font-normal";
+  }
+
+  if (annualReturn >= 90) {
+    // En Güçlü Yeşil (+100%+)
+    return "bg-emerald-950/20 border-emerald-600/70 text-emerald-950 hover:bg-emerald-950/30";
+  } else if (annualReturn >= 60) {
+    // Güçlü Yeşil (+60% - +90%)
+    return "bg-emerald-900/15 border-emerald-500/60 text-emerald-900 hover:bg-emerald-900/25";
+  } else if (annualReturn >= 40) {
+    // Orta Güçlü Yeşil (+40% - +60%)
+    return "bg-emerald-800/12 border-emerald-400/50 text-emerald-900 hover:bg-emerald-800/20";
+  } else if (annualReturn >= 25) {
+    // Orta/Açık Yeşil (+25% - +40%)
+    return "bg-emerald-700/8 border-emerald-300/40 text-emerald-800 hover:bg-emerald-700/15";
+  } else if (annualReturn >= 15) {
+    // Hafif Yeşil (+15% - +25%)
+    return "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70";
+  } else if (annualReturn > 0) {
+    // Çok Hafif Yeşil (>0% - +15%)
+    return "bg-emerald-50/40 border-emerald-100 text-emerald-700 hover:bg-emerald-50";
+  } else if (annualReturn === 0) {
+    return "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100";
+  } else {
+    return "bg-rose-50/80 border-rose-200/60 text-rose-800 hover:bg-rose-100/80";
+  }
+}
+
+// SEKTÖR GETİRİ ROZETİ STİLİ
+function getSectorReturnBadgeStyle(annualReturn: number, isSelected: boolean) {
+  if (isSelected) {
+    return "bg-white/20 text-white border-white/30";
+  }
+  if (annualReturn >= 90) {
+    return "bg-emerald-700 text-white border-emerald-800 font-normal shadow-2xs";
+  } else if (annualReturn >= 60) {
+    return "bg-emerald-600 text-white border-emerald-700 font-normal shadow-2xs";
+  } else if (annualReturn >= 40) {
+    return "bg-emerald-500 text-white border-emerald-600 font-normal shadow-2xs";
+  } else if (annualReturn >= 25) {
+    return "bg-emerald-100 text-emerald-900 border-emerald-300 font-normal";
+  } else if (annualReturn >= 15) {
+    return "bg-emerald-50 text-emerald-800 border-emerald-200 font-bold";
+  } else if (annualReturn > 0) {
+    return "bg-slate-100 text-emerald-700 border-slate-200 font-bold";
+  }
+  return "bg-rose-100 text-rose-800 border-rose-200 font-bold";
+}
+
+// GÜNÜN ENLERİ & TABLO YAZI RENGİ HESAPLAYICI (KUTUSUZ - SADE YAZI)
+function getChangeBadgeStyle(change: number) {
+  if (change > 0) return "text-emerald-600 font-normal";
+  if (change < 0) return "text-rose-600 font-normal";
+  return "text-slate-500 font-bold";
+}
+
+export default function AssetsPage() {
+    const { resolvedTheme } = useTheme();
+    const isDark = resolvedTheme === "dark";
+    const [selectedSector, setSelectedSector] = useState<string | null>(null);
+    const [activeTopTab, setActiveTopTab] = useState<TopTab>('gainers');
+
+    // CANLI BİST SCREENER VERİSİ (Aşağıdaki BIST Tarayıcısı ile 100% Senkron Tek Doğruluk Kaynağı)
+    const [screenerStocks, setScreenerStocks] = useState<BistScreenerStockItem[]>([]);
+    const [bist100Quote, setBist100Quote] = useState<{ price: number; changePercent: number } | null>(null);
+
+    const stockSectionRef = useRef<HTMLDivElement>(null);
+
+    // Canlı Piyasa Verisini Çek
+    const fetchLivePrices = async () => {
+        try {
+            // 1. Canlı BIST Screener Verisi (Günün Enleri ve alt tarayıcı senkronizasyonu)
+            const resScreener = await fetch("/api/bist/screener");
+            if (resScreener.ok) {
+                const sJson = await resScreener.json();
+                if (sJson && sJson.success && Array.isArray(sJson.data)) {
+                    setScreenerStocks(sJson.data);
+                }
+            }
+
+            // 2. Canlı BIST 100 Endeksi (Yahoo Finance via /api/finance)
+            const resBist100 = await fetch("/api/finance?symbols=XU100.IS");
+            if (resBist100.ok) {
+                const json100 = await resBist100.json();
+                if (json100 && Array.isArray(json100.results) && json100.results.length > 0) {
+                    const q = json100.results[0];
+                    if (q && typeof q.regularMarketPrice === 'number') {
+                        setBist100Quote({
+                            price: q.regularMarketPrice,
+                            changePercent: q.regularMarketChangePercent || 0
+                        });
+                    }
+                }
+            }
+        } catch (e) {
+            console.error("Live market data fetch failed:", e);
+        }
+    };
+
+    useEffect(() => {
+        fetchLivePrices();
+        const interval = setInterval(fetchLivePrices, 60000);
+
+        if (typeof window !== "undefined") {
+            const params = new URLSearchParams(window.location.search);
+            const sec = params.get("sector");
+            if (sec) {
+                setSelectedSector(sec);
+                setTimeout(() => {
+                    stockSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+                }, 400);
+            }
+        }
+
+        return () => clearInterval(interval);
+    }, []);
+
+    // GÜNÜN ENLERİ (DOĞRUDAN AŞAĞIDAKİ BIST TARAYICI VERİSİNDEN DERLENMİŞ 100% TUTARLI LİSTE)
+    const validScreenerItems = useMemo(() => {
+        return screenerStocks.filter(s => s && typeof s.price === "number" && !isNaN(s.price) && s.price > 0);
+    }, [screenerStocks]);
+
+    const topGainers = useMemo(() => {
+        if (validScreenerItems.length === 0) return [];
+        return [...validScreenerItems]
+            .filter(s => typeof s.changePercent === "number" && !isNaN(s.changePercent))
+            .sort((a, b) => (b.changePercent ?? 0) - (a.changePercent ?? 0))
+            .slice(0, 5)
+            .map(s => {
+                const high = s.high ?? 0;
+                const low = s.low ?? 0;
+                const price = s.price ?? 0;
+                const rangePercent = (high > low && price >= low)
+                    ? Math.max(0, Math.min(100, Math.round(((price - low) / (high - low)) * 100)))
+                    : null;
+                return {
+                    symbol: s.symbol,
+                    name: s.name || STOCK_NAMES[s.symbol] || s.symbol,
+                    price,
+                    change: s.changePercent ?? 0,
+                    changeAbs: s.changeAbs ?? 0,
+                    high,
+                    low,
+                    rangePercent,
+                    sector: s.sector || "BIST",
+                    volume: formatCompactNumber(s.volume)
+                };
+            });
+    }, [validScreenerItems]);
+
+    const topLosers = useMemo(() => {
+        if (validScreenerItems.length === 0) return [];
+        return [...validScreenerItems]
+            .filter(s => typeof s.changePercent === "number" && !isNaN(s.changePercent))
+            .sort((a, b) => (a.changePercent ?? 0) - (b.changePercent ?? 0))
+            .slice(0, 5)
+            .map(s => {
+                const high = s.high ?? 0;
+                const low = s.low ?? 0;
+                const price = s.price ?? 0;
+                const rangePercent = (high > low && price >= low)
+                    ? Math.max(0, Math.min(100, Math.round(((price - low) / (high - low)) * 100)))
+                    : null;
+                return {
+                    symbol: s.symbol,
+                    name: s.name || STOCK_NAMES[s.symbol] || s.symbol,
+                    price,
+                    change: s.changePercent ?? 0,
+                    changeAbs: s.changeAbs ?? 0,
+                    high,
+                    low,
+                    rangePercent,
+                    sector: s.sector || "BIST",
+                    volume: formatCompactNumber(s.volume)
+                };
+            });
+    }, [validScreenerItems]);
+
+    const topVolumeStocks = useMemo(() => {
+        if (validScreenerItems.length === 0) return [];
+        return [...validScreenerItems]
+            .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+            .slice(0, 5)
+            .map(s => {
+                const high = s.high ?? 0;
+                const low = s.low ?? 0;
+                const price = s.price ?? 0;
+                const rangePercent = (high > low && price >= low)
+                    ? Math.max(0, Math.min(100, Math.round(((price - low) / (high - low)) * 100)))
+                    : null;
+                return {
+                    symbol: s.symbol,
+                    name: s.name || STOCK_NAMES[s.symbol] || s.symbol,
+                    price,
+                    change: s.changePercent ?? 0,
+                    changeAbs: s.changeAbs ?? 0,
+                    high,
+                    low,
+                    rangePercent,
+                    sector: s.sector || "BIST",
+                    volume: formatCompactNumber(s.volume)
+                };
+            });
+    }, [validScreenerItems]);
+
+    // Sektör Tıklama & Tabloya Kaydırma
+    const handleSectorClick = (sectorName: string) => {
+        if (selectedSector === sectorName) {
+            setSelectedSector(null);
+        } else {
+            setSelectedSector(sectorName);
+        }
+        setTimeout(() => {
+            stockSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    };
+
+    return (
+        <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] space-y-6 w-full max-w-full overflow-x-hidden">
+            
+            {/* ========================================================================= */}
+            {/* 1. BÖLÜM: ÜST YARI — SEKTÖRLER YILLIK GETİRİLERİ (HEATMAP) & GÜNÜN ENLERİ */}
+            {/* ========================================================================= */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full items-stretch">
+                
+                {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ */}
+                <div
+                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
+                >
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">
+                                Sektörler Yıllık Getirileri
+                            </h2>
+                            {selectedSector && (
+                                <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200/70 font-semibold px-2 py-0.5 rounded-full">
+                                    Seçili: {selectedSector}
+                                </span>
+                            )}
+                        </div>
+                        {selectedSector && (
+                            <button
+                                onClick={() => setSelectedSector(null)}
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-medium flex items-center gap-1 transition-all"
+                            >
+                                <X className="w-3 h-3 text-rose-500" />
+                                Temizle
+                            </button>
+                        )}
+                    </div>
+
+                    {/* GETİRİ SÜTUN GRAFİĞİ (PROFESYONEL VE DERİN DEGRADELİ) */}
+                    <div className="relative flex-1 pt-3">
+                        <div className="absolute inset-x-0 top-3 bottom-12 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+                            {[100, 75, 50, 25, 0].map((value) => (
+                                <div key={value} className="border-t border-dashed border-slate-100 relative">
+                                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-300 bg-white pr-1">%{value}</span>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="relative grid grid-cols-6 gap-2 sm:gap-3 items-end pl-5 h-[260px]">
+                        {ALL_SECTORS_DATA.slice(0, 6).map((sector, idx) => {
+                            const isSelected = selectedSector === sector.name;
+                            const chartHeight = Math.max(16, Math.min(100, (sector.annualReturn / 110) * 100));
+                            const isTopPerformer = idx < 3;
+
+                            return (
+                                <button
+                                    key={sector.name}
+                                    onClick={() => handleSectorClick(sector.name)}
+                                    aria-pressed={isSelected}
+                                    title={`${sector.name}: +${sector.annualReturn}% — Lider: ${sector.leader}`}
+                                    className={cn(
+                                        "group h-full min-w-0 flex flex-col justify-end items-center rounded-xl outline-none transition-all duration-200",
+                                        isSelected && "bg-blue-50/50"
+                                    )}
+                                >
+                                    <div className={cn(
+                                        "mb-2 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap",
+                                        isSelected
+                                            ? "bg-[#071B42] text-white shadow-sm ring-1 ring-blue-500"
+                                            : "bg-slate-50 text-[#0E1E38] border border-slate-200/80 group-hover:bg-[#0E1E38] group-hover:text-white"
+                                    )}>
+                                        +{sector.annualReturn}%
+                                    </div>
+                                    <div className="w-full flex items-end justify-center h-[185px]">
+                                        <div className="w-full max-w-[48px] min-w-[20px] h-full bg-slate-100/50 rounded-t-xl relative flex items-end justify-center overflow-hidden">
+                                            <motion.div
+                                                initial={{ height: 0 }}
+                                                animate={{ height: `${chartHeight}%` }}
+                                                transition={{ duration: 0.72, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                                className={cn(
+                                                    "w-full rounded-t-xl transition-all duration-300 relative overflow-hidden",
+                                                    isSelected
+                                                        ? "bg-gradient-to-t from-[#020617] via-[#0E2B5D] to-[#2563EB] ring-2 ring-blue-500 shadow-md shadow-blue-900/30"
+                                                        : isTopPerformer
+                                                            ? "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#1D4ED8] group-hover:from-[#030C20] group-hover:to-[#2563EB]"
+                                                            : "bg-gradient-to-t from-[#0E1E38] via-[#1E3A8A] to-[#3B82F6] group-hover:from-[#071B42] group-hover:to-[#2563EB]"
+                                                )}
+                                            >
+                                                <div className="absolute inset-x-0 top-0 h-[2px] bg-sky-200/90 shadow-xs" />
+                                            </motion.div>
+                                        </div>
+                                    </div>
+                                    <div className="w-full pt-2 px-0.5 text-center">
+                                        <p className={cn(
+                                            "text-[10px] font-medium leading-tight line-clamp-2 min-h-[24px] transition-colors",
+                                            isSelected ? "text-blue-700 font-bold" : "text-[#0E1E38]"
+                                        )}>
+                                            {sector.name}
+                                        </p>
+                                        <p className="text-[9px] text-slate-400 mt-0.5 truncate font-medium">{sector.leader}</p>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                        </div>
+                    </div>
+                </div>
+
+                {/* SAĞ WIDGET: GÜNÜN ENLERİ (INSTITUTIONAL CLEAN TERMINAL) */}
+                <div
+                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
+                >
+                    {/* BAŞLIK VE SEKMELER */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">Günün Enleri</h2>
+
+                        {/* SEKMELER: Kutusuz Minimalist Editoryal Menü */}
+                        <div className="flex items-center gap-4 sm:gap-6 self-start sm:self-auto">
+                            <button
+                                onClick={() => setActiveTopTab('gainers')}
+                                className={cn(
+                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    activeTopTab === 'gainers' 
+                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                )}
+                            >
+                                <TrendingUp className={cn("w-3.5 h-3.5", activeTopTab === 'gainers' ? "text-emerald-600" : "text-slate-400")} />
+                                Kazandıranlar
+                            </button>
+                            <button
+                                onClick={() => setActiveTopTab('losers')}
+                                className={cn(
+                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    activeTopTab === 'losers' 
+                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                )}
+                            >
+                                <TrendingDown className={cn("w-3.5 h-3.5", activeTopTab === 'losers' ? "text-rose-600" : "text-slate-400")} />
+                                Kaybettirenler
+                            </button>
+                            <button
+                                onClick={() => setActiveTopTab('volume')}
+                                className={cn(
+                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    activeTopTab === 'volume' 
+                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                )}
+                            >
+                                <Flame className={cn("w-3.5 h-3.5", activeTopTab === 'volume' ? "text-amber-500" : "text-slate-400")} />
+                                Hacim
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* İÇERİK LİSTESİ (EŞİT ARALIKLI %40-%20-%20-%20 GRİD - TAM DENGELİ) */}
+                    <div className="flex-1 flex flex-col justify-between divide-y divide-slate-100/90 pt-1">
+                        {(() => {
+                            const list = activeTopTab === 'gainers' ? topGainers : activeTopTab === 'losers' ? topLosers : topVolumeStocks;
+
+                            if (list.length === 0) {
+                                return Array.from({ length: 5 }).map((_, idx) => (
+                                    <div
+                                        key={`top-skeleton-${idx}`}
+                                        className="flex items-center py-2.5 px-2 animate-pulse text-xs"
+                                    >
+                                        <div className="w-[40%] flex items-center gap-3 min-w-0 pr-3">
+                                            <span className="font-mono text-[11px] font-semibold text-slate-300 w-5 text-center">
+                                                {String(idx + 1).padStart(2, '0')}
+                                            </span>
+                                            <div className="w-7 h-7 rounded-full bg-slate-200 shrink-0" />
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <div className="h-3 w-16 bg-slate-200 rounded" />
+                                                <div className="h-2 w-28 bg-slate-100 rounded" />
+                                            </div>
+                                        </div>
+                                        <div className="w-[20%] flex flex-col items-end pr-2 space-y-1">
+                                            <div className="h-3 w-12 bg-slate-200 rounded" />
+                                            <div className="h-2 w-10 bg-slate-100 rounded" />
+                                        </div>
+                                        <div className="w-[20%] flex flex-col items-end pr-2 space-y-1">
+                                            <div className="h-3 w-12 bg-slate-200 rounded" />
+                                            <div className="h-2 w-8 bg-slate-100 rounded" />
+                                        </div>
+                                        <div className="w-[20%] flex flex-col items-end space-y-1">
+                                            <div className="h-3 w-14 bg-slate-200 rounded" />
+                                            <div className="h-2 w-10 bg-slate-100 rounded" />
+                                        </div>
+                                    </div>
+                                ));
+                            }
+
+                            return list.map((item, idx) => {
+                                const isPos = item.change > 0;
+                                const isNeg = item.change < 0;
+                                return (
+                                    <Link 
+                                        key={item.symbol} 
+                                        href={`/varlik/${item.symbol}`}
+                                        className="flex items-center py-2 px-2 -mx-2 rounded-lg hover:bg-slate-50/90 transition-all text-xs group cursor-pointer"
+                                    >
+                                        {/* SÜTUN 1: Sıralama + Logo + Kod/İsim (%40) */}
+                                        <div className="w-[40%] flex items-center gap-2.5 sm:gap-3 min-w-0 pr-3">
+                                            <span className="font-mono text-[11px] font-semibold text-slate-400 group-hover:text-slate-700 w-5 shrink-0 text-center">
+                                                {String(idx + 1).padStart(2, '0')}
+                                            </span>
+                                            <StockLogo symbol={item.symbol} className="w-7 h-7 rounded-full ring-1 ring-slate-200/80 shadow-2xs shrink-0" />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-bold text-[#0E1E38] text-xs leading-tight group-hover:text-blue-600 transition-colors">
+                                                        {item.symbol}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400 truncate max-w-[110px] hidden sm:inline font-normal">
+                                                        • {item.sector}
+                                                    </span>
+                                                </div>
+                                                <span className="text-[10px] text-slate-500 block truncate max-w-[130px] sm:max-w-[190px] mt-0.5 font-normal leading-tight">
+                                                    {item.name}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {/* SÜTUN 2: Net TL Değişimi (%20 - Eşit Aralık) */}
+                                        <div className="w-[20%] flex flex-col items-end pr-2 text-right">
+                                            <span className={cn(
+                                                "font-semibold tabular-nums text-xs sm:text-sm",
+                                                isPos ? "text-emerald-600" : isNeg ? "text-rose-600" : "text-slate-500"
+                                            )}>
+                                                {item.changeAbs !== 0 
+                                                    ? (item.changeAbs > 0 ? `+₺${item.changeAbs.toFixed(2)}` : `-₺${Math.abs(item.changeAbs).toFixed(2)}`)
+                                                    : "₺0.00"}
+                                            </span>
+                                            <span className="text-[9px] text-slate-400 font-normal">Net Fark</span>
+                                        </div>
+
+                                        {/* SÜTUN 3: Güncel Fiyat (%20 - Eşit Aralık) */}
+                                        <div className="w-[20%] flex flex-col items-end pr-2 text-right">
+                                            <span className="font-bold text-[#0E1E38] text-xs sm:text-sm tabular-nums">
+                                                ₺{item.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </span>
+                                            <span className="text-[9px] text-slate-400 font-normal">Fiyat</span>
+                                        </div>
+
+                                        {/* SÜTUN 4: Değişim / Hacim (%20 - Eşit Aralık) */}
+                                        <div className="w-[20%] flex flex-col items-end text-right">
+                                            {activeTopTab === 'volume' ? (
+                                                <>
+                                                    <span className="font-bold text-xs sm:text-sm text-[#0E1E38] tabular-nums whitespace-nowrap">
+                                                        {item.volume}
+                                                    </span>
+                                                    <span className="text-[9px] text-slate-400 font-normal">Hacim</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className={cn(
+                                                        "font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap",
+                                                        isPos ? "text-emerald-600" : isNeg ? "text-rose-600" : "text-slate-500"
+                                                    )}>
+                                                        {isPos ? `+${item.change.toFixed(2)}%` : `${item.change.toFixed(2)}%`}
+                                                    </span>
+                                                    <span className="text-[9px] text-slate-400 font-normal">Değişim</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </Link>
+                                );
+                            });
+                        })()}
+                    </div>
+                </div>
+            </div>
+
+
+            {/* ========================================================================= */}
+            {/* 3. BÖLÜM: TRADINGVIEW BIST HİSSE TARAYICISI (VOLUME LEADERS) */}
+            {/* ========================================================================= */}
+            <motion.div
+                layout
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ layout: { duration: 0.52, type: "spring", bounce: 0.14 }, opacity: { duration: 0.36, delay: 0.16 }, y: { duration: 0.36, delay: 0.16 } }}
+                ref={stockSectionRef}
+                className="w-full bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-xs relative"
+            >
+                <TradingViewScreenerWidget
+                    market="turkey"
+                    screenerType="stock"
+                    columns="overview"
+                    screen="volume_leaders"
+                    theme={isDark ? "dark" : "light"}
+                    height={720}
+                    className="rounded-2xl"
+                    externalSector={selectedSector}
+                    onSectorChange={setSelectedSector}
+                    onDataLoaded={setScreenerStocks}
+                />
+            </motion.div>
+        </div>
+    );
+}

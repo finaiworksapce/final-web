@@ -29,7 +29,7 @@ export function RelatedNewsWidget({ items, limit = 6, className = "" }: RelatedN
                     </h3>
                 </div>
                 <Link 
-                    href="/dashboard/news" 
+                    href="/haberler" 
                     className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-0.5 hover:underline"
                 >
                     Tümünü Gör <ArrowRight className="w-3 h-3" />
@@ -40,7 +40,7 @@ export function RelatedNewsWidget({ items, limit = 6, className = "" }: RelatedN
                 {displayItems.map((item, idx) => (
                     <Link
                         key={item.id || idx}
-                        href={`/dashboard/news/${item.slug}`}
+                        href={`/haberler/${item.slug}`}
                         className="py-3 first:pt-0 last:pb-0 flex items-center gap-3.5 group transition-all hover:bg-slate-50/70 -mx-2 px-2 rounded-xl"
                     >
                         <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-xl overflow-hidden shrink-0">

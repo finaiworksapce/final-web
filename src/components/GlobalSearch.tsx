@@ -92,7 +92,7 @@ export function GlobalSearch({
     if (pathname === '/dashboard/analysis') {
       router.push(`?q=${cleanSym}`);
     } else {
-      router.push(`/dashboard/varlik/${cleanSym}`);
+      router.push(`/varlik/${cleanSym}`);
     }
   };
 

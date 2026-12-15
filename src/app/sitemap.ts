@@ -21,11 +21,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${baseUrl}`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 1.0 },
     { url: `${baseUrl}/varlik`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.95 },
-    { url: `${baseUrl}/haberler/bilanco`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/haberler`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${baseUrl}/haberler/ekonomi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.7 },
-    { url: `${baseUrl}/haberler/temettu`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${baseUrl}/haberler/halka-arz`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${baseUrl}/haberler`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/takvim`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/bilanco`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/takvim/temettu`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/halka-arz`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/ekonomi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${baseUrl}/akademi`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${baseUrl}/ornek-portfoy`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/about`, lastModified: staticLastMod, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
