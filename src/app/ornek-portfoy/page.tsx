@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import SamplePortfolioPageClient from "@/components/portfolio/SamplePortfolioPageClient";
 import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
@@ -23,45 +22,6 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-
-const PROFILES = [
-  {
-    name: "Muhafazakâr",
-    risk: "Düşük",
-    horizon: "0 – 2 yıl",
-    mix: [
-      ["Para Piyasası / TLREF", "%45"],
-      ["Altın / Kıymetli Maden", "%20"],
-      ["Temettü Hisseleri & Fonları", "%20"],
-      ["Döviz / Yabancı Varlık", "%15"],
-    ],
-    note: "Sermayeyi korumak ve enflasyona karşı istikrarlı getiri arayanlar için.",
-  },
-  {
-    name: "Dengeli",
-    risk: "Orta",
-    horizon: "2 – 5 yıl",
-    mix: [
-      ["BIST 30 / Temettü Hisseleri", "%40"],
-      ["Para Piyasası / TLREF", "%25"],
-      ["Altın", "%20"],
-      ["Döviz / Yabancı Varlık", "%15"],
-    ],
-    note: "Büyüme ile güvenliği dengelemek isteyen orta vadeli yatırımcılar için.",
-  },
-  {
-    name: "Büyüme Odaklı",
-    risk: "Yüksek",
-    horizon: "5+ yıl",
-    mix: [
-      ["BIST Hisseleri (Sanayi, Banka, Teknoloji)", "%60"],
-      ["Altın / Emtia", "%15"],
-      ["Yabancı Hisse / Döviz", "%15"],
-      ["Para Piyasası (Likidite)", "%10"],
-    ],
-    note: "Uzun vadede bileşik getiriyi maksimize etmek isteyen, dalgalanmaya toleranslı yatırımcılar için.",
-  },
-];
 
 const PORTFOY_FAQ = [
   {
@@ -117,49 +77,6 @@ export default function OrnekPortfoyPage() {
         />
       ))}
       <SamplePortfolioPageClient />
-
-      {/* S9: Hazır Risk Profilleri SSR Karşılaştırma + SSS */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 space-y-6">
-        <section
-          aria-label="Risk Profiline Göre Örnek Portföy Dağılımları"
-          className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4"
-        >
-          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-            Risk Profiline Göre Örnek Portföy Dağılımları
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {PROFILES.map((p) => (
-              <div
-                key={p.name}
-                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800 space-y-2.5"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#0E1E38] dark:text-white">{p.name}</h3>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                    Risk: {p.risk} • {p.horizon}
-                  </span>
-                </div>
-                <table className="w-full text-xs">
-                  <tbody>
-                    {p.mix.map(([asset, pct]) => (
-                      <tr key={asset} className="border-b border-slate-200/60 dark:border-slate-800 last:border-0">
-                        <td className="py-1.5 text-slate-600 dark:text-slate-300">{asset}</td>
-                        <td className="py-1.5 text-right font-bold tabular-nums text-[#0E1E38] dark:text-white">{pct}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{p.note}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-slate-400">
-            Dağılımlar eğitim amaçlı örneklerdir, yatırım tavsiyesi değildir. Temettü odaklı şirketler için{" "}
-            <Link href="/takvim/temettu" className="text-blue-600 hover:underline">Temettü Takvimi</Link>, şirket analizleri için{" "}
-            <Link href="/varlik" className="text-blue-600 hover:underline">BIST Hisseleri</Link> sayfasını inceleyebilirsiniz.
-          </p>
-        </section>
-      </div>
 
       <FinAiFaqAccordion
         title="Örnek Portföy Hakkında Sıkça Sorulan Sorular"
