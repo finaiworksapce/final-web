@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { runAdaptiveLiveSync } from "@/lib/calendar-adaptive-engine";
 import { processNotificationEngine } from "@/lib/notification-engine";
 
@@ -42,6 +43,15 @@ export async function GET(request: NextRequest) {
                 bilanco: earnRes.status === 'fulfilled' && earnRes.value.ok,
                 ipo: ipoRes.status === 'fulfilled' && ipoRes.value.ok,
             };
+            if (halkarzStatus.bilanco) {
+                revalidatePath('/haberler/bilanco');
+            }
+            if (halkarzStatus.temettu) {
+                revalidatePath('/haberler/temettu');
+            }
+            if (halkarzStatus.ipo) {
+                revalidatePath('/haberler/halka-arz');
+            }
         } catch (hErr) {
             console.warn("[CRON HALKARZ SYNC WARNING]", hErr);
         }

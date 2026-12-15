@@ -5,60 +5,27 @@ import StockDetailClient from './stock-detail-client';
 import halkarzAboutDb from '@/data/halkarz_about_db.json';
 import { sectorMapping } from '@/data/sectorMapping';
 import { FinAiArchiveReader } from '@/lib/api/finai-archive-reader';
-import { SEO_PUBLIC_STOCK_SYMBOLS, SEO_PUBLIC_STOCK_SYMBOL_SET } from '@/lib/seo-public-stock-symbols';
+import { SEO_PUBLIC_STOCK_SYMBOL_SET } from '@/lib/seo-public-stock-symbols';
+import {
+  SEO_STOCK_NAMES,
+  extractBilancoSeoSummary,
+  getPriorityStaticStockSymbols,
+  isNonCorporateInstrument,
+  loadStaticBilancoForSeo,
+} from '@/lib/seo-bilanco-helper';
 
 // 1 saatte bir arka planda statik HTML'i güncelle (ISR)
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-// Build anında en aktif BIST hisselerini önceden statik olarak üret
+// Build anında en yüksek arama hacimli BIST 100 hisselerini önceden statik olarak üret
 export async function generateStaticParams() {
-  return SEO_PUBLIC_STOCK_SYMBOLS.slice(0, 100).map((symbol) => ({
+  return getPriorityStaticStockSymbols(100).map((symbol) => ({
     symbol,
   }));
 }
 
-// BIST Şirket Adları Kataloğu
-const STOCK_NAMES: Record<string, string> = {
-  "ASELS": "Aselsan Elektronik San. ve Tic. A.Ş.",
-  "THYAO": "Türk Hava Yolları A.O.",
-  "EREGL": "Ereğli Demir ve Çelik Fabrikaları T.A.Ş.",
-  "TUPRS": "Tüpraş Türkiye Petrol Rafinerileri A.Ş.",
-  "KCHOL": "Koç Holding A.Ş.",
-  "SAHOL": "Hacı Ömer Sabancı Holding A.Ş.",
-  "GARAN": "Türkiye Garanti Bankası A.Ş.",
-  "AKBNK": "Akbank T.A.Ş.",
-  "ISCTR": "Türkiye İş Bankası A.Ş.",
-  "YKBNK": "Yapı ve Kredi Bankası A.Ş.",
-  "BIMAS": "BİM Birleşik Mağazalar A.Ş.",
-  "MGROS": "Migros Ticaret A.Ş.",
-  "SOKM": "Şok Marketler Ticaret A.Ş.",
-  "SISE": "Türkiye Şişe ve Cam Fabrikaları A.Ş.",
-  "FROTO": "Ford Otomotiv Sanayi A.Ş.",
-  "TOASO": "Tofaş Türk Otomobil Fabrikası A.Ş.",
-  "TTRAK": "Türk Traktör ve Ziraat Makineleri A.Ş.",
-  "TCELL": "Turkcell İletişim Hizmetleri A.Ş.",
-  "TTKOM": "Türk Telekomünikasyon A.Ş.",
-  "SASA": "Sasa Polyester Sanayi A.Ş.",
-  "HEKTS": "Hektaş Ticaret T.A.Ş.",
-  "ASTOR": "Astor Enerji A.Ş.",
-  "MIATK": "Mia Teknoloji A.Ş.",
-  "PGSUS": "Pegasus Hava Taşımacılığı A.Ş.",
-  "BIGEN": "Birleşim Grup Enerji Yatırımları A.Ş.",
-  "TKFEN": "Tekfen Holding A.Ş.",
-  "ALTIN": "Gram Altın (24 Ayar Spot TL)",
-  "GA": "Gram Altın (24 Ayar Spot TL)",
-  "GRAM-ALTIN": "Gram Altın (24 Ayar Spot TL)",
-  "ALTIN.S1": "Darphane Altın Sertifikası (BIST)",
-  "GUMUS": "Gram Gümüş (Spot TL)",
-  "ONS": "Ons Altın (XAU/USD)",
-  "GLDTR": "QNB Finans Portföy Altın Borsa Yatırım Fonu",
-  "ZGOLD": "Ziraat Portföy Altın Katılım Borsa Yatırım Fonu",
-  "USDTRY": "Amerikan Doları / Türk Lirası (USD/TRY)",
-  "EURTRY": "Euro / Türk Lirası (EUR/TRY)",
-  "BTC": "Bitcoin (BTC/TRY)",
-  "ETH": "Ethereum (ETH/TRY)"
-};
+const STOCK_NAMES = SEO_STOCK_NAMES;
 
 interface PageProps {
   params: Promise<{ symbol: string }>;
@@ -72,32 +39,71 @@ const getCompanyProfile = cache(async (symbol: string) => {
   }
 });
 
+const getCachedBilanco = cache(async (symbol: string) => {
+  if (isNonCorporateInstrument(symbol)) return null;
+  return await loadStaticBilancoForSeo(symbol);
+});
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const rawSymbol = resolvedParams.symbol || 'ASELS';
   const symbol = rawSymbol.toUpperCase().replace('.IS', '').trim();
-  const profile = await getCompanyProfile(symbol);
-  const isKnownStock = SEO_PUBLIC_STOCK_SYMBOL_SET.has(symbol) || Boolean(profile?.companyName && (profile.businessSummary || profile.sector));
+
+  const [profile, bilancoDataset] = await Promise.all([
+    getCompanyProfile(symbol),
+    getCachedBilanco(symbol),
+  ]);
+
+  const nonCorporate = isNonCorporateInstrument(symbol);
   const fullName = profile?.companyName || STOCK_NAMES[symbol] || symbol;
+  const isKnownStock =
+    SEO_PUBLIC_STOCK_SYMBOL_SET.has(symbol) ||
+    Boolean(bilancoDataset) ||
+    Boolean(STOCK_NAMES[symbol]) ||
+    Boolean(profile?.companyName && (profile.businessSummary || profile.sector));
 
-  const cleanCompanyName = fullName !== symbol
-    ? fullName.replace(/\s+(A\.Ş\.|A\.O\.|T\.A\.Ş\.|A\.S\.|Anonim Şirketi|Ortaklığı).*$/i, '').trim()
-    : '';
-  const title = cleanCompanyName
-    ? `${cleanCompanyName} (${symbol}) Hisse Fiyatı, Grafik ve Bilanço Analizi`
-    : `${symbol} Hisse Fiyatı, Grafik ve Bilanço Analizi`;
-  const socialTitle = `${title} | FinAi`;
+  const bilancoSummary =
+    !nonCorporate && bilancoDataset ? extractBilancoSeoSummary(bilancoDataset, fullName) : null;
+
+  const cleanCompanyName =
+    fullName !== symbol
+      ? fullName.replace(/\s+(A\.Ş\.|A\.O\.|T\.A\.Ş\.|A\.S\.|Anonim Şirketi|Ortaklığı).*$/i, '').trim()
+      : '';
+
+  let title: string;
+  let description: string;
+
+  if (nonCorporate) {
+    title = cleanCompanyName
+      ? `${cleanCompanyName} (${symbol}) Canlı Fiyatı ve Grafik`
+      : `${symbol} Canlı Fiyatı ve Piyasa Grafiği`;
+    description = `${fullName} (${symbol}) canlı piyasa fiyatı, anlık değişim grafiği ve teknik piyasa verileri FinAi'da.`;
+  } else if (bilancoSummary) {
+    title = bilancoSummary.metaTitlePart;
+    description = bilancoSummary.metaDescription;
+  } else {
+    const shortName = cleanCompanyName.length > 26
+      ? cleanCompanyName.split(' ').slice(0, 2).join(' ')
+      : cleanCompanyName;
+    title = shortName
+      ? `${symbol} Hisse Fiyatı ve Analiz | ${shortName}`
+      : `${symbol} Hisse Fiyatı, Grafik ve Analiz`;
+    const subject = fullName === symbol ? `${symbol} hissesi` : `${fullName} (${symbol})`;
+    description = `${subject} güncel hisse fiyatı, canlı grafik, değerleme çarpanları (F/K, PD/DD), teknik göstergeler ve yapay zeka analizleri FinAi'da.`;
+  }
+
+  const socialTitle = `${title} | FinAI`;
   const subject = fullName === symbol ? `${symbol} hissesi` : `${fullName} (${symbol})`;
-  const description = `${subject} 2026 güncel hisse fiyatı, canlı grafik, son çeyrek bilanço ve rasyo analizleri (F/K, PD/DD), teknik göstergeler ve yapay zeka piyasa değerlendirmeleri FinAi'da. Detaylı analiz için tıklayın.`;
 
+  // layout.tsx içinde template: "%s | FinAI" bulunduğu için title'a tekrar "| FinAI" eklenmez
   return {
-    title: `${title} | FinAi`,
+    title,
     description,
     openGraph: {
       title: socialTitle,
       description,
       url: `https://www.finai.net.tr/varlik/${symbol}`,
-      siteName: 'FinAi',
+      siteName: 'FinAI',
       locale: 'tr_TR',
       type: 'website',
       images: [
@@ -105,7 +111,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           url: '/icon-512.png',
           width: 512,
           height: 512,
-          alt: `${subject} FinAi logosu`,
+          alt: `${subject} FinAI`,
         },
       ],
     },
@@ -126,136 +132,129 @@ export default async function Page({ params }: PageProps) {
   const rawSymbol = resolvedParams.symbol || 'ASELS';
   const symbol = rawSymbol.toUpperCase().replace('.IS', '').trim();
   if (rawSymbol !== symbol) permanentRedirect(`/varlik/${symbol}`);
-  const profile = await getCompanyProfile(symbol);
+
+  const [profile, bilancoDataset] = await Promise.all([
+    getCompanyProfile(symbol),
+    getCachedBilanco(symbol),
+  ]);
+
+  const nonCorporate = isNonCorporateInstrument(symbol);
   const fullName = profile?.companyName || STOCK_NAMES[symbol] || symbol;
   const about = profile?.businessSummary || (halkarzAboutDb as Record<string, string>)[symbol] || null;
-  const hasCompanyIdentity = Boolean(profile?.companyName || STOCK_NAMES[symbol] || about);
+  const hasCompanyIdentity = !nonCorporate && Boolean(profile?.companyName || STOCK_NAMES[symbol] || about || bilancoDataset);
+  const bilancoSummary =
+    !nonCorporate && bilancoDataset ? extractBilancoSeoSummary(bilancoDataset, fullName) : null;
 
-  const sector = (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul";
-  const peers = Object.keys(sectorMapping)
-    .filter((s) => s !== symbol && sectorMapping[s] === sector)
-    .slice(0, 8);
+  const sector = bilancoSummary?.sektor || (sectorMapping as Record<string, string>)[symbol] || 'Borsa İstanbul';
+  const pageUrl = `https://www.finai.net.tr/varlik/${symbol}`;
 
-  // Google JSON-LD Yapılandırılmış Veri (Schema.org)
-  const jsonLd = hasCompanyIdentity ? {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Corporation",
-        "@id": `https://www.finai.net.tr/varlik/${symbol}#corporation`,
-        "name": fullName,
-        "tickerSymbol": `BIST:${symbol}`,
-        ...(about ? { "description": about.slice(0, 300) } : {}),
-        "url": `https://www.finai.net.tr/varlik/${symbol}`
+  // Google JSON-LD Yapılandırılmış Veri (Schema.org) — yalnızca görünür içerikle %100 uyumlu
+  const graphNodes: Record<string, unknown>[] = [
+    {
+      "@type": "WebPage",
+      "@id": `${pageUrl}#webpage`,
+      "url": pageUrl,
+      "name": bilancoSummary
+        ? `${fullName} (${symbol}) Hisse Fiyatı ve ${bilancoSummary.latestPeriodShort} Bilanço Analizi`
+        : `${fullName} (${symbol}) Canlı Fiyat ve Analiz`,
+      "inLanguage": "tr-TR",
+      ...(bilancoSummary?.updatedAt ? { "dateModified": bilancoSummary.updatedAt } : {}),
+      "breadcrumb": { "@id": `${pageUrl}#breadcrumb` },
+      ...(hasCompanyIdentity ? { "mainEntity": { "@id": `${pageUrl}#corporation` } } : {}),
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${pageUrl}#breadcrumb`,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Ana Sayfa",
+          "item": "https://www.finai.net.tr",
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "BIST Varlıklar ve Bilançolar",
+          "item": "https://www.finai.net.tr/varlik",
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": symbol,
+          "item": pageUrl,
+        },
+      ],
+    },
+  ];
+
+  if (hasCompanyIdentity) {
+    graphNodes.push({
+      "@type": "Corporation",
+      "@id": `${pageUrl}#corporation`,
+      "name": fullName,
+      "tickerSymbol": `BIST:${symbol}`,
+      ...(about ? { "description": about.slice(0, 300) } : {}),
+      "url": pageUrl,
+    });
+  }
+
+  if (bilancoSummary) {
+    graphNodes.push({
+      "@type": "Dataset",
+      "@id": `${pageUrl}#bilanco-dataset`,
+      "name": `${fullName} (${symbol}) Resmi BIST Mali Tabloları (${bilancoSummary.periodRange})`,
+      "description": bilancoSummary.narrativeParagraphs.join(' ').slice(0, 400) || bilancoSummary.metaDescription,
+      "url": `${pageUrl}/bilanco`,
+      "inLanguage": "tr-TR",
+      "dateModified": bilancoSummary.updatedAt,
+      "temporalCoverage": bilancoSummary.periodRange.replace(' - ', '/'),
+      "creator": {
+        "@type": "Organization",
+        "name": "FinAI",
+        "url": "https://www.finai.net.tr",
       },
-      {
-        "@type": "BreadcrumbList",
-        "@id": `https://www.finai.net.tr/varlik/${symbol}#breadcrumb`,
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Ana Sayfa",
-            "item": "https://www.finai.net.tr"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Varlıklar",
-            "item": "https://www.finai.net.tr/varlik"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": symbol,
-            "item": `https://www.finai.net.tr/varlik/${symbol}`
-          }
-        ]
-      },
-      {
+      "variableMeasured": bilancoSummary.metrics.map((m) => m.label),
+      "keywords": [
+        `${symbol} bilanço`,
+        `${symbol} gelir tablosu`,
+        `${symbol} ${bilancoSummary.latestPeriodShort} bilanço`,
+        `${sector} hisseleri`,
+      ],
+    });
+
+    if (bilancoSummary.faqItems.length > 0) {
+      graphNodes.push({
         "@type": "FAQPage",
-        "@id": `https://www.finai.net.tr/varlik/${symbol}#faq`,
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": `${fullName} (${symbol}) hangi sektörde faaliyet gösterir ve ne iş yapar?`,
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": `${fullName}, Borsa İstanbul'da ${sector} sektöründe faaliyet göstermektedir. ${about ? about.slice(0, 260) : `${symbol} kodu ile işlem gören şirket hakkında detaylı kurumsal bilgiler ve bilanço raporları FinAi'da yer almaktadır.`}`
-            }
+        "@id": `${pageUrl}#faq`,
+        "mainEntity": bilancoSummary.faqItems.map((item) => ({
+          "@type": "Question",
+          "name": item.question,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": item.answer,
           },
-          {
-            "@type": "Question",
-            "name": `${symbol} güncel bilanço ve finansal sonuçlarına nereden bakılır?`,
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": `${fullName} (${symbol}) hissesinin son çeyrek bilançosu, gelir tablosu, net kâr marjı, F/K ve PD/DD değerleme çarpanları FinAi varlık sayfasından canlı olarak takip edilebilir.`
-            }
-          },
-          {
-            "@type": "Question",
-            "name": `${symbol} hisse fiyatı ve teknik grafiği nasıl incelenir?`,
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": `${symbol} hissesinin anlık seans fiyatları, teknik osilatörler, destek-direnç noktaları ve yapay zeka analizleri FinAi üzerinde güncel olarak sunulmaktadır.`
-            }
-          }
-        ]
-      }
-    ]
-  } : null;
+        })),
+      });
+    }
+  }
 
-  const pageTitle = fullName !== symbol
-    ? `${fullName} (${symbol}) Hisse Fiyatı, Bilanço ve Canlı Grafik Analizi`
-    : `${symbol} Hisse Fiyatı, Bilanço ve Canlı Grafik Analizi`;
-  const pageDescription = about
-    ? `${about.slice(0, 240)}... ${symbol} güncel hisse fiyatı, bilanço verileri, gelir tablosu, net kâr ve teknik analiz grafikleri FinAi'da.`
-    : `${fullName} (${symbol}) güncel hisse senedi fiyatı, bilanço verileri, gelir tablosu, net kâr marjı, F/K, PD/DD rasyoları, teknik analiz grafikleri ve yapay zeka destekli piyasa değerlendirmesi FinAi'da.`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": graphNodes,
+  };
 
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-        />
-      )}
-      {/* Arama Motorları (Googlebot, Bingbot) için SSR Semantik Başlık, SSS ve Çapraz Linkleme Katmanı */}
-      <header className="sr-only">
-        <h1>{pageTitle}</h1>
-        <p>{pageDescription}</p>
-        <section aria-label="Finansal Sıkça Sorulan Sorular">
-          <h2>{fullName} ({symbol}) Bilanço ve Hisse Sıkça Sorulan Sorular</h2>
-          <dl>
-            <dt>{fullName} ({symbol}) hangi sektörde faaliyet gösterir?</dt>
-            <dd>{fullName}, Borsa İstanbul'da {sector} sektöründe işlem görmektedir.</dd>
-            <dt>{symbol} bilanço ve mali tablolarına nasıl ulaşılır?</dt>
-            <dd>FinAi üzerinden {symbol} çeyreklik bilançosu, gelir tablosu, F/K ve PD/DD rasyolarına ulaşabilirsiniz.</dd>
-          </dl>
-        </section>
-        {peers.length > 0 && (
-          <section aria-label="Sektör Hisseleri Çapraz Linkleme">
-            <h2>{sector} Sektöründeki Diğer Hisseler</h2>
-            <ul>
-              {peers.map((peer) => (
-                <li key={peer}>
-                  <a href={`https://www.finai.net.tr/varlik/${peer}`}>
-                    {peer} Hisse Fiyatı ve Bilanço Analizi
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <nav aria-label="Sayfa Haritası">
-          <ol>
-            <li><a href="https://www.finai.net.tr">Ana Sayfa</a></li>
-            <li><a href="https://www.finai.net.tr/varlik">Borsa İstanbul Varlıklar</a></li>
-            <li><span>{symbol} Bilanço ve Hisse Analizi</span></li>
-          </ol>
-        </nav>
-      </header>
-      <StockDetailClient symbol={symbol} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
+      <StockDetailClient
+        symbol={symbol}
+        initialBilancoDataset={bilancoDataset}
+        bilancoSummary={bilancoSummary}
+      />
     </>
   );
 }

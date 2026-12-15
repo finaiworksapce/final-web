@@ -32,13 +32,14 @@ import {
   MapPin,
   Briefcase,
   AlertCircle,
-  Database
+  Database,
+  FileText
 } from "lucide-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import halkarzAboutDb from "@/data/halkarz_about_db.json";
-import TradingViewSymbolOverview from "@/components/TradingViewSymbolOverview";
 import StockKeyStatisticsSection from "@/components/StockKeyStatisticsSection";
 import StockSectorPeersSection, { prefetchSectorPeers } from "@/components/StockSectorPeersSection";
 import StockDividendsCapitalSection from "@/components/StockDividendsCapitalSection";
@@ -48,8 +49,39 @@ import StockLogo from "@/components/StockLogo";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
 import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
+import StockBilancoSeoSummary from "@/components/StockBilancoSeoSummary";
 import type { BilancoDataset } from "@/lib/bilanco-service";
+import {
+  formatCompactTry,
+  formatSignedPct,
+  type BilancoSeoSummary,
+} from "@/lib/seo-bilanco-shared";
 import { sectorMapping } from "@/data/sectorMapping";
+
+// Mobil Core Web Vitals / LCP & INP optimizasyonu: ağır canvas grafik kütüphanesi (lightweight-charts)
+// ilk boyama JS paketinden ayrılıp sabit yükseklikli (CLS=0) iskelet ile yüklenir.
+const TradingViewSymbolOverview = dynamic(
+  () => import("@/components/TradingViewSymbolOverview"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-label="Hisse grafiği yükleniyor"
+        className="h-[460px] w-full rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 shadow-xl p-6 flex flex-col justify-between animate-pulse"
+      >
+        <div className="flex items-center justify-between">
+          <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="flex gap-1.5">
+            <div className="h-6 w-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+            <div className="h-6 w-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+            <div className="h-6 w-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div className="h-[340px] w-full rounded-2xl bg-slate-100/80 dark:bg-slate-900/70" />
+      </div>
+    ),
+  }
+);
 
 // REEL BIST FİYAT KATALOĞU (Yedek Referans)
 const BIST_REAL_PRICES: Record<string, { current: number; high: number; low: number; change: number; changePercent: number; prevClose: number }> = {
@@ -198,10 +230,12 @@ export type NavTabType = "overview" | "financials" | "ratios" | "dividends" | "o
 
 export default function StockDetailClient({
   symbol: rawSymbol,
-  initialBilancoDataset = null
+  initialBilancoDataset = null,
+  bilancoSummary = null
 }: {
   symbol: string;
   initialBilancoDataset?: BilancoDataset | null;
+  bilancoSummary?: BilancoSeoSummary | null;
 }) {
   // Clean symbol (Remove .IS suffix for clean UI display)
   const symbol = rawSymbol.toUpperCase().replace(/\.IS$/, '').trim();
@@ -775,7 +809,7 @@ export default function StockDetailClient({
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h1 className="text-xl font-normal text-white tracking-tight truncate">{symbol}</h1>
+                  <div className="text-xl font-normal text-white tracking-tight truncate">{symbol}</div>
                 </div>
                 <span className="text-xs font-normal text-white whitespace-nowrap bg-blue-900/60 px-2 py-0.5 rounded-lg border border-white/20">
                   {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
@@ -873,10 +907,14 @@ export default function StockDetailClient({
                 <div className="flex items-center gap-4 min-w-0 flex-1">
                   <StockLogo symbol={symbol} className="w-12 h-12 sm:w-14 sm:h-14 ring-2 ring-white/30 shadow-lg shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline gap-2 flex-wrap">
+                    <h1 className="flex items-baseline gap-2 flex-wrap">
                       <span className="text-2xl sm:text-3xl font-normal text-white tracking-tight">{symbol}</span>
-                      <span className="text-xs sm:text-sm font-medium text-blue-200">Bilanço ve Hisse Analizi Özeti</span>
-                    </div>
+                      <span className="text-xs sm:text-sm font-medium text-blue-200">
+                        {bilancoSummary
+                          ? `${bilancoSummary.latestPeriodShort} Bilanço ve Hisse Analizi`
+                          : "Bilanço ve Hisse Analizi Özeti"}
+                      </span>
+                    </h1>
                     <h2 className="text-xs sm:text-[13px] font-normal text-white mt-1 line-clamp-1 truncate" title={fullName}>{fullName}</h2>
                     <p className="text-[11px] sm:text-xs text-blue-200/80 font-normal mt-0.5">
                       Borsa İstanbul {companyData?.sector || (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul"} sektörü yapay zekâ destekli finansal değerlendirmesi
@@ -948,6 +986,42 @@ export default function StockDetailClient({
                 </p>
               </div>
 
+              {/* ABOVE-THE-FOLD SSR SON ÇEYREK BİLANÇO ŞERİDİ (MOBİL LCP OPTİMİZASYONU) */}
+              {bilancoSummary && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                  {bilancoSummary.metrics
+                    .filter((m) => m.key === "revenue" || m.key === "netProfit" || m.key === "equity")
+                    .slice(0, 3)
+                    .map((m) => (
+                      <div key={m.key} className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
+                        <div className="text-blue-200 text-[11px] mb-0.5 truncate">
+                          {m.label} ({bilancoSummary.latestPeriodShort})
+                        </div>
+                        <div className="text-xs sm:text-sm font-semibold text-white tabular-nums">
+                          {formatCompactTry(m.latest, bilancoSummary.paraBirimi)}
+                        </div>
+                        {m.yoyChangePct !== null && (
+                          <div className={`text-[10px] font-semibold mt-0.5 tabular-nums ${m.yoyChangePct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                            Yıllık {formatSignedPct(m.yoyChangePct)}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  <Link
+                    href={`/varlik/${symbol}/bilanco`}
+                    className="bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/30 rounded-2xl p-3 text-center flex flex-col items-center justify-center transition-colors"
+                  >
+                    <div className="flex items-center justify-center gap-1 text-blue-200 text-[11px] mb-0.5">
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Resmi Mali Tablo</span>
+                    </div>
+                    <span className="text-xs font-semibold text-white">
+                      {bilancoSummary.totalRows} Kalem Bilanço →
+                    </span>
+                  </Link>
+                </div>
+              )}
+
               {/* ŞİRKET KÜNYESİ (LOKASYON, ÇALIŞAN, RESMİ WEB SİTESİ) */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-white border-t border-white/20 font-normal">
                 <div className="flex flex-wrap items-center gap-4 text-white">
@@ -1001,6 +1075,13 @@ export default function StockDetailClient({
               onOpenFullFinancials={() => handleTabChange("financials")}
             />
 
+            {/* SSR GÖRÜNÜR SON ÇEYREK BİLANÇO TABLOSU, KOŞULLU ANALİZ & SSS */}
+            <StockBilancoSeoSummary
+              summary={bilancoSummary}
+              companyName={fullName}
+              onOpenFullFinancials={() => handleTabChange("financials")}
+            />
+
             {/* SEKTÖR İÇİ ÇAPRAZ LİNKLEME VE BENZER VARLIKLAR (INTERNAL PAGERANK BOOST) */}
             <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />
 
@@ -1011,7 +1092,21 @@ export default function StockDetailClient({
         {/* MODÜL 2: FİNANSAL TABLOLAR (FINANCIALS) */}
         {/* ========================================================================= */}
         {activeNavTab === "financials" && (
-          <div className="space-y-6">
+          <div className="space-y-4">
+            {bilancoSummary && (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs">
+                <span className="text-slate-600 dark:text-slate-300">
+                  <strong className="text-[#0E1E38] dark:text-white">{symbol}</strong> resmi mali tabloları ({bilancoSummary.periodRange}) için doğrudan paylaşılabilir sayfa:
+                </span>
+                <Link
+                  href={`/varlik/${symbol}/bilanco`}
+                  className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                >
+                  <span>/varlik/{symbol}/bilanco</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
             {/* RESMİ BIST MALİ TABLOLAR (0 DEĞERLERİ DAHİL + SERBEST ÇEYREK SEÇİCİ + TAKVİM GÜDÜMLÜ OTOMATİK SENKRONİZASYON) */}
             <DetailedFinancialStatementsTable
               symbol={symbol}

@@ -1,14 +1,18 @@
-# FinAi — Yapay Zeka Destekli Borsa İstanbul (BIST) Analiz Platformu
+# FinAI — Yapay Zeka Destekli Borsa İstanbul (BIST) Analiz ve Resmi Bilanço Platformu
 
-> FinAi (https://www.finai.net.tr), Borsa İstanbul'da işlem gören tüm hisse senetleri için anlık veri, finansal tablo analizi, rasyo değerlendirmeleri ve yapay zeka destekli piyasa özetleri sunan yeni nesil finansal zeka platformudur.
+> FinAI (https://www.finai.net.tr), Borsa İstanbul'da işlem gören 626+ şirket için 2020/3 – 2026/9 dönemi tüm resmi bilanço, gelir tablosu ve nakit akış verilerini, sektör bazlı kârlılık karşılaştırmalarını, canlı bilanço takvimini ve finansal rasyo analizlerini sunan yeni nesil finansal zeka platformudur.
 
 ## Temel Rotalar ve Veri Kaynakları
-- BIST Hisse Analiz Sayfaları: https://www.finai.net.tr/varlik/{SEMBOL} (Örnek: /varlik/THYAO, /varlik/EREGL, /varlik/ASELS)
+- BIST Hisseleri ve Son Çeyrek Bilanço Merkezi (Kâr, Satış Büyümesi ve Özkaynak Sıralamaları): https://www.finai.net.tr/varlik
+- Sektör Bilanço Karşılaştırma Sayfaları (22 Ana BIST Sektörü): https://www.finai.net.tr/varlik/sektor/{sektor} (Örnek: /varlik/sektor/banka, /varlik/sektor/elektrik, /varlik/sektor/holding, /varlik/sektor/bilisim)
+- Yeni Açıklanan Bilançolar & BIST Bilanço Takvimi (Canlı Akış): https://www.finai.net.tr/haberler/bilanco
+- BIST Hisse Analiz ve Özet Sayfaları: https://www.finai.net.tr/varlik/{SEMBOL} (Örnek: /varlik/ASELS, /varlik/THYAO, /varlik/GARAN, /varlik/TUPRS)
+- Şirket Resmi Mali Tabloları (Bilanço, Gelir Tablosu, Nakit Akışı — 147+ Kalem): https://www.finai.net.tr/varlik/{SEMBOL}/bilanco (Örnek: /varlik/ASELS/bilanco, /varlik/THYAO/bilanco)
 - Finans ve Ekonomi Haberleri: https://www.finai.net.tr/haberler
-- Bilanço ve Şirket Gelişmeleri: https://www.finai.net.tr/haberler/bilanco
 - Temettü Takvimi ve Verileri: https://www.finai.net.tr/haberler/temettu
+- Halka Arz Takvimi: https://www.finai.net.tr/haberler/halka-arz
 
-## Veri Kapsamı
-- Borsa İstanbul (BIST 100, BIST 50, BIST 30) hisse senetleri
-- Şirket bilançoları, gelir tabloları ve finansal oranlar (F/K, PD/DD, FD/FAVÖK)
-- Yapay zeka puanlaması ve risk analizi
+## Veri Kapsamı ve Otomatik Güncelleme
+- Kapsam: Borsa İstanbul'da işlem gören 626+ şirketin (Sanayi XI_29, Banka & Sigorta UFRS_K/UFRS/UFRS_B, Finansal Kiralama/Faktoring XI_29K) 2020/3'ten 2026/9'a kadar toplam 14.977+ çeyreklik resmi mali tablosu
+- Kalemler: Satış/Faiz/Teknik/Esas Faaliyet Gelirleri, Brüt Kâr, Faaliyet Kârı, Net Dönem Kârı, Toplam Varlıklar, Özkaynaklar ve İşletme Nakit Akışı dahil 147+ resmi bilanço kalemi
+- Otomasyon: Bilanço dönemlerinde günde iki kez çalışan otomatik senkronizasyon hattı yeni açıklanan çeyrekleri yakalar ve ilgili hisse, bilanço, sektör ve takvim sayfalarını on-demand ISR ile günceller

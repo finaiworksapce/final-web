@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { sectorMapping } from "@/data/sectorMapping";
+import { getSectorDefinitionByName } from "@/lib/seo-bilanco-shared";
 import StockLogo from "./StockLogo";
 import { Layers, ArrowRight } from "lucide-react";
 
@@ -70,9 +71,18 @@ export default function RelatedSectorStocks({
             </p>
           </div>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg self-start sm:self-auto">
-          {sector}
-        </span>
+        {getSectorDefinitionByName(sector) ? (
+          <Link
+            href={`/varlik/sektor/${getSectorDefinitionByName(sector)!.slug}`}
+            className="text-xs font-semibold px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-[#0E1E38] hover:text-white rounded-lg self-start sm:self-auto transition-colors"
+          >
+            {sector} Bilançoları →
+          </Link>
+        ) : (
+          <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg self-start sm:self-auto">
+            {sector}
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 pt-1">

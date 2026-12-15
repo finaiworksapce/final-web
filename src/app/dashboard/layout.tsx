@@ -4,7 +4,8 @@ import DashboardLayoutClient from "./layout-client";
 export const metadata: Metadata = {
   robots: {
     index: false,
-    follow: true,
+    follow: false,
+    nocache: true,
   },
 };
 

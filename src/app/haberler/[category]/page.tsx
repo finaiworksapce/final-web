@@ -51,7 +51,10 @@ function isCategory(value: string): value is Category {
 export const revalidate = 1800;
 
 export function generateStaticParams() {
-  return Object.keys(pages).map((category) => ({ category }));
+  // 'bilanco' artık kendi özel SSR hub rotası (src/app/haberler/bilanco/page.tsx) üzerinden servis edilir
+  return Object.keys(pages)
+    .filter((category) => category !== 'bilanco')
+    .map((category) => ({ category }));
 }
 
 async function getCategoryItems(category: Category): Promise<NewsItem[] | CalendarItem[]> {

@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: [
           '/',
+          '/varlik',
           '/varlik/',
           '/haberler/',
           '/about',
@@ -30,6 +31,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: ['GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended'],
         allow: [
           '/',
+          '/varlik',
           '/varlik/',
           '/haberler/',
           '/llms.txt',
