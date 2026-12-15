@@ -47,7 +47,18 @@ const nextConfig: NextConfig = {
       { source: "/haberler/temettu", destination: "/takvim/temettu", permanent: true },
       { source: "/haberler/halka-arz", destination: "/takvim/halka-arz", permanent: true },
       { source: "/haberler/ekonomi", destination: "/takvim/ekonomi", permanent: true },
+      { source: "/dashboard/news", destination: "/haberler", permanent: true },
+      { source: "/dashboard/news/:slug", destination: "/haberler/:slug", permanent: true },
+      { source: "/dashboard/calendar", has: [{ type: "query", key: "type", value: "economic" }], destination: "/takvim/ekonomi", permanent: true },
+      { source: "/dashboard/calendar", has: [{ type: "query", key: "type", value: "dividend" }], destination: "/takvim/temettu", permanent: true },
+      { source: "/dashboard/calendar", has: [{ type: "query", key: "type", value: "earnings" }], destination: "/takvim/bilanco", permanent: true },
+      { source: "/dashboard/calendar", has: [{ type: "query", key: "type", value: "ipo" }], destination: "/takvim/halka-arz", permanent: true },
+      { source: "/dashboard/calendar", destination: "/takvim", permanent: true },
       { source: "/dashboard/economic-calendar", destination: "/takvim/ekonomi", permanent: true },
+      { source: "/dashboard/data", destination: "/varlik", permanent: true },
+      { source: "/dashboard/varlik/:symbol", destination: "/varlik/:symbol", permanent: true },
+      { source: "/dashboard/akademi", destination: "/akademi", permanent: true },
+      { source: "/dashboard/sample-portfolio", destination: "/ornek-portfoy", permanent: true },
     ];
   },
   async headers() {

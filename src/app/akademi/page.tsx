@@ -44,6 +44,9 @@ export default function AkademiPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <h1 className="sr-only">
+        FinAi Akademi — Finansal Okuryazarlık ve Yatırım Eğitimi
+      </h1>
       <AkademiPageClient />
     </AdaptiveAppShell>
   );
