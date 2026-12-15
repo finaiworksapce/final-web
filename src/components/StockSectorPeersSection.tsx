@@ -311,12 +311,12 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="h-44 rounded-3xl bg-[#0E1E38]/90 animate-pulse" />
-        <div className="h-80 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+      <div className="space-y-6 min-h-[960px]">
+        <div className="h-48 rounded-3xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] opacity-90 animate-pulse" />
+        <div className="h-96 rounded-3xl bg-white border border-slate-200 animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-64 rounded-3xl bg-white border border-slate-200 animate-pulse" />
-          <div className="h-64 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+          <div className="h-72 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+          <div className="h-72 rounded-3xl bg-white border border-slate-200 animate-pulse" />
         </div>
       </div>
     );

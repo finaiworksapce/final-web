@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { 
   ArrowLeft, 
   Lock, 
@@ -24,15 +24,20 @@ import { useUser } from "@/components/providers/UserProvider";
 
 function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   
   // Kullanıcı adı ve bağlam bilgisi
   const userCtx = useUser();
   const userName = userCtx?.userName || null;
 
-  // URL senkronizasyonu
-  const urlTopic = searchParams.get("ders") || initialTopicId || null;
-  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(urlTopic);
+  // SSR'da hemen ders metnini bas (Suspense spinner olmadan anında boyama)
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(initialTopicId || null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && !initialTopicId) {
+      const qsTopic = new URLSearchParams(window.location.search).get("ders");
+      if (qsTopic) setSelectedTopicId(qsTopic);
+    }
+  }, [initialTopicId]);
 
   const lessonContent = useMemo(() => {
     return getLessonContent(selectedTopicId || "1-1", userName);
@@ -52,7 +57,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
         setTopicProgress(snapshot.topicProgress);
       }
     } catch {}
-  }, [userCtx?.user?.id, urlTopic, selectedTopicId, isSimulatorOpen]);
+  }, [userCtx?.user?.id, selectedTopicId, isSimulatorOpen]);
 
   const focusWidget = useMemo(
     () => getFocusWidgetState(completedTopics),
@@ -60,9 +65,11 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   );
 
   useEffect(() => {
-    setSelectedTopicId(urlTopic);
-    setIsSimulatorOpen(false);
-  }, [urlTopic]);
+    if (initialTopicId) {
+      setSelectedTopicId(initialTopicId);
+      setIsSimulatorOpen(false);
+    }
+  }, [initialTopicId]);
 
   const handleOpenTopic = (topicId: string) => {
     setSelectedTopicId(topicId);
@@ -506,16 +513,5 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
 }
 
 export default function FinAiAkademiPage({ initialTopicId }: { initialTopicId?: string } = {}) {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen w-full flex items-center justify-center bg-white text-[#0E1E38] font-clash">
-        <div className="text-center space-y-2">
-          <div className="w-6 h-6 border-2 border-[#004BFA] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500">FinAi Akademi Yükleniyor...</p>
-        </div>
-      </div>
-    }>
-      <AkademiContent initialTopicId={initialTopicId} />
-    </Suspense>
-  );
+  return <AkademiContent initialTopicId={initialTopicId} />;
 }

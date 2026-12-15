@@ -37,7 +37,7 @@ export function AdaptiveAppShell({
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F7FA] dark:bg-[#02041A]">
       <PublicSeoNavbar />
-      <div className="flex-1 min-w-0">{children}</div>
+      <main className="flex-1 min-w-0">{children}</main>
       {showPublicFooter && <Footer />}
     </div>
   );

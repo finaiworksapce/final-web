@@ -1284,11 +1284,13 @@ export default function StockDetailClient({
             )}
 
             {/* RESMİ BIST MALİ TABLOLAR (0 DEĞERLERİ DAHİL + SERBEST ÇEYREK SEÇİCİ + TAKVİM GÜDÜMLÜ OTOMATİK SENKRONİZASYON) */}
-            <DetailedFinancialStatementsTable
-              symbol={symbol}
-              companyName={fullName}
-              initialDataset={initialBilancoDataset}
-            />
+            <div className="min-h-[760px]">
+              <DetailedFinancialStatementsTable
+                symbol={symbol}
+                companyName={fullName}
+                initialDataset={initialBilancoDataset}
+              />
+            </div>
 
             {isBilancoRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
 
@@ -1386,10 +1388,12 @@ export default function StockDetailClient({
                 {fullName} ({symbol}) Ortaklık Yapısı, Ana Hissedarlar ve Yabancı Oranı
               </h1>
             )}
-            <StockOwnershipStructureCard
-              symbol={symbol}
-              fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
-            />
+            <div className="min-h-[720px]">
+              <StockOwnershipStructureCard
+                symbol={symbol}
+                fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
+              />
+            </div>
             {isOrtaklikRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isOrtaklikRoute && (
               <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">

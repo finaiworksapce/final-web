@@ -105,12 +105,13 @@ export default function StockDividendsCapitalSection({
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="h-36 rounded-3xl bg-[#0E1E38]/90 animate-pulse" />
-        <div className="bg-white border border-slate-200 rounded-3xl p-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+      <div className="space-y-6 min-h-[840px]">
+        <div className="h-44 rounded-3xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] opacity-90 animate-pulse" />
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 min-h-[300px] flex items-center justify-center gap-2 text-xs text-slate-400">
           <RefreshCw className="w-4 h-4 animate-spin text-[#0E1E38]" />
           <span>Temettü ve sermaye artırımı kayıtları yükleniyor...</span>
         </div>
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 min-h-[260px] animate-pulse" />
       </div>
     );
   }

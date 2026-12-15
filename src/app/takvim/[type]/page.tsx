@@ -144,19 +144,25 @@ export default async function TakvimTypePage({
   if (!cfg) notFound();
 
   const [earnings, dividends, ipos, economicEvents] = await Promise.all([
-    getScheduledEarningsFeed(false).catch(() => []),
-    getDividends()
-      .then((r) => r.json())
-      .then((j) => (Array.isArray(j?.data) ? j.data : []))
-      .catch(() => []),
-    getIpos()
-      .then((r) => r.json())
-      .then((j) => (Array.isArray(j?.data) ? j.data : []))
-      .catch(() => []),
-    getEconomicCalendar(new NextRequest(`${baseUrl}/api/calendar`))
-      .then((r) => r.json())
-      .then((j) => (Array.isArray(j?.data) ? j.data : []))
-      .catch(() => []),
+    cfg.slug === "bilanco" ? getScheduledEarningsFeed(false).catch(() => []) : Promise.resolve([]),
+    cfg.slug === "temettu"
+      ? getDividends()
+          .then((r) => r.json())
+          .then((j) => (Array.isArray(j?.data) ? j.data : []))
+          .catch(() => [])
+      : Promise.resolve([]),
+    cfg.slug === "halka-arz"
+      ? getIpos()
+          .then((r) => r.json())
+          .then((j) => (Array.isArray(j?.data) ? j.data : []))
+          .catch(() => [])
+      : Promise.resolve([]),
+    cfg.slug === "ekonomi"
+      ? getEconomicCalendar(new NextRequest(`${baseUrl}/api/calendar`))
+          .then((r) => r.json())
+          .then((j) => (Array.isArray(j?.data) ? j.data : []))
+          .catch(() => [])
+      : Promise.resolve([]),
   ]);
 
   const categoryItems =

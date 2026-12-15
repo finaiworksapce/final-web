@@ -58,6 +58,9 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                         <img
                             src={mainNews.imageUrl!}
                             alt={mainNews.title}
+                            loading="eager"
+                            fetchPriority="high"
+                            decoding="async"
                             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                             onError={() => setBgImageError(true)}
                         />
