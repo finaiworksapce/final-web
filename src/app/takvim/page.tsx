@@ -118,27 +118,29 @@ export default async function TakvimPage() {
         initialEconomicEvents={economicEvents}
       />
 
-      {/* S5: Bu Hafta Piyasalarda Öne Çıkanlar */}
+      {/* S5: Bu Hafta Piyasalarda Öne Çıkanlar — Tam Genişlik Lacivert Gradyan */}
       <section
         aria-label="Bu Hafta Piyasalarda Öne Çıkanlar"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-10"
+        className="w-full px-4 sm:px-6 md:px-8 pt-2 pb-10"
       >
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
-          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+        <div className="w-full bg-gradient-to-r from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/50 rounded-3xl p-5 sm:p-7 shadow-xl space-y-4 text-white">
+          <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
             Bu Hafta Borsa İstanbul ve Piyasalarda Öne Çıkanlar
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {weeklyCards.map((c) => (
               <Link
                 key={c.href}
                 href={c.href}
-                className="block p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors"
+                className="block p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-sm border border-white/15 hover:border-white/30 transition-all"
               >
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-200/90">
                   {c.label}
                 </div>
-                <div className={`text-2xl font-bold tabular-nums mt-1 ${c.color}`}>{c.value}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{c.hint} →</div>
+                <div className="text-2xl sm:text-3xl font-bold tabular-nums mt-1 text-white">
+                  {c.value}
+                </div>
+                <div className="text-[11px] text-blue-100/80 mt-0.5">{c.hint} →</div>
               </Link>
             ))}
           </div>

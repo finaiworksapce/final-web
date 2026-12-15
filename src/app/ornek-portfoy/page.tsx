@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import SamplePortfolioPageClient from "@/components/portfolio/SamplePortfolioPageClient";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 
 export const revalidate = 3600;
 
@@ -158,27 +159,12 @@ export default function OrnekPortfoyPage() {
             <Link href="/varlik" className="text-blue-600 hover:underline">BIST Hisseleri</Link> sayfasını inceleyebilirsiniz.
           </p>
         </section>
-
-        <section
-          aria-label="Örnek Portföy Hakkında Sıkça Sorulan Sorular"
-          className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3"
-        >
-          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-            Örnek Portföy Hakkında Sıkça Sorulan Sorular
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {PORTFOY_FAQ.map((f, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800 space-y-1"
-              >
-                <h3 className="text-xs sm:text-sm font-bold text-[#0E1E38] dark:text-white">{f.question}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{f.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
+
+      <FinAiFaqAccordion
+        title="Örnek Portföy Hakkında Sıkça Sorulan Sorular"
+        items={PORTFOY_FAQ}
+      />
     </AdaptiveAppShell>
   );
 }

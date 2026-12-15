@@ -633,7 +633,11 @@ function getChangeBadgeStyle(change: number) {
   return "text-slate-500 font-bold";
 }
 
-export default function AssetsPage() {
+export default function AssetsPage({
+    middleSlot,
+}: {
+    middleSlot?: React.ReactNode;
+} = {}) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
     const [selectedSector, setSelectedSector] = useState<string | null>(null);
@@ -1063,6 +1067,11 @@ export default function AssetsPage() {
                 </div>
             </div>
 
+
+            {/* ========================================================================= */}
+            {/* OPSİYONEL ORTA SLOT (2026/3Ç BİLANÇO LİDERLERİ) */}
+            {/* ========================================================================= */}
+            {middleSlot}
 
             {/* ========================================================================= */}
             {/* 3. BÖLÜM: TRADINGVIEW BIST HİSSE TARAYICISI (VOLUME LEADERS) */}

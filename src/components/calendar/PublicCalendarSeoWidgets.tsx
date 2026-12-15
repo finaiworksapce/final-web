@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Award, Calendar, Coins, Flame, HelpCircle, Sparkles, TrendingUp } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 import {
   formatEconomicCountryCode,
   getEconomicEventTimestamp,
@@ -49,7 +50,7 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
   return (
     <section
       aria-label="2026 Temettü Liderleri ve Yaklaşan Ödemeler"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2"
+      className="w-full px-4 sm:px-6 md:px-8 pt-6 pb-2"
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* 1. Yaklaşan En Yakın Ödemeler */}
@@ -178,7 +179,7 @@ export function IpoSummaryStripWidget({ items }: { items: any[] }) {
   return (
     <section
       aria-label="Halka Arz Canlı Durum Özeti"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 space-y-4"
+      className="w-full px-4 sm:px-6 md:px-8 pt-6 pb-2 space-y-4"
     >
       <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="grid grid-cols-3 gap-3">
@@ -418,33 +419,5 @@ export function CalendarFaqSection({
   title: string;
   items: CalendarFaqItem[];
 }) {
-  if (!items || items.length === 0) return null;
-  return (
-    <section
-      aria-label={title}
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8"
-    >
-      <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
-        <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <span>{title}</span>
-        </h2>
-        <dl className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              className="rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 p-4 space-y-1.5"
-            >
-              <dt className="text-xs font-semibold text-[#0E1E38] dark:text-white leading-snug">
-                {item.question}
-              </dt>
-              <dd className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {item.answer}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
+  return <FinAiFaqAccordion title={title} items={items} />;
 }

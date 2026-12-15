@@ -50,6 +50,7 @@ import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
 import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
 import StockBilancoSeoSummary from "@/components/StockBilancoSeoSummary";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 import type { BilancoDataset } from "@/lib/bilanco-service";
 import {
   formatCompactTry,
@@ -247,6 +248,7 @@ export default function StockDetailClient({
   const pathname = usePathname() || "";
   const isDashboardRoute = pathname.startsWith("/dashboard/varlik");
   const isBilancoRoute = initialTab === "financials" && !isDashboardRoute;
+  const isTemettuRoute = initialTab === "dividends" && !isDashboardRoute;
   const sidebarSlotRef = useRef<HTMLDivElement>(null);
   const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
 
@@ -860,7 +862,14 @@ export default function StockDetailClient({
                   </Link>
                 );
               }
-              if (isBilancoRoute && tab.id === "overview") {
+              if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}/temettu`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
+              if ((isBilancoRoute || isTemettuRoute) && tab.id === "overview") {
                 return (
                   <Link key={tab.id} href={`/varlik/${symbol}`} className={itemClass}>
                     {content}
@@ -925,7 +934,14 @@ export default function StockDetailClient({
                 </Link>
               );
             }
-            if (isBilancoRoute && tab.id === "overview") {
+            if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
+              return (
+                <Link key={tab.id} href={`/varlik/${symbol}/temettu`} className={mobileClass}>
+                  {mobileContent}
+                </Link>
+              );
+            }
+            if ((isBilancoRoute || isTemettuRoute) && tab.id === "overview") {
               return (
                 <Link key={tab.id} href={`/varlik/${symbol}`} className={mobileClass}>
                   {mobileContent}
@@ -966,7 +982,7 @@ export default function StockDetailClient({
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {calendarAlert.earningsDate && (
-                <Link href="/haberler/bilanco" className="font-semibold text-blue-700 dark:text-blue-300 hover:underline">
+                <Link href="/takvim/bilanco" className="font-semibold text-blue-700 dark:text-blue-300 hover:underline">
                   Bilanço Takvimi →
                 </Link>
               )}
@@ -1152,14 +1168,7 @@ export default function StockDetailClient({
               </div>
             </div>
 
-            {/* YATAY FİNANSAL ÖZET WIDGET'I (5 ANA KALEM • BİLANÇO / GELİR / NAKİT AKIŞI) */}
-            <StockFinancialSummaryWidget
-              symbol={symbol}
-              initialDataset={initialBilancoDataset}
-              onOpenFullFinancials={() => handleTabChange("financials")}
-            />
-
-            {/* SSR GÖRÜNÜR SON ÇEYREK BİLANÇO TABLOSU, KOŞULLU ANALİZ & SSS */}
+            {/* SSR GÖRÜNÜR SON ÇEYREK BİLANÇO TABLOSU & KOŞULLU ANALİZ (LACİVERT GRADYAN) */}
             <StockBilancoSeoSummary
               summary={bilancoSummary}
               companyName={fullName}
@@ -1168,6 +1177,16 @@ export default function StockDetailClient({
 
             {/* SEKTÖR İÇİ ÇAPRAZ LİNKLEME VE BENZER VARLIKLAR (INTERNAL PAGERANK BOOST) */}
             <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />
+
+            {/* SAYFA EN ALTINDA ORTAK FİNAİ SSS AKORDEONU */}
+            {bilancoSummary && bilancoSummary.faqItems.length > 0 && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} Bilanço Hakkında Sıkça Sorulan Sorular`}
+                  items={bilancoSummary.faqItems}
+                />
+              </div>
+            )}
 
           </div>
         )}
@@ -1240,28 +1259,17 @@ export default function StockDetailClient({
               initialDataset={initialBilancoDataset}
             />
 
-            {/* /varlik/[symbol]/bilanco ALT SEO KATMANI: GÖRÜNÜR SSS & SEKTÖR HİSSELERİ */}
-            {isBilancoRoute && bilancoSummary && bilancoSummary.faqItems.length > 0 && (
-              <section className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
-                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span>{symbol} Bilanço Sıkça Sorulan Sorular</span>
-                </h2>
-                <dl className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {bilancoSummary.faqItems.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 p-4 space-y-1.5"
-                    >
-                      <dt className="text-xs font-semibold text-[#0E1E38] dark:text-white">{item.question}</dt>
-                      <dd className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.answer}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-
             {isBilancoRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+
+            {/* /varlik/[symbol]/bilanco ALT SEO KATMANI: ORTAK FİNAİ SSS AKORDEONU */}
+            {isBilancoRoute && bilancoSummary && bilancoSummary.faqItems.length > 0 && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} Bilanço Sıkça Sorulan Sorular`}
+                  items={bilancoSummary.faqItems}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -1276,7 +1284,60 @@ export default function StockDetailClient({
         {/* MODÜL 4: TEMETTÜ & KURUMSAL (İŞ YATIRIM RESMİ TEMETTÜ + SERMAYE ARTIRIMI) */}
         {/* ========================================================================= */}
         {activeNavTab === "dividends" && (
-          <StockDividendsCapitalSection symbol={symbol} />
+          <div className="space-y-6">
+            {isTemettuRoute && (
+              <header className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-blue-200">
+                    BIST Temettü &amp; Sermaye Artırımı Arşivi
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/varlik/${symbol}`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    >
+                      Genel Bakış
+                    </Link>
+                    <Link
+                      href={`/varlik/${symbol}/bilanco`}
+                      className="text-xs font-semibold px-3 py-1 rounded-xl bg-white text-[#040989] hover:bg-blue-50 transition-colors"
+                    >
+                      Bilanço Tabloları →
+                    </Link>
+                  </div>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  {fullName} ({symbol}) Temettü Geçmişi, Sermaye Artırımı ve Bedelsiz Oranları
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100/85 leading-relaxed">
+                  {symbol} hissesinin yıllara göre nakit temettü ödemeleri, temettü verimi, bedelli ve bedelsiz sermaye artırımı kararları tek ekranda.
+                </p>
+              </header>
+            )}
+            <StockDividendsCapitalSection symbol={symbol} />
+            {isTemettuRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isTemettuRoute && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} Temettü ve Sermaye Artırımı Hakkında Sıkça Sorulan Sorular`}
+                  items={[
+                    {
+                      question: `${symbol} temettü veriyor mu ve temettü tarihleri nasıl takip edilir?`,
+                      answer: `${fullName} (${symbol}) şirketinin açıklanan tüm geçmiş ve güncel nakit temettü kararları, hisse başına brüt/net ödeme tutarları ve ödeme tarihleri bu sayfada resmi verilerle listelenmektedir.`,
+                    },
+                    {
+                      question: `${symbol} bedelsiz veya bedelli sermaye artırımı yaptı mı?`,
+                      answer: `${symbol} hissesinin geçmiş tüm bedelli ve bedelsiz sermaye artırımı oranları, bölünme tarihleri ve yeni sermaye tutarları yukarıdaki Sermaye Artırımları tablosunda yer almaktadır.`,
+                    },
+                    {
+                      question: `${symbol} temettü alabilmek için hisse ne zaman alınmalı?`,
+                      answer: `Borsa İstanbul kurallarına göre bir şirketin nakit temettüsünden yararlanabilmek için, hisse senedini temettü hak kullanım (dağıtım) tarihinden en az 1 iş günü önce portföyünüzde bulundurmanız gerekir.`,
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {/* ========================================================================= */}

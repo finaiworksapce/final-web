@@ -11,7 +11,6 @@ import CalendarPageClient from "@/components/calendar/CalendarPageClient";
 import {
   DividendHighlightsWidget,
   IpoSummaryStripWidget,
-  EconomicHighImpactStripWidget,
   buildCategorySeoFaq,
   CalendarFaqSection,
   type CalendarFaqItem,
@@ -185,7 +184,6 @@ export default async function TakvimTypePage({
       ? "Halka Arz Takvimi Hakkında Sıkça Sorulan Sorular"
       : "Ekonomik Takvim Hakkında Sıkça Sorulan Sorular";
 
-  // S3 + Eski /haberler/bilanco widgetları: Son açıklananlar, Net Kâr Büyümesi Liderleri, Kâr Devleri, Sektör Karnesi
   const bilanco2026Rows =
     cfg.slug === "bilanco"
       ? ((hubSummaryData as { rows?: HubRow[] })?.rows || []).filter(
@@ -242,6 +240,11 @@ export default async function TakvimTypePage({
       });
   })();
 
+  const maxSectorProfit = Math.max(
+    1,
+    ...sectorScorecard.map((s) => s.totalNetProfit)
+  );
+
   const jsonLdBlocks: any[] = [
     {
       "@context": "https://schema.org",
@@ -277,6 +280,96 @@ export default async function TakvimTypePage({
         />
       ))}
 
+      {/* ÜST WIDGET'LAR (%100 Tam Genişlik) */}
+      {cfg.slug === "bilanco" &&
+        (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
+          <section
+            aria-label="2026/3Ç Bilanço Liderleri"
+            className="w-full px-4 sm:px-6 md:px-8 pt-6 pb-2"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Bilançosu En İyi Gelen Hisseler */}
+              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                    2026/3Ç Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri)
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Yıllık net kârını (YoY %) en çok artıran BIST şirketleri
+                  </p>
+                </div>
+                <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                  {bestNetProfitGrowth.map((item, idx) => (
+                    <li
+                      key={item.symbol}
+                      className="py-2 flex items-center justify-between gap-2"
+                    >
+                      <Link
+                        href={`/varlik/${item.symbol}/bilanco`}
+                        className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                      >
+                        {idx + 1}. {item.symbol}{" "}
+                        <span className="font-normal text-slate-400">
+                          • {item.sector}
+                        </span>
+                      </Link>
+                      <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                        <span className="text-slate-500 hidden sm:inline">
+                          {formatCompactTry(item.netProfit)}
+                        </span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatSignedPct(item.netProfitYoyPct)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {/* En Yüksek Net Kâr Açıklayanlar */}
+              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                    2026/3Ç En Yüksek Net Kâr Açıklayan BIST Şirketleri
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Borsa İstanbul&apos;un 9 aylık dönemde en yüksek net kâr üreten şirketleri
+                  </p>
+                </div>
+                <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                  {profitGiants.map((item, idx) => (
+                    <li
+                      key={item.symbol}
+                      className="py-2 flex items-center justify-between gap-2"
+                    >
+                      <Link
+                        href={`/varlik/${item.symbol}/bilanco`}
+                        className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                      >
+                        {idx + 1}. {item.symbol}{" "}
+                        <span className="font-normal text-slate-400">
+                          • {item.sector}
+                        </span>
+                      </Link>
+                      <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {formatCompactTry(item.netProfit)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </section>
+        )}
+
+      {cfg.widgetCategory === "temettu" && (
+        <DividendHighlightsWidget items={dividends} />
+      )}
+      {cfg.widgetCategory === "halka-arz" && (
+        <IpoSummaryStripWidget items={ipos} />
+      )}
+
+      {/* ANA TAKVİM GÖRÜNÜMÜ */}
       <CalendarPageClient
         initialTab={cfg.tab}
         initialEarnings={earnings}
@@ -285,198 +378,140 @@ export default async function TakvimTypePage({
         initialEconomicEvents={economicEvents}
       />
 
-      {/* S3: Son Açıklanan 2026/3Ç Bilançolar Akışı */}
-      {cfg.slug === "bilanco" && latestBilancoCards.length > 0 && (
-        <section
-          aria-label="Son Açıklanan 2026/3Ç Bilançolar"
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4"
-        >
-          <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                  Son Açıklanan 2026/3Ç Bilançolar — Öne Çıkan Şirketler
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  En güncel açıklanan BIST bilançolarının net kâr ve yıllık satış değişimi
-                </p>
-              </div>
-              <Link
-                href="/varlik"
-                className="text-xs font-semibold text-blue-600 hover:underline"
-              >
-                Tüm BIST Hisseleri →
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {latestBilancoCards.map((item) => (
-                <Link
-                  key={item.symbol}
-                  href={`/varlik/${item.symbol}/bilanco`}
-                  className="block p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#0E1E38] dark:text-white">
-                      {item.symbol}
-                    </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                      2026/3Ç
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {item.sector}
-                  </div>
-                  <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <span className="text-slate-500">Net Kâr</span>
-                    <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                      {formatCompactTry(item.netProfit)}
-                    </span>
-                  </div>
-                  {typeof item.revenueYoyPct === "number" && (
-                    <div className="mt-1 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-500">Satış (YoY)</span>
-                      <span
-                        className={`font-semibold tabular-nums ${
-                          item.revenueYoyPct >= 0
-                            ? "text-emerald-600"
-                            : "text-rose-500"
-                        }`}
+      {/* BİLANÇO ALT 50/50 BÖLÜM: Sol = Sektör Karnesi Sütun Grafiği, Sağ = Son Açıklanan Bilançolar (Lacivert Gradyan) */}
+      {cfg.slug === "bilanco" &&
+        (sectorScorecard.length > 0 || latestBilancoCards.length > 0) && (
+          <section
+            aria-label="Sektör Bilanço Karnesi ve Son Açıklanan Bilançolar"
+            className="w-full px-4 sm:px-6 md:px-8 pt-2 pb-8"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+              {/* SOL %50: Sektör Bilanço Karnesi — Sütun Grafiği */}
+              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-5">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                    2026/3Ç Sektör Bilanço Karnesi (Toplam Net Kâr)
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Sektör bazlı toplam net kâr dağılımı — sütun grafiği
+                  </p>
+                </div>
+
+                <div className="flex items-end justify-between gap-2 sm:gap-3 h-64 pt-6 pb-2 px-1 border-b border-slate-200/80 dark:border-slate-800">
+                  {sectorScorecard.map((sec) => {
+                    const heightPct = Math.max(
+                      12,
+                      Math.round((sec.totalNetProfit / maxSectorProfit) * 100)
+                    );
+                    const compactLabel = formatCompactTry(sec.totalNetProfit)
+                      .replace(" Milyar TL", " Mr")
+                      .replace(" Milyon TL", " Mn");
+
+                    const barContent = (
+                      <div className="group flex-1 flex flex-col items-center justify-end h-full min-w-0">
+                        <span className="text-[10px] font-bold tabular-nums text-[#040989] dark:text-blue-300 mb-1.5 whitespace-nowrap">
+                          {compactLabel}
+                        </span>
+                        <div className="w-full max-w-[44px] flex-1 flex items-end">
+                          <div
+                            style={{ height: `${heightPct}%` }}
+                            className="w-full rounded-t-xl bg-gradient-to-t from-[#040989] via-[#004BFA] to-[#38BDF8] group-hover:from-[#02041A] group-hover:to-[#60A5FA] transition-all shadow-sm"
+                          />
+                        </div>
+                        <span className="mt-2 text-[10px] sm:text-[11px] font-semibold text-[#0E1E38] dark:text-slate-200 text-center truncate w-full">
+                          {sec.name}
+                        </span>
+                        <span className="text-[9px] text-slate-400 whitespace-nowrap">
+                          {sec.count} şirk.
+                        </span>
+                      </div>
+                    );
+
+                    return sec.slug ? (
+                      <Link
+                        key={sec.name}
+                        href={`/varlik/sektor/${sec.slug}`}
+                        className="flex-1 h-full min-w-0"
+                        title={`${sec.name}: ${formatCompactTry(sec.totalNetProfit)}`}
                       >
-                        {formatSignedPct(item.revenueYoyPct)}
-                      </span>
-                    </div>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {cfg.slug === "bilanco" && (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
-        <section
-          aria-label="2026/3Ç Bilanço Liderleri ve Sektör Karnesi"
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4 space-y-4"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri) */}
-            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                  2026/3Ç Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri)
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Yıllık net kârını (YoY %) en çok artıran BIST şirketleri
-                </p>
+                        {barContent}
+                      </Link>
+                    ) : (
+                      <div
+                        key={sec.name}
+                        className="flex-1 h-full min-w-0"
+                        title={`${sec.name}: ${formatCompactTry(sec.totalNetProfit)}`}
+                      >
+                        {barContent}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
-                {bestNetProfitGrowth.map((item, idx) => (
-                  <li key={item.symbol} className="py-2 flex items-center justify-between gap-2">
+
+              {/* SAĞ %50: Son Açıklanan 2026/3Ç Bilançolar — Lacivert Gradyan */}
+              <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 rounded-3xl p-5 sm:p-6 shadow-xl text-white flex flex-col justify-between space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white">
+                      Son Açıklanan 2026/3Ç Bilançolar — Öne Çıkan Şirketler
+                    </h2>
+                    <p className="text-xs text-blue-200/80 mt-0.5">
+                      En güncel açıklanan BIST bilançolarının net kâr ve yıllık satış değişimi
+                    </p>
+                  </div>
+                  <Link
+                    href="/varlik"
+                    className="text-xs font-semibold text-blue-200 hover:text-white hover:underline shrink-0"
+                  >
+                    Tüm Hisseler →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                  {latestBilancoCards.map((item) => (
                     <Link
+                      key={item.symbol}
                       href={`/varlik/${item.symbol}/bilanco`}
-                      className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                      className="block p-3 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-sm border border-white/15 hover:border-white/30 transition-all"
                     >
-                      {idx + 1}. {item.symbol}{" "}
-                      <span className="font-normal text-slate-400">• {item.sector}</span>
-                    </Link>
-                    <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                      <span className="text-slate-500 hidden sm:inline">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs sm:text-sm font-bold text-white">
+                          {item.symbol}
+                        </span>
+                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-white/15 text-blue-100">
+                          3Ç
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-blue-200/75 truncate mt-0.5">
+                        {item.sector}
+                      </div>
+                      <div className="mt-2 pt-1.5 border-t border-white/10 text-[11px] font-bold tabular-nums text-emerald-300">
                         {formatCompactTry(item.netProfit)}
-                      </span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                        {formatSignedPct(item.netProfitYoyPct)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            {/* En Yüksek Net Kâr Açıklayan BIST Şirketleri (Kâr Devleri) */}
-            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                  2026/3Ç En Yüksek Net Kâr Açıklayan BIST Şirketleri
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Borsa İstanbul&apos;un 9 aylık dönemde en yüksek net kâr üreten şirketleri
-                </p>
-              </div>
-              <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
-                {profitGiants.map((item, idx) => (
-                  <li key={item.symbol} className="py-2 flex items-center justify-between gap-2">
-                    <Link
-                      href={`/varlik/${item.symbol}/bilanco`}
-                      className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
-                    >
-                      {idx + 1}. {item.symbol}{" "}
-                      <span className="font-normal text-slate-400">• {item.sector}</span>
+                      </div>
+                      {typeof item.revenueYoyPct === "number" && (
+                        <div className="text-[10px] tabular-nums text-blue-100/80 mt-0.5">
+                          Satış:{" "}
+                          <span
+                            className={
+                              item.revenueYoyPct >= 0
+                                ? "text-emerald-300 font-semibold"
+                                : "text-rose-300 font-semibold"
+                            }
+                          >
+                            {formatSignedPct(item.revenueYoyPct)}
+                          </span>
+                        </div>
+                      )}
                     </Link>
-                    <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
-                      {formatCompactTry(item.netProfit)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-
-          {/* 2026/3Ç Sektör Bilanço Karnesi */}
-          {sectorScorecard.length > 0 && (
-            <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                  2026/3Ç Sektör Bilanço Karnesi (En Yüksek Toplam Net Kâr)
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Kâr açıklayan şirketlerin sektör bazlı toplam net kâr sıralaması
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {sectorScorecard.map((sec) => {
-                  const content = (
-                    <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors">
-                      <div className="text-xs font-bold text-[#0E1E38] dark:text-white truncate">
-                        {sec.name}
-                      </div>
-                      <div className="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
-                        {formatCompactTry(sec.totalNetProfit)}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {sec.count} kârlı şirket
-                      </div>
-                    </div>
-                  );
-                  return sec.slug ? (
-                    <Link key={sec.name} href={`/varlik/sektor/${sec.slug}`}>
-                      {content}
-                    </Link>
-                  ) : (
-                    <div key={sec.name}>{content}</div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {cfg.widgetCategory === "temettu" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <DividendHighlightsWidget items={dividends} />
-        </div>
-      )}
-      {cfg.widgetCategory === "halka-arz" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <IpoSummaryStripWidget items={ipos} />
-        </div>
-      )}
-      {cfg.widgetCategory === "ekonomi" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <EconomicHighImpactStripWidget items={economicEvents} />
-        </div>
-      )}
-
+      {/* ORTAK FİNAİ SSS AKORDEONU */}
       {faqItems.length > 0 && (
         <CalendarFaqSection title={faqTitle} items={faqItems} />
       )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import AkademiPageClient from "@/components/academy/AkademiPageClient";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 import {
   UNIT_1_CONFIG,
   getActiveAcademyTopics,
@@ -130,28 +131,12 @@ export default function AkademiPage() {
             ))}
           </div>
         </div>
-
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-2xs space-y-4">
-          <h2 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-white">
-            Finansal Okuryazarlık Hakkında Sıkça Sorulan Sorular
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {AKADEMI_FAQ.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800 space-y-1.5"
-              >
-                <h3 className="text-xs sm:text-sm font-bold text-[#0E1E38] dark:text-white">
-                  {item.question}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {item.answer}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
+
+      <FinAiFaqAccordion
+        title="Finansal Okuryazarlık Hakkında Sıkça Sorulan Sorular"
+        items={AKADEMI_FAQ}
+      />
     </AdaptiveAppShell>
   );
 }

@@ -77,5 +77,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     }));
 
-  return [...staticPages, ...academyPages, ...sectorPages, ...stockPages, ...bilancoPages];
+  // BIST Temettü & Sermaye Artırımı Sayfaları (/varlik/[symbol]/temettu)
+  const temettuPages: MetadataRoute.Sitemap = (
+    manifest
+      ? manifest.stocks.map((s) => s.s.toUpperCase())
+      : SEO_PUBLIC_STOCK_SYMBOLS.filter((s) => !isNonCorporateInstrument(s))
+  )
+    .filter((symbol) => !isNonCorporateInstrument(symbol))
+    .map((symbol) => ({
+      url: `${baseUrl}/varlik/${symbol}/temettu`,
+      lastModified: staticLastMod,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
+
+  return [...staticPages, ...academyPages, ...sectorPages, ...stockPages, ...bilancoPages, ...temettuPages];
 }
