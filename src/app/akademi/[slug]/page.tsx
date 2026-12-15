@@ -95,6 +95,31 @@ export default async function AkademiLessonPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
+      {/* Googlebot için anında okunabilir tam SSR ders metni ve tek H1 */}
+      <article className="sr-only">
+        <h1>{topic.title}</h1>
+        <p>{topic.description}</p>
+        {(lesson.paragraphs || []).map((p, idx) => (
+          <p key={idx}>{p}</p>
+        ))}
+        {lesson.bulletQuestions && (
+          <ul>
+            {lesson.bulletQuestions.map((q, idx) => (
+              <li key={idx}>{q}</li>
+            ))}
+          </ul>
+        )}
+        {lesson.highlightBullets && (
+          <ul>
+            {lesson.highlightBullets.map((b, idx) => (
+              <li key={idx}>
+                <strong>{b.prefix}</strong> {b.text}
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+
       <AkademiPageClient initialTopicId={topic.id} />
 
       {/* Diğer Aktif Akademi Derslerine SEO İç Link Şeridi */}
