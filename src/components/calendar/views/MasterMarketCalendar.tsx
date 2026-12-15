@@ -104,17 +104,20 @@ function isSameDay(a: Date, b: Date): boolean {
 }
 
 function PanelImportanceDots({ level }: { level: 1 | 2 | 3 }) {
-    const label = level === 3 ? "3/3 Yüksek" : level === 2 ? "2/3 Orta" : "1/3 Düşük";
+    const label = level === 3 ? "3/3" : level === 2 ? "2/3" : "1/3";
     return (
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-numbers text-slate-600 dark:text-slate-300">
+        <span
+            className="inline-flex items-center gap-1 text-[10px] font-numbers text-[#D6E4FF]/85"
+            title={level === 3 ? "Yüksek Önem (3/3)" : level === 2 ? "Orta Önem (2/3)" : "Düşük Önem (1/3)"}
+        >
             <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                 {[1, 2, 3].map((idx) => (
                     <span
                         key={idx}
                         className={`w-1.5 h-1.5 rounded-full ${
                             idx <= level
-                                ? "bg-[#0E1E38] dark:bg-[#78B8F5]"
-                                : "border border-slate-400/80 dark:border-slate-600 bg-transparent"
+                                ? "bg-[#78B8F5]"
+                                : "border border-white/30 bg-transparent"
                         }`}
                     />
                 ))}
@@ -385,10 +388,9 @@ export function MasterMarketCalendar({
                 const isReleased = isEconomicEventReleased(ev);
                 items.push({
                     category: "economic",
-                    categoryLabel: "Ekonomik Veri",
+                    categoryLabel: "Ekonomik",
                     barColor: "bg-amber-400",
-                    badgeClass:
-                        "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+                    badgeClass: "bg-amber-400/15 text-amber-200",
                     inPortfolio: false,
                     time: ev.time || "",
                     symbol: formatEconomicCountryCode(ev.country, ev.currency),
@@ -398,12 +400,8 @@ export function MasterMarketCalendar({
                     forecast: ev.forecast || "—",
                     actual: isReleased ? ev.actual : "Bekleniyor",
                     isReleased,
-                    educationalNote:
-                        impactLevel === 3
-                            ? "Yüksek önemdeki makro verilerde beklenti sapması kur ve endekste kısa vadeli oynaklık yaratabilir."
-                            : undefined,
                     href: `/dashboard/economic-calendar/${encodeURIComponent(ev.id || ev.event)}`,
-                    linkLabel: "Veriyi İncele",
+                    linkLabel: "İncele",
                 });
             }
         });
@@ -427,20 +425,17 @@ export function MasterMarketCalendar({
                 items.push({
                     category: "dividends",
                     categoryLabel: "Temettü",
-                    barColor: "bg-emerald-500",
-                    badgeClass:
-                        "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
+                    barColor: "bg-emerald-400",
+                    badgeClass: "bg-emerald-400/15 text-emerald-200",
                     inPortfolio,
                     symbol: sym || "-",
                     title: d.companyName || sym,
                     metrics: [
-                        { label: "Hisse Başı Net", value: formattedNet },
-                        { label: "Temettü Verimi", value: formattedYield },
+                        { label: "Net", value: formattedNet },
+                        { label: "Verim", value: formattedYield },
                     ],
-                    educationalNote:
-                        "Hakediş tarihinden 1 iş günü önce seans kapanışında hisseyi elinde tutan yatırımcılar temettü almaya hak kazanır.",
                     href: sym && sym !== "-" ? `/dashboard/varlik/${sym}` : undefined,
-                    linkLabel: "Şirket Detayı",
+                    linkLabel: "Detay",
                 });
             }
         });
@@ -452,19 +447,17 @@ export function MasterMarketCalendar({
                 items.push({
                     category: "earnings",
                     categoryLabel: "Bilanço",
-                    barColor: "bg-[#2563EB]",
-                    badgeClass: "bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300",
+                    barColor: "bg-[#78B8F5]",
+                    badgeClass: "bg-[#78B8F5]/15 text-[#D6E4FF]",
                     inPortfolio,
                     symbol: sym || "-",
                     title: e.companyName || sym,
                     metrics: [
                         { label: "Dönem", value: e.period || "2026/3Ç" },
-                        { label: "Açıklama Tarihi", value: e.earningsDate || toTrDate(targetDate) },
+                        { label: "Tarih", value: e.earningsDate || toTrDate(targetDate) },
                     ],
-                    educationalNote:
-                        "Çeyreklik net kâr, hasılat ve FAVÖK marjı sonuçları şirketin temel değerleme çarpanlarını günceller.",
                     href: sym && sym !== "-" ? `/dashboard/varlik/${sym}` : undefined,
-                    linkLabel: "Bilanço Analizi",
+                    linkLabel: "Detay",
                 });
             }
         });
@@ -476,21 +469,18 @@ export function MasterMarketCalendar({
                 items.push({
                     category: "ipo",
                     categoryLabel: "Halka Arz",
-                    barColor: "bg-purple-600",
-                    badgeClass:
-                        "bg-purple-50 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300",
+                    barColor: "bg-purple-400",
+                    badgeClass: "bg-purple-400/20 text-purple-200",
                     inPortfolio,
                     symbol: sym && sym !== "-" ? sym : "IPO",
                     title: ipo.companyName || sym,
                     metrics: [
-                        { label: "Talep Toplama", value: ipo.dateRange || "—" },
-                        { label: "Arz Fiyatı", value: ipo.price ? `${ipo.price} TL` : "Belirlenmedi" },
+                        { label: "Tarih", value: ipo.dateRange || "—" },
+                        { label: "Fiyat", value: ipo.price ? `${ipo.price} TL` : "Belirlenmedi" },
                         { label: "Durum", value: getIpoStatusLabel(ipo) },
                     ],
-                    educationalNote:
-                        "Talep toplama tarihleri içinde aracı kurumunuzun halka arz menüsünden başvuruda bulunabilirsiniz.",
                     href: sym && sym !== "-" && sym.length >= 2 ? `/dashboard/varlik/${sym}` : undefined,
-                    linkLabel: "Şirket Detayı",
+                    linkLabel: "Detay",
                 });
             }
         });
@@ -674,32 +664,32 @@ export function MasterMarketCalendar({
         },
     ];
 
-    // Reusable Day Detail Panel content (used in Desktop 35% split column & Mobile drawer)
+    // Reusable Day Detail Panel content (FinAi Signature Navy Gradient + Compact Density)
     const renderDayPanelBody = () => (
         <>
             {/* Panel Header */}
-            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0 bg-slate-50/50 dark:bg-slate-900/40">
+            <div className="px-4 py-3 border-b border-white/12 flex items-start justify-between gap-2 shrink-0 bg-white/[0.03]">
                 <div className="min-w-0">
-                    <span className="block text-[10px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 font-medium">
+                    <span className="block text-[10px] uppercase tracking-[0.14em] text-[#78B8F5]/80 font-medium">
                         Günlük Piyasa Gündemi
                     </span>
-                    <h2 className="clash-title text-lg text-[#0E1E38] dark:text-white capitalize leading-snug mt-0.5">
+                    <h2 className="clash-title text-[17px] text-white capitalize leading-snug mt-0.5">
                         {formattedSelectedDay}
                     </h2>
-                    <span className="block font-numbers text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <span className="block font-numbers text-[11px] text-[#D6E4FF]/70 mt-0.5">
                         {selectedDayItems.length > 0
-                            ? `${selectedDayItems.length} kayıt listeleniyor`
+                            ? `${selectedDayItems.length} kayıt`
                             : "Kayıtlı olay yok"}
                     </span>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-0.5 shrink-0">
                     <button
                         type="button"
                         onClick={() => handleStepDay(-1)}
                         aria-label="Önceki gün"
                         title="Önceki gün (←)"
-                        className="p-1.5 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md text-[#D6E4FF]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                     >
                         <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -708,7 +698,7 @@ export function MasterMarketCalendar({
                         onClick={() => handleStepDay(1)}
                         aria-label="Sonraki gün"
                         title="Sonraki gün (→)"
-                        className="p-1.5 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md text-[#D6E4FF]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                     >
                         <ChevronRight className="w-4 h-4" />
                     </button>
@@ -717,19 +707,19 @@ export function MasterMarketCalendar({
                         onClick={() => setIsDayPanelOpen(false)}
                         aria-label="Paneli kapat"
                         title="Kapat (ESC)"
-                        className="p-1.5 ml-1 rounded-md text-slate-500 hover:text-[#0E1E38] hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 ml-0.5 rounded-md text-[#D6E4FF]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
             </div>
 
-            {/* Panel Body — Individual news/events listed cleanly one by one */}
-            <div className="flex-1 overflow-y-auto px-5 py-2">
+            {/* Panel Body — Compact individual news/events */}
+            <div className="flex-1 overflow-y-auto px-4 py-1">
                 {selectedDayItems.length === 0 ? (
-                    <div className="py-12 flex flex-col items-start gap-3">
-                        <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
-                            <Clock className="w-4 h-4 shrink-0" />
+                    <div className="py-10 flex flex-col items-start gap-3">
+                        <div className="flex items-center gap-2 text-[#D6E4FF]/80 text-xs">
+                            <Clock className="w-4 h-4 shrink-0 text-[#78B8F5]" />
                             <span>Bu tarihte kayıtlı piyasa olayı bulunmuyor.</span>
                         </div>
 
@@ -737,10 +727,10 @@ export function MasterMarketCalendar({
                             <button
                                 type="button"
                                 onClick={() => handleJumpToDate(nextUpcomingEventDate)}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-xs font-medium text-[#0E1E38] dark:text-slate-100 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 text-xs font-medium text-white transition-colors cursor-pointer"
                             >
                                 <span>
-                                    En yakın sonraki etkinlik:{" "}
+                                    Sonraki etkinlik:{" "}
                                     <span className="font-numbers">
                                         {nextUpcomingEventDate.toLocaleDateString("tr-TR", {
                                             day: "numeric",
@@ -749,141 +739,121 @@ export function MasterMarketCalendar({
                                         })}
                                     </span>
                                 </span>
-                                <ArrowRight className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#78B8F5]" />
+                                <ArrowRight className="w-3.5 h-3.5 text-[#78B8F5]" />
                             </button>
                         )}
                     </div>
                 ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <div className="divide-y divide-white/10">
                         {selectedDayItems.map((item, idx) => (
-                            <article key={idx} className="py-4 first:pt-3 last:pb-4 space-y-2.5">
-                                {/* Top Meta Row */}
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <div className="flex items-center gap-2 min-w-0">
+                            <article key={idx} className="py-2.5 space-y-1.5">
+                                {/* Top Meta Row + Compact Right Action */}
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                                         <span
-                                            className={`w-[3px] h-3.5 rounded-full shrink-0 ${item.barColor}`}
+                                            className={`w-[2.5px] h-3 rounded-full shrink-0 ${item.barColor}`}
                                             aria-hidden="true"
                                         />
                                         <span
-                                            className={`px-2 py-0.5 rounded text-[11px] font-medium ${item.badgeClass}`}
+                                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium leading-none ${item.badgeClass}`}
                                         >
                                             {item.categoryLabel}
                                         </span>
                                         {item.time && (
-                                            <span className="font-numbers text-xs text-slate-500 dark:text-slate-400">
+                                            <span className="font-numbers text-[11px] text-[#D6E4FF]/75">
                                                 {item.time}
                                             </span>
                                         )}
                                         {item.category === "economic" && (
-                                            <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-slate-200">
+                                            <span className="font-numbers text-[11px] font-semibold text-white">
                                                 {item.symbol}
+                                            </span>
+                                        )}
+                                        {item.impactLevel && (
+                                            <PanelImportanceDots level={item.impactLevel} />
+                                        )}
+                                        {item.inPortfolio && (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium leading-none border border-[#78B8F5]/35 bg-[#78B8F5]/15 text-[#D6E4FF]">
+                                                <Briefcase className="w-2.5 h-2.5" />
+                                                <span>Portföy</span>
                                             </span>
                                         )}
                                     </div>
 
-                                    {item.inPortfolio && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border border-[#2563EB]/30 bg-blue-50/70 text-[#1D4ED8] dark:bg-blue-950/50 dark:text-[#78B8F5] dark:border-blue-800">
-                                            <Briefcase className="w-2.5 h-2.5" />
-                                            <span>Portföyünüzde</span>
-                                        </span>
-                                    )}
-
-                                    {item.impactLevel && (
-                                        <PanelImportanceDots level={item.impactLevel} />
+                                    {item.href && (
+                                        <Link
+                                            href={item.href}
+                                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#78B8F5] hover:text-white transition-colors shrink-0"
+                                        >
+                                            <span>{item.linkLabel || "İncele"}</span>
+                                            <ArrowUpRight className="w-3 h-3" />
+                                        </Link>
                                     )}
                                 </div>
 
                                 {/* Title & Identity */}
                                 {item.category === "economic" ? (
-                                    <h3 className="text-sm font-medium text-[#0E1E38] dark:text-white leading-snug">
+                                    <h3 className="text-[13px] font-medium text-white leading-snug">
                                         {item.title}
                                     </h3>
                                 ) : (
-                                    <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="flex items-center gap-2 min-w-0">
                                         <StockLogo
                                             symbol={item.symbol === "IPO" ? "" : item.symbol}
-                                            className="w-7 h-7 shrink-0"
+                                            className="w-6 h-6 shrink-0 ring-1 ring-white/20"
                                         />
-                                        <div className="min-w-0">
-                                            <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block leading-tight">
+                                        <div className="min-w-0 flex items-baseline gap-1.5">
+                                            <span className="font-numbers text-xs font-semibold text-white shrink-0">
                                                 {item.symbol}
                                             </span>
-                                            <h3 className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
+                                            <h3 className="text-xs text-[#D6E4FF]/85 truncate" title={item.title}>
                                                 {item.title}
                                             </h3>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* Economic 3-Column Numbers (Önceki | Beklenti | Açıklanan) */}
+                                {/* Compact Economic 3-Column Numbers */}
                                 {item.category === "economic" && (
-                                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100/90 dark:border-slate-800/70">
-                                        <div>
-                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                                                Önceki
-                                            </span>
-                                            <span className="font-numbers text-xs text-slate-600 dark:text-slate-300">
+                                    <div className="flex items-center gap-4 text-[11px] pt-0.5">
+                                        <span className="text-[#D6E4FF]/65">
+                                            Önc:{" "}
+                                            <span className="font-numbers text-[#D6E4FF]">
                                                 {item.previous}
                                             </span>
-                                        </div>
-                                        <div>
-                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                                                Beklenti
-                                            </span>
-                                            <span className="font-numbers text-xs text-[#0E1E38] dark:text-slate-200">
+                                        </span>
+                                        <span className="text-[#D6E4FF]/65">
+                                            Bek:{" "}
+                                            <span className="font-numbers text-white">
                                                 {item.forecast}
                                             </span>
-                                        </div>
-                                        <div>
-                                            <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                                                Açıklanan
-                                            </span>
+                                        </span>
+                                        <span className="text-[#D6E4FF]/65">
+                                            Açk:{" "}
                                             <span
-                                                className={`font-numbers text-xs ${
+                                                className={`font-numbers ${
                                                     item.isReleased
-                                                        ? "font-semibold text-[#0E1E38] dark:text-white"
-                                                        : "text-slate-400 dark:text-slate-500"
+                                                        ? "font-semibold text-[#78B8F5]"
+                                                        : "text-[#D6E4FF]/50"
                                                 }`}
                                             >
                                                 {item.actual}
                                             </span>
-                                        </div>
+                                        </span>
                                     </div>
                                 )}
 
-                                {/* Corporate Action Metrics */}
+                                {/* Compact Corporate Action Metrics */}
                                 {item.metrics && item.metrics.length > 0 && (
-                                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1 border-t border-slate-100/90 dark:border-slate-800/70">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] pt-0.5">
                                         {item.metrics.map((m) => (
-                                            <div key={m.label}>
-                                                <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                                                    {m.label}
-                                                </span>
-                                                <span className="font-numbers text-xs font-medium text-[#0E1E38] dark:text-slate-100">
+                                            <span key={m.label} className="text-[#D6E4FF]/65">
+                                                {m.label}:{" "}
+                                                <span className="font-numbers font-medium text-white">
                                                     {m.value}
                                                 </span>
-                                            </div>
+                                            </span>
                                         ))}
-                                    </div>
-                                )}
-
-                                {/* FinAi Educational Micro-Note */}
-                                {item.educationalNote && (
-                                    <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                                        {item.educationalNote}
-                                    </p>
-                                )}
-
-                                {/* Action Link */}
-                                {item.href && (
-                                    <div className="pt-0.5">
-                                        <Link
-                                            href={item.href}
-                                            className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#78B8F5] hover:underline"
-                                        >
-                                            <span>{item.linkLabel || "İncele"}</span>
-                                            <ArrowUpRight className="w-3.5 h-3.5" />
-                                        </Link>
                                     </div>
                                 )}
                             </article>
@@ -1238,11 +1208,11 @@ export function MasterMarketCalendar({
                         )}
                     </div>
 
-                    {/* DESKTOP RIGHT-SIDE 35% STICKY DAY DETAIL PANEL */}
+                    {/* DESKTOP RIGHT-SIDE 35% STICKY DAY DETAIL PANEL (FinAi Brand Navy Gradient) */}
                     {isDayPanelOpen && (
                         <aside
                             aria-label="Seçili gün detay paneli"
-                            className="hidden lg:flex w-[35%] shrink-0 sticky top-20 max-h-[calc(100vh-6rem)] flex-col border border-slate-200/90 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden"
+                            className="hidden lg:flex w-[35%] shrink-0 sticky top-20 max-h-[calc(100vh-6rem)] flex-col border border-[#0E1E38]/40 rounded-xl bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-lg overflow-hidden"
                         >
                             {renderDayPanelBody()}
                         </aside>
@@ -1254,13 +1224,13 @@ export function MasterMarketCalendar({
             {isDayPanelOpen && (
                 <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
                     <div
-                        className="fixed inset-0 bg-[#02041A]/35"
+                        className="fixed inset-0 bg-[#02041A]/45"
                         onClick={() => setIsDayPanelOpen(false)}
                         aria-hidden="true"
                     />
                     <aside
                         aria-label="Seçili gün detay paneli"
-                        className="relative z-10 w-full max-w-md h-full bg-white dark:bg-[#050A24] border-l border-slate-200 dark:border-slate-800 flex flex-col shadow-xl"
+                        className="relative z-10 w-full max-w-md h-full bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white border-l border-white/15 flex flex-col shadow-xl"
                     >
                         {renderDayPanelBody()}
                     </aside>
