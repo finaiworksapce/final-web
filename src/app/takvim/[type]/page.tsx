@@ -280,25 +280,20 @@ export default async function TakvimTypePage({
         />
       ))}
 
-      {/* ÜST WIDGET'LAR (%100 Tam Genişlik) */}
+      {/* ÜST WIDGET'LAR (%100 Tam Genişlik, Lacivert Gradyan) */}
       {cfg.slug === "bilanco" &&
         (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
           <section
-            aria-label="2026/3Ç Bilanço Liderleri"
+            aria-label="2026 Son Çeyreklik Bilanço Liderleri"
             className="w-full px-4 sm:px-6 md:px-8 pt-6 pb-2"
           >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Bilançosu En İyi Gelen Hisseler */}
-              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                    2026/3Ç Bilançosu En İyi Gelen Hisseler (Net Kâr Büyümesi Liderleri)
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Yıllık net kârını (YoY %) en çok artıran BIST şirketleri
-                  </p>
-                </div>
-                <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+              <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-3">
+                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                  2026 Son Çeyreklik Bilançosu En İyi Gelen Hisseler
+                </h2>
+                <ol className="divide-y divide-white/10 text-xs">
                   {bestNetProfitGrowth.map((item, idx) => (
                     <li
                       key={item.symbol}
@@ -306,18 +301,18 @@ export default async function TakvimTypePage({
                     >
                       <Link
                         href={`/varlik/${item.symbol}/bilanco`}
-                        className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                        className="font-bold text-white hover:text-blue-200 hover:underline truncate"
                       >
                         {idx + 1}. {item.symbol}{" "}
-                        <span className="font-normal text-slate-400">
+                        <span className="font-normal text-blue-200/75">
                           • {item.sector}
                         </span>
                       </Link>
                       <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                        <span className="text-slate-500 hidden sm:inline">
+                        <span className="text-blue-100/80 hidden sm:inline">
                           {formatCompactTry(item.netProfit)}
                         </span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-bold text-emerald-300">
                           {formatSignedPct(item.netProfitYoyPct)}
                         </span>
                       </div>
@@ -327,16 +322,11 @@ export default async function TakvimTypePage({
               </div>
 
               {/* En Yüksek Net Kâr Açıklayanlar */}
-              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                    2026/3Ç En Yüksek Net Kâr Açıklayan BIST Şirketleri
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Borsa İstanbul&apos;un 9 aylık dönemde en yüksek net kâr üreten şirketleri
-                  </p>
-                </div>
-                <ol className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+              <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-3">
+                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                  2026 Son Çeyreklik En Yüksek Net Kâr Açıklayan BIST Şirketleri
+                </h2>
+                <ol className="divide-y divide-white/10 text-xs">
                   {profitGiants.map((item, idx) => (
                     <li
                       key={item.symbol}
@@ -344,14 +334,14 @@ export default async function TakvimTypePage({
                     >
                       <Link
                         href={`/varlik/${item.symbol}/bilanco`}
-                        className="font-bold text-[#0E1E38] dark:text-white hover:text-blue-600 hover:underline truncate"
+                        className="font-bold text-white hover:text-blue-200 hover:underline truncate"
                       >
                         {idx + 1}. {item.symbol}{" "}
-                        <span className="font-normal text-slate-400">
+                        <span className="font-normal text-blue-200/75">
                           • {item.sector}
                         </span>
                       </Link>
-                      <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <span className="font-bold tabular-nums text-emerald-300 shrink-0">
                         {formatCompactTry(item.netProfit)}
                       </span>
                     </li>
@@ -388,14 +378,9 @@ export default async function TakvimTypePage({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
               {/* SOL %50: Sektör Bilanço Karnesi — Sütun Grafiği */}
               <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-5">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-                    2026/3Ç Sektör Bilanço Karnesi (Toplam Net Kâr)
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Sektör bazlı toplam net kâr dağılımı — sütun grafiği
-                  </p>
-                </div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+                  2026 Son Çeyreklik Sektör Bilanço Karnesi (Toplam Net Kâr)
+                </h2>
 
                 <div className="flex items-end justify-between gap-2 sm:gap-3 h-64 pt-6 pb-2 px-1 border-b border-slate-200/80 dark:border-slate-800">
                   {sectorScorecard.map((sec) => {
@@ -449,17 +434,12 @@ export default async function TakvimTypePage({
                 </div>
               </div>
 
-              {/* SAĞ %50: Son Açıklanan 2026/3Ç Bilançolar — Lacivert Gradyan */}
+              {/* SAĞ %50: Son Açıklanan 2026 Son Çeyreklik Bilançolar — Lacivert Gradyan */}
               <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 rounded-3xl p-5 sm:p-6 shadow-xl text-white flex flex-col justify-between space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-white">
-                      Son Açıklanan 2026/3Ç Bilançolar — Öne Çıkan Şirketler
-                    </h2>
-                    <p className="text-xs text-blue-200/80 mt-0.5">
-                      En güncel açıklanan BIST bilançolarının net kâr ve yıllık satış değişimi
-                    </p>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-white">
+                    Son Açıklanan 2026 Son Çeyreklik Bilançolar
+                  </h2>
                   <Link
                     href="/varlik"
                     className="text-xs font-semibold text-blue-200 hover:text-white hover:underline shrink-0"
@@ -480,7 +460,7 @@ export default async function TakvimTypePage({
                           {item.symbol}
                         </span>
                         <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-white/15 text-blue-100">
-                          3Ç
+                          Son Çeyrek
                         </span>
                       </div>
                       <div className="text-[10px] text-blue-200/75 truncate mt-0.5">

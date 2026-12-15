@@ -121,39 +121,6 @@ export default async function AkademiLessonPage({
       </article>
 
       <AkademiPageClient initialTopicId={topic.id} />
-
-      {/* Diğer Aktif Akademi Derslerine SEO İç Link Şeridi */}
-      {otherTopics.length > 0 && (
-        <section
-          aria-label="Diğer FinAi Akademi Dersleri"
-          className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"
-        >
-          <div className="bg-slate-50 dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5">
-            <h2 className="text-sm font-bold text-[#0E1E38] dark:text-white mb-3">
-              FinAi Akademi — Diğer Aktif Dersler
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {otherTopics.map((other) => (
-                <Link
-                  key={other.id}
-                  href={`/akademi/${other.slug}`}
-                  className="block p-3.5 rounded-xl bg-white dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors"
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
-                    Hafta {other.weekNumber}
-                  </span>
-                  <div className="text-sm font-semibold text-[#0E1E38] dark:text-white mt-0.5">
-                    {other.title}
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                    {other.description}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
     </AdaptiveAppShell>
   );
 }

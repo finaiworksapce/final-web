@@ -132,7 +132,7 @@ export default function VarlikPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-            2026/3Ç BIST Bilanço Liderleri
+            2026 Son Çeyreklik BIST Bilanço Liderleri
           </h2>
           <p className="text-xs text-blue-200/80">
             Resmi KAP mali tablolarına göre net kâr, satış büyümesi ve özsermaye öne çıkanları

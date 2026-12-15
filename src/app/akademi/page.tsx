@@ -97,42 +97,6 @@ export default function AkademiPage() {
       </h1>
       <AkademiPageClient />
 
-      {/* S8: SSR Ders Müfredatı Linkleri + Finansal Okuryazarlık SSS */}
-      <section
-        aria-label="FinAi Akademi Ders Rehberi ve Sıkça Sorulan Sorular"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8"
-      >
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-white">
-              {UNIT_1_CONFIG.title} — Açık Dersler
-            </h2>
-            <span className="text-xs font-semibold text-blue-600">
-              {activeTopics.length} / {UNIT_1_CONFIG.topics.length} Ders Yayında
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {activeTopics.map((topic) => (
-              <Link
-                key={topic.id}
-                href={`/akademi/${topic.slug}`}
-                className="group block p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors"
-              >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
-                  Hafta {topic.weekNumber} • {topic.readTime}
-                </span>
-                <h3 className="text-sm font-bold text-[#0E1E38] dark:text-white mt-1 group-hover:text-blue-600 transition-colors">
-                  {topic.title}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-                  {topic.description}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <FinAiFaqAccordion
         title="Finansal Okuryazarlık Hakkında Sıkça Sorulan Sorular"
         items={AKADEMI_FAQ}

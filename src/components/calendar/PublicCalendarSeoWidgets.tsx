@@ -35,9 +35,16 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
     .sort((a, b) => getItemTimestamp(a, "dividends") - getItemTimestamp(b, "dividends"))
     .slice(0, 5);
 
+  const seenYieldSyms = new Set<string>();
   const topYield = [...items]
     .filter((i) => getItemYield(i) > 0)
     .sort((a, b) => getItemYield(b) - getItemYield(a))
+    .filter((i) => {
+      const sym = normalizeSymbol(i.symbol);
+      if (!sym || seenYieldSyms.has(sym)) return false;
+      seenYieldSyms.add(sym);
+      return true;
+    })
     .slice(0, 10);
 
   const topAmount = [...items]
@@ -54,7 +61,7 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* 1. Yaklaşan En Yakın Ödemeler */}
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-[#0B1228] dark:to-teal-950/20 border border-emerald-200/75 dark:border-emerald-900/50 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
             <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <div>
@@ -94,7 +101,7 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
         </div>
 
         {/* 2. En Yüksek Temettü Verimi (%) */}
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-[#0B1228] dark:to-teal-950/20 border border-emerald-200/75 dark:border-emerald-900/50 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
@@ -128,7 +135,7 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
         </div>
 
         {/* 3. Hisse Başına En Yüksek Net Temettü (TL) */}
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-[#0B1228] dark:to-teal-950/20 border border-emerald-200/75 dark:border-emerald-900/50 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
             <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <div>

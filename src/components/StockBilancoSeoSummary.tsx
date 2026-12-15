@@ -128,12 +128,12 @@ export default function StockBilancoSeoSummary({
                     <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
                       {m.yoyChangePct !== null ? (
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
                             isPos
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/25"
+                              ? "text-emerald-300"
                               : isNeg
-                              ? "bg-rose-500/20 text-rose-300 border border-rose-400/25"
-                              : "bg-white/10 text-blue-100"
+                              ? "text-rose-300"
+                              : "text-blue-100"
                           }`}
                         >
                           {isPos && <TrendingUp className="w-3 h-3" />}
