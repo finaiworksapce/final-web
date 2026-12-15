@@ -131,7 +131,7 @@ export default async function StockOrtaklikPage({
   };
 
   return (
-    <AdaptiveAppShell>
+    <AdaptiveAppShell hideTopBar>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

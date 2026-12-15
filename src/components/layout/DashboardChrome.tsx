@@ -38,11 +38,14 @@ export interface DashboardChromeProps {
   children: React.ReactNode;
   /** True on private /dashboard/* routes (shows AuthComponent when logged out). False inside AdaptiveAppShell. */
   requireAuth?: boolean;
+  /** Hide top header bar and FinancialTicker (used on stock detail pages that have their own dedicated chrome). */
+  hideTopBar?: boolean;
 }
 
 export function DashboardChrome({
   children,
   requireAuth = true,
+  hideTopBar = false,
 }: DashboardChromeProps) {
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -519,6 +522,7 @@ export function DashboardChrome({
           </aside>
 
           <main className="flex-1 relative flex flex-col min-w-0 bg-transparent overflow-x-hidden">
+            {!hideTopBar && (
             <header
               className={`h-12 md:h-16 border-b border-[#D6E4FF]/50 flex items-center justify-between px-2 min-[360px]:px-3 md:px-6 sticky top-0 ${
                 isProfileOpen ? "z-[60]" : "z-40"
@@ -612,6 +616,7 @@ export function DashboardChrome({
                 </div>
               </div>
             </header>
+            )}
 
             <AnimatePresence>
               {isMobileMenuOpen && (
@@ -820,7 +825,7 @@ export function DashboardChrome({
               )}
             </AnimatePresence>
 
-            <FinancialTicker />
+            {!hideTopBar && <FinancialTicker />}
 
             <div className="flex-1 bg-transparent p-0 relative min-w-0">
               {children}

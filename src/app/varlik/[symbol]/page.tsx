@@ -248,7 +248,7 @@ export default async function Page({ params }: PageProps) {
   };
 
   return (
-    <AdaptiveAppShell>
+    <AdaptiveAppShell hideTopBar>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

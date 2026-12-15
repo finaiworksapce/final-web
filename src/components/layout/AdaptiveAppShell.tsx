@@ -10,6 +10,8 @@ export interface AdaptiveAppShellProps {
   children: React.ReactNode;
   /** Optional footer visibility for public guests (default true) */
   showPublicFooter?: boolean;
+  /** Hide top header bar and FinancialTicker in logged-in DashboardChrome */
+  hideTopBar?: boolean;
 }
 
 /**
@@ -20,13 +22,14 @@ export interface AdaptiveAppShellProps {
 export function AdaptiveAppShell({
   children,
   showPublicFooter = true,
+  hideTopBar = false,
 }: AdaptiveAppShellProps) {
   const { isAuthenticated } = useUser();
 
   if (isAuthenticated === true) {
     return (
       <Suspense fallback={null}>
-        <DashboardChrome requireAuth={false}>{children}</DashboardChrome>
+        <DashboardChrome requireAuth={false} hideTopBar={hideTopBar}>{children}</DashboardChrome>
       </Suspense>
     );
   }
