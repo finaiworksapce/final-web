@@ -521,7 +521,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
       {/* ===================================================================== */}
       {/* MODÜL 1: SEKTÖR KONUM ÖZETİ (#0E1E38 LACİVERT ÜST ŞERİT)              */}
       {/* ===================================================================== */}
-      <section className="bg-[#0E1E38] text-white rounded-3xl p-6 shadow-2xl border border-blue-900 space-y-5">
+      <section className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 shadow-2xl border border-blue-900/60 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
@@ -1011,7 +1011,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
       {/* ===================================================================== */}
       {/* MODÜL 3: HİSSE VS SEKTÖR MEDYANI KIYASLAMA ÇUBUKLARI (#0E1E38)        */}
       {/* ===================================================================== */}
-      <section className="bg-[#0E1E38] text-white border border-blue-900 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
+      <section className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white border border-blue-900/60 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3.5">
           <h3 className="text-base sm:text-lg font-medium text-white tracking-tight">
             {symbol} vs Sektör Medyanı
@@ -1130,7 +1130,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
 
             {selectedRival ? (
               <>
-                <div className="grid grid-cols-[1.2fr_1fr_1fr] items-center gap-2 px-3 py-2 rounded-2xl bg-[#0E1E38] text-white text-xs">
+                <div className="grid grid-cols-[1.2fr_1fr_1fr] items-center gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-[#02041A] via-[#040989] to-[#0E1E38] text-white text-xs">
                   <span className="text-blue-200/80 font-medium">Metrik</span>
                   <div className="flex items-center justify-end gap-1.5">
                     <StockLogo symbol={symbol} className="w-5 h-5" />

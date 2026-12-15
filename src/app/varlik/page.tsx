@@ -275,12 +275,12 @@ export default function VarlikPage() {
               <Link
                 key={sec.slug}
                 href={`/varlik/sektor/${sec.slug}`}
-                className="group flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-slate-50/70 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800/90 hover:border-[#040989] dark:hover:border-blue-500 hover:bg-white dark:hover:bg-[#0B1228] hover:shadow-sm transition-all"
+                className="group flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-slate-50/70 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800/90 hover:bg-gradient-to-br hover:from-[#02041A] hover:via-[#040989] hover:to-[#0E1E38] hover:border-blue-900/60 hover:shadow-md transition-all"
               >
-                <span className="text-xs font-medium text-[#0E1E38] dark:text-slate-200 group-hover:text-[#040989] dark:group-hover:text-blue-400 truncate">
+                <span className="text-xs font-medium text-[#0E1E38] dark:text-slate-200 group-hover:text-white truncate transition-colors">
                   {sec.name}
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-[#004BFA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-blue-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </Link>
             ))}
           </div>

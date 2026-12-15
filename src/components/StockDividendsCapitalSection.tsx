@@ -118,7 +118,7 @@ export default function StockDividendsCapitalSection({
   return (
     <div className="space-y-6">
       {/* ÜST LACİVERT ÖZET ŞERİDİ (#0E1E38) */}
-      <section className="bg-[#0E1E38] text-white rounded-3xl p-6 shadow-2xl border border-blue-900 space-y-4">
+      <section className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 shadow-2xl border border-blue-900/60 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3.5">
           <h2 className="text-lg font-medium text-white tracking-tight">
             {symbol} Temettü Dağıtımı & Sermaye Artırımları
@@ -250,7 +250,7 @@ export default function StockDividendsCapitalSection({
                             Planlanan
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
+                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                             Ödendi
                           </span>
                         )}
@@ -422,7 +422,7 @@ export default function StockDividendsCapitalSection({
                             Planlanan
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-[#0E1E38] border border-blue-200 dark:bg-blue-950/50 dark:text-blue-200 dark:border-blue-800">
+                          <span className="text-xs font-semibold text-[#040989] dark:text-blue-300">
                             Tamamlandı
                           </span>
                         )}

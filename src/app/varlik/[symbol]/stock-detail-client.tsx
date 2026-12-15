@@ -810,7 +810,7 @@ export default function StockDetailClient({
       <div ref={sidebarSlotRef} className="w-64 shrink-0 hidden md:block">
         <aside
           style={{ left: `${sidebarLeft}px`, top: isDashboardRoute ? "64px" : "0px" }}
-          className="fixed bottom-0 w-64 overflow-y-auto bg-[#0E1E38] text-white p-5 space-y-6 flex flex-col justify-between shadow-2xl z-30"
+          className="fixed bottom-0 w-64 overflow-y-auto bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white p-5 space-y-6 flex flex-col justify-between shadow-2xl z-30"
         >
         <div className="space-y-6">
           
@@ -1033,7 +1033,7 @@ export default function StockDetailClient({
           <div className="space-y-6">
             
             {/* ŞİRKET HEADER & BİST PROFİLİ & BİLANÇO ANALİZİ ÖZETİ */}
-            <div className="bg-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900">
+            <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900/60">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/20 pb-4">
                 <div className="flex items-center gap-4 min-w-0 flex-1">
                   <StockLogo symbol={symbol} className="w-12 h-12 sm:w-14 sm:h-14 ring-2 ring-white/30 shadow-lg shrink-0" />
@@ -1229,7 +1229,7 @@ export default function StockDetailClient({
           <div className="space-y-6">
             {/* /varlik/[symbol]/bilanco PUBLIC SEO HERO (Tek Görünür H1 + 4 KPI + Özet) */}
             {isBilancoRoute && bilancoSummary && (
-              <header className="bg-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900 space-y-4">
+              <header className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-blue-900/60 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
                   <div className="space-y-1 min-w-0">
                     <div className="text-[11px] font-medium text-blue-200 flex flex-wrap items-center gap-x-2">
@@ -1290,7 +1290,7 @@ export default function StockDetailClient({
               initialDataset={initialBilancoDataset}
             />
 
-            {isBilancoRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isBilancoRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
 
             {/* /varlik/[symbol]/bilanco ALT SEO KATMANI: ORTAK FİNAİ SSS AKORDEONU */}
             {isBilancoRoute && bilancoSummary && bilancoSummary.faqItems.length > 0 && (
@@ -1315,7 +1315,7 @@ export default function StockDetailClient({
               </h1>
             )}
             <StockSectorPeersSection symbol={symbol} />
-            {isRakiplerRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isRakiplerRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isRakiplerRoute && (
               <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
                 <FinAiFaqAccordion
@@ -1351,7 +1351,7 @@ export default function StockDetailClient({
               </h1>
             )}
             <StockDividendsCapitalSection symbol={symbol} />
-            {isTemettuRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isTemettuRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isTemettuRoute && (
               <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
                 <FinAiFaqAccordion
@@ -1390,7 +1390,7 @@ export default function StockDetailClient({
               symbol={symbol}
               fallbackPaidInCapital={fundamentalsData?.sharesOutstanding ?? null}
             />
-            {isOrtaklikRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} />}
+            {isOrtaklikRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isOrtaklikRoute && (
               <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
                 <FinAiFaqAccordion
@@ -1422,7 +1422,7 @@ export default function StockDetailClient({
           <div className="space-y-6">
             
             {/* HABER STÜDYOSU BAŞLIĞI VE CANLI DURUM */}
-            <div className="bg-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900">
+            <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900/60">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-blue-800/80 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-white text-[#0E1E38] flex items-center justify-center font-normal text-xl shadow-md">

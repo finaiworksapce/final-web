@@ -280,83 +280,9 @@ export default async function TakvimTypePage({
         />
       ))}
 
-      {/* ÜST WIDGET'LAR (%100 Tam Genişlik, Lacivert Gradyan) */}
-      {cfg.slug === "bilanco" &&
-        (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
-          <section
-            aria-label="2026 Son Çeyreklik Bilanço Liderleri"
-            className="w-full px-4 sm:px-6 md:px-8 pt-6 pb-2"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Bilançosu En İyi Gelen Hisseler */}
-              <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-3">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  2026 Son Çeyreklik Bilançosu En İyi Gelen Hisseler
-                </h2>
-                <ol className="divide-y divide-white/10 text-xs">
-                  {bestNetProfitGrowth.map((item, idx) => (
-                    <li
-                      key={item.symbol}
-                      className="py-2 flex items-center justify-between gap-2"
-                    >
-                      <Link
-                        href={`/varlik/${item.symbol}/bilanco`}
-                        className="font-bold text-white hover:text-blue-200 hover:underline truncate"
-                      >
-                        {idx + 1}. {item.symbol}{" "}
-                        <span className="font-normal text-blue-200/75">
-                          • {item.sector}
-                        </span>
-                      </Link>
-                      <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                        <span className="text-blue-100/80 hidden sm:inline">
-                          {formatCompactTry(item.netProfit)}
-                        </span>
-                        <span className="font-bold text-emerald-300">
-                          {formatSignedPct(item.netProfitYoyPct)}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              {/* En Yüksek Net Kâr Açıklayanlar */}
-              <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/60 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-3">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  2026 Son Çeyreklik En Yüksek Net Kâr Açıklayan BIST Şirketleri
-                </h2>
-                <ol className="divide-y divide-white/10 text-xs">
-                  {profitGiants.map((item, idx) => (
-                    <li
-                      key={item.symbol}
-                      className="py-2 flex items-center justify-between gap-2"
-                    >
-                      <Link
-                        href={`/varlik/${item.symbol}/bilanco`}
-                        className="font-bold text-white hover:text-blue-200 hover:underline truncate"
-                      >
-                        {idx + 1}. {item.symbol}{" "}
-                        <span className="font-normal text-blue-200/75">
-                          • {item.sector}
-                        </span>
-                      </Link>
-                      <span className="font-bold tabular-nums text-emerald-300 shrink-0">
-                        {formatCompactTry(item.netProfit)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </section>
-        )}
-
+      {/* ÜST WIDGET: Yalnızca Temettü liderleri üstte */}
       {cfg.widgetCategory === "temettu" && (
         <DividendHighlightsWidget items={dividends} />
-      )}
-      {cfg.widgetCategory === "halka-arz" && (
-        <IpoSummaryStripWidget items={ipos} />
       )}
 
       {/* ANA TAKVİM GÖRÜNÜMÜ */}
@@ -368,6 +294,85 @@ export default async function TakvimTypePage({
         initialEconomicEvents={economicEvents}
       />
 
+      {/* BİLANÇO LİDERLERİ (Takvimin Altında, Hafif Mavi Gradyan) */}
+      {cfg.slug === "bilanco" &&
+        (bestNetProfitGrowth.length > 0 || profitGiants.length > 0) && (
+          <section
+            aria-label="2026 Son Çeyreklik Bilanço Liderleri"
+            className="w-full px-4 sm:px-6 md:px-8 pt-2 pb-4"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Bilançosu En İyi Gelen Hisseler */}
+              <div className="bg-gradient-to-br from-blue-50/80 via-white to-sky-50/50 dark:from-blue-950/35 dark:via-[#0B1228] dark:to-sky-950/20 border border-blue-200/75 dark:border-blue-900/50 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white tracking-tight">
+                  2026 Son Çeyreklik Bilançosu En İyi Gelen Hisseler
+                </h2>
+                <ol className="divide-y divide-blue-100/80 dark:divide-slate-800/70 text-xs">
+                  {bestNetProfitGrowth.map((item, idx) => (
+                    <li
+                      key={item.symbol}
+                      className="py-2 flex items-center justify-between gap-2"
+                    >
+                      <Link
+                        href={`/varlik/${item.symbol}/bilanco`}
+                        className="font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] hover:underline truncate"
+                      >
+                        {idx + 1}. {item.symbol}{" "}
+                        <span className="font-normal text-slate-500 dark:text-slate-400">
+                          • {item.sector}
+                        </span>
+                      </Link>
+                      <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                        <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
+                          {formatCompactTry(item.netProfit)}
+                        </span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatSignedPct(item.netProfitYoyPct)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {/* En Yüksek Net Kâr Açıklayanlar */}
+              <div className="bg-gradient-to-br from-blue-50/80 via-white to-sky-50/50 dark:from-blue-950/35 dark:via-[#0B1228] dark:to-sky-950/20 border border-blue-200/75 dark:border-blue-900/50 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
+                <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white tracking-tight">
+                  2026 Son Çeyreklik En Yüksek Net Kâr Açıklayan BIST Şirketleri
+                </h2>
+                <ol className="divide-y divide-blue-100/80 dark:divide-slate-800/70 text-xs">
+                  {profitGiants.map((item, idx) => (
+                    <li
+                      key={item.symbol}
+                      className="py-2 flex items-center justify-between gap-2"
+                    >
+                      <Link
+                        href={`/varlik/${item.symbol}/bilanco`}
+                        className="font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] hover:underline truncate"
+                      >
+                        {idx + 1}. {item.symbol}{" "}
+                        <span className="font-normal text-slate-500 dark:text-slate-400">
+                          • {item.sector}
+                        </span>
+                      </Link>
+                      <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {formatCompactTry(item.netProfit)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </section>
+        )}
+
+      {/* HALKA ARZ DURUM ÖZETİ (Alt Tarafta, SSS Üstünde) */}
+      {cfg.widgetCategory === "halka-arz" && (
+        <div className="pb-4">
+          <IpoSummaryStripWidget items={ipos} />
+        </div>
+      )}
+
       {/* BİLANÇO ALT 50/50 BÖLÜM: Sol = Sektör Karnesi Sütun Grafiği, Sağ = Son Açıklanan Bilançolar (Lacivert Gradyan) */}
       {cfg.slug === "bilanco" &&
         (sectorScorecard.length > 0 || latestBilancoCards.length > 0) && (
@@ -376,8 +381,8 @@ export default async function TakvimTypePage({
             className="w-full px-4 sm:px-6 md:px-8 pt-2 pb-8"
           >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-              {/* SOL %50: Sektör Bilanço Karnesi — Sütun Grafiği */}
-              <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-5">
+              {/* SOL %50: Sektör Bilanço Karnesi — Sütun Grafiği (Hafif Mavi Gradyan) */}
+              <div className="bg-gradient-to-br from-blue-50/80 via-white to-sky-50/50 dark:from-blue-950/35 dark:via-[#0B1228] dark:to-sky-950/20 border border-blue-200/75 dark:border-blue-900/50 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-5">
                 <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
                   2026 Son Çeyreklik Sektör Bilanço Karnesi (Toplam Net Kâr)
                 </h2>
