@@ -480,29 +480,6 @@ export default async function TakvimTypePage({
       {faqItems.length > 0 && (
         <CalendarFaqSection title={faqTitle} items={faqItems} />
       )}
-
-      {/* 22 Sektör Bilanço Karşılaştırma Link Şeridi */}
-      <section
-        aria-label="Sektörlere Göre BIST Bilanço Karşılaştırmaları"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"
-      >
-        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-3">
-          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
-            Sektörlere Göre BIST Bilanço Karşılaştırmaları ({SEO_SECTOR_DEFINITIONS.length} Sektör)
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {SEO_SECTOR_DEFINITIONS.map((sec) => (
-              <Link
-                key={sec.slug}
-                href={`/varlik/sektor/${sec.slug}`}
-                className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 text-[#0E1E38] dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 transition-colors"
-              >
-                {sec.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
     </AdaptiveAppShell>
   );
 }
