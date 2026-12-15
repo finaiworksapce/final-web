@@ -29,11 +29,11 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self';",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://va.vercel-scripts.com https://s3.tradingview.com https://widgets.tradingview-widget.com https://*.tradingview.com https://*.tradingview-widget.com;",
+      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms https://va.vercel-scripts.com https://s3.tradingview.com https://widgets.tradingview-widget.com https://*.tradingview.com https://*.tradingview-widget.com;",
       "style-src 'self' 'unsafe-inline' https://api.fontshare.com https://*.tradingview.com https://*.tradingview-widget.com;",
       "img-src 'self' data: https: blob:;",
       "font-src 'self' data: https://cdn.fontshare.com https://*.tradingview.com https://*.tradingview-widget.com;",
-      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com https://finnhub.io https://*.vercel-insights.com https://*.tradingview.com wss://*.tradingview.com https://*.tradingview-widget.com;",
+      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com https://finnhub.io https://*.vercel-insights.com https://*.tradingview.com wss://*.tradingview.com https://*.tradingview-widget.com;",
       "frame-src 'self' https://*.tradingview.com https://*.tradingview-widget.com;",
       "frame-ancestors 'none';"
     ].join(" ")
