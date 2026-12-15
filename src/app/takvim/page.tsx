@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { NextRequest } from "next/server";
 import { GET as getDividends } from "@/app/api/halkarz-dividends/route";
 import { GET as getIpos } from "@/app/api/halkarz-ipo/route";
@@ -6,6 +7,28 @@ import { GET as getEconomicCalendar } from "@/app/api/calendar/route";
 import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import CalendarPageClient from "@/components/calendar/CalendarPageClient";
+import {
+  getEconomicImpactLevel,
+  getIpoPhase,
+  isDividendDateMatch,
+  isEarningsDateMatch,
+  isEconomicDateMatch,
+} from "@/components/calendar/views/calendar-utils";
+
+function countInNext7Days(items: any[], matcher: (item: any, d: Date) => boolean): number {
+  const days: Date[] = [];
+  const now = new Date();
+  for (let i = 0; i < 7; i++) {
+    days.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+  }
+  return items.filter((item) => {
+    try {
+      return days.some((d) => matcher(item, d));
+    } catch {
+      return false;
+    }
+  }).length;
+}
 
 export const revalidate = 1800;
 
@@ -44,6 +67,34 @@ export default async function TakvimPage() {
       .catch(() => []),
   ]);
 
+  const weekEarnings = countInNext7Days(earnings, isEarningsDateMatch);
+  const weekDividends = countInNext7Days(dividends, isDividendDateMatch);
+  const activeIpos = ipos.filter((i: any) => {
+    try {
+      const p = getIpoPhase(i);
+      return p === "active" || p === "upcoming";
+    } catch {
+      return false;
+    }
+  }).length;
+  const weekCritical = countInNext7Days(
+    economicEvents.filter((e: any) => {
+      try {
+        return getEconomicImpactLevel(e?.impact ?? e?.importance) === 3;
+      } catch {
+        return false;
+      }
+    }),
+    isEconomicDateMatch
+  );
+
+  const weeklyCards = [
+    { href: "/takvim/bilanco", label: "Bu Hafta Bilanço", value: weekEarnings, hint: "Şirket bilanço açıklayacak", color: "text-blue-600 dark:text-blue-400" },
+    { href: "/takvim/halka-arz", label: "Aktif / Yaklaşan Halka Arz", value: activeIpos, hint: "Talep toplama süreci", color: "text-violet-600 dark:text-violet-400" },
+    { href: "/takvim/temettu", label: "Bu Hafta Temettü", value: weekDividends, hint: "Kesinleşmiş ödeme", color: "text-emerald-600 dark:text-emerald-400" },
+    { href: "/takvim/ekonomi", label: "Kritik Makro Veri", value: weekCritical, hint: "Yüksek önemli (3/3) açıklama", color: "text-rose-600 dark:text-rose-400" },
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -66,6 +117,33 @@ export default async function TakvimPage() {
         initialIpos={ipos}
         initialEconomicEvents={economicEvents}
       />
+
+      {/* S5: Bu Hafta Piyasalarda Öne Çıkanlar */}
+      <section
+        aria-label="Bu Hafta Piyasalarda Öne Çıkanlar"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-10"
+      >
+        <div className="bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+          <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] dark:text-white">
+            Bu Hafta Borsa İstanbul ve Piyasalarda Öne Çıkanlar
+          </h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {weeklyCards.map((c) => (
+              <Link
+                key={c.href}
+                href={c.href}
+                className="block p-4 rounded-2xl bg-slate-50/80 dark:bg-[#050B1E] border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 transition-colors"
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {c.label}
+                </div>
+                <div className={`text-2xl font-bold tabular-nums mt-1 ${c.color}`}>{c.value}</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{c.hint} →</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
     </AdaptiveAppShell>
   );
 }

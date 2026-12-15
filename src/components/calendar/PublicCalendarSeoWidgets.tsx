@@ -37,7 +37,7 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
   const topYield = [...items]
     .filter((i) => getItemYield(i) > 0)
     .sort((a, b) => getItemYield(b) - getItemYield(a))
-    .slice(0, 5);
+    .slice(0, 10);
 
   const topAmount = [...items]
     .filter((i) => getItemAmount(i) > 0)
@@ -98,10 +98,10 @@ export function DividendHighlightsWidget({ items }: { items: any[] }) {
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
               <h2 className="text-xs sm:text-sm font-bold text-[#0E1E38] dark:text-white">
-                En Yüksek Temettü Verimi (%)
+                2026 En Yüksek Temettü Verimli 10 Hisse (%)
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Verim oranına göre ilk 5 BIST şirketi
+                Temettü verimine göre ilk 10 BIST şirketi
               </p>
             </div>
           </div>

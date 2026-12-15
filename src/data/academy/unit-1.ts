@@ -1,5 +1,6 @@
 export interface AcademyTopic {
   id: string;
+  slug: string;
   weekNumber: number;
   title: string;
   shortTitle: string;
@@ -24,6 +25,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
   topics: [
     {
       id: '1-1',
+      slug: 'gelir-ve-gider-yonetimi',
       weekNumber: 1,
       title: 'Gelir ve Gider Yönetimi: Kendi Nakit Akışının Farkına Varmak',
       shortTitle: 'Gelir ve Gider Yönetimi',
@@ -33,6 +35,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-2',
+      slug: 'tasarruf-nedir-ve-nasil-yapilir',
       weekNumber: 2,
       title: 'Tasarruf Nedir ve Nasıl Yapılır?',
       shortTitle: 'Tasarruf Nedir ve Nasıl Yapılır?',
@@ -42,6 +45,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-3',
+      slug: 'butce-kurali-50-30-20',
       weekNumber: 3,
       title: 'Bütçe Kuralı (50/30/20): Geliri Rasyonel Dağıtmak',
       shortTitle: 'Bütçe Kuralı (50/30/20)',
@@ -51,6 +55,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-4',
+      slug: 'borcluluk-nedir-kotu-borc-iyi-borc',
       weekNumber: 4,
       title: 'Borçluluk Nedir? Kötü Borç ile İyi Borç Ayrımı',
       shortTitle: 'Kötü Borç ile İyi Borç Ayrımı',
@@ -60,6 +65,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-5',
+      slug: 'acil-durum-fonu-nedir',
       weekNumber: 5,
       title: 'Acil Durum Fonu (Güvenlik Yastığı): Yatırımdan Önceki İlk Zırh',
       shortTitle: 'Acil Durum Fonu (Güvenlik Yastığı)',
@@ -69,6 +75,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-6',
+      slug: 'enflasyon-nedir-satin-alma-gucu',
       weekNumber: 6,
       title: 'Enflasyon Nedir? Satın Alma Gücü ve Paranın Sessizce Erimesi',
       shortTitle: 'Enflasyon ve Satın Alma Gücü',
@@ -78,6 +85,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-7',
+      slug: 'paranin-zaman-degeri-ve-firsat-maliyeti',
       weekNumber: 7,
       title: 'Paranın Zaman Değeri ve Fırsat Maliyeti',
       shortTitle: 'Zaman Değeri ve Fırsat Maliyeti',
@@ -87,6 +95,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-8',
+      slug: 'neden-yatirim-yapmaliyim',
       weekNumber: 8,
       title: 'Neden Yatırım Yapmalıyım? (Tasarruftan Yatırıma Geçiş)',
       shortTitle: 'Neden Yatırım Yapmalıyım?',
@@ -96,6 +105,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-9',
+      slug: 'yatirim-nedir-nasil-yapilir',
       weekNumber: 9,
       title: 'Yatırım Nedir, Nasıl Yapılır? (Varlık Edinme Mantığı)',
       shortTitle: 'Yatırım Nedir ve Nasıl Yapılır?',
@@ -105,6 +115,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-10',
+      slug: 'bilesik-getirinin-carpan-gucu',
       weekNumber: 10,
       title: 'Bileşik Getirinin Çarpan Gücü: Zaman ve Kartopu Etkisi',
       shortTitle: 'Bileşik Getirinin Çarpan Gücü',
@@ -114,6 +125,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-11',
+      slug: 'pasif-gelir-nedir-finansal-bagimsizlik',
       weekNumber: 11,
       title: 'Pasif Gelir Nedir? Pasif Gelir Kaynakları ve Finansal Bağımsızlık',
       shortTitle: 'Pasif Gelir ve Finansal Bağımsızlık',
@@ -123,6 +135,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
     },
     {
       id: '1-12',
+      slug: 'resesyon-ve-ekonomik-krizler-nedir',
       weekNumber: 12,
       title: 'Resesyon ve Ekonomik Krizler Nedir? Fırtınalarda Ayakta Kalmak',
       shortTitle: 'Resesyon ve Ekonomik Krizler',
@@ -241,5 +254,17 @@ export const getLessonContent = (topicId: string, userName?: string | null): Les
   }
   return getLesson1Content(userName);
 };
+
+export function getActiveAcademyTopics(): AcademyTopic[] {
+  return UNIT_1_CONFIG.topics.filter((t) => t.status === 'active');
+}
+
+export function getAcademyTopicBySlug(slug: string): AcademyTopic | undefined {
+  return UNIT_1_CONFIG.topics.find((t) => t.slug === slug);
+}
+
+export function getAcademyTopicById(id: string): AcademyTopic | undefined {
+  return UNIT_1_CONFIG.topics.find((t) => t.id === id);
+}
 
 

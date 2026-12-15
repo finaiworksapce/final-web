@@ -206,11 +206,11 @@ export default function SamplePortfolioPage() {
     (!userMetadata?.onboarding_answers || Object.keys(userMetadata.onboarding_answers).length === 0)
   );
 
-  const displayName = userName || (email ? email.split("@")[0] : "Salih KAVAKCI");
+  const displayName = userName || (email ? email.split("@")[0] : null);
 
   // Dinamik Strateji Telemetrisi (Anlık 10 soruya ve kullanıcı adına göre hesaplanır)
   const currentTelemetry = useMemo(() => {
-    return calculateDynamicStrategy(answers, displayName);
+    return calculateDynamicStrategy(answers, displayName || undefined);
   }, [answers, displayName]);
 
   // Varlık Dağılım Grafiği dilimleri
@@ -376,7 +376,7 @@ export default function SamplePortfolioPage() {
             <span className="text-xs text-slate-500">| Stratejik Portföy Raporu</span>
           </div>
           <div className="text-right text-xs text-slate-600">
-            <p className="font-semibold">{displayName}</p>
+            <p className="font-semibold">{displayName || "Misafir Yatırımcı"}</p>
             <p className="text-[10px] text-slate-400">{new Date().toLocaleDateString('tr-TR')}</p>
           </div>
         </div>
@@ -418,7 +418,7 @@ export default function SamplePortfolioPage() {
         {/* BAŞLIK */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-            {displayName} İçin Çok Katmanlı Portföy Modeli
+            {displayName ? `${displayName} İçin Çok Katmanlı Portföy Modeli` : "Örnek BIST Portföyü ve Çok Katmanlı Yatırım Modeli"}
           </h1>
         </div>
 

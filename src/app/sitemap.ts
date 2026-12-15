@@ -6,6 +6,7 @@ import {
   isNonCorporateInstrument,
   loadBilancoManifestSync,
 } from '@/lib/seo-bilanco-helper';
+import { getActiveAcademyTopics } from '@/data/academy/unit-1';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://www.finai.net.tr';
@@ -31,6 +32,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/ornek-portfoy`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/about`, lastModified: staticLastMod, changeFrequency: 'monthly', priority: 0.5 },
   ];
+
+  // FinAi Akademi Ders Sayfaları (/akademi/[slug]) — yalnızca yayında olan dersler
+  const academyPages: MetadataRoute.Sitemap = getActiveAcademyTopics().map((topic) => ({
+    url: `${baseUrl}/akademi/${topic.slug}`,
+    lastModified: staticLastMod,
+    changeFrequency: 'monthly',
+    priority: 0.8,
+  }));
 
   // 22 Ana BIST Sektör Bilanço Karşılaştırma Sayfası (/varlik/sektor/[slug])
   const sectorPages: MetadataRoute.Sitemap = SEO_SECTOR_DEFINITIONS.map((sector) => ({
@@ -68,5 +77,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     }));
 
-  return [...staticPages, ...sectorPages, ...stockPages, ...bilancoPages];
+  return [...staticPages, ...academyPages, ...sectorPages, ...stockPages, ...bilancoPages];
 }

@@ -12,7 +12,7 @@ import {
   BookOpen,
   Check
 } from "lucide-react";
-import { UNIT_1_CONFIG, getLessonContent } from "@/data/academy/unit-1";
+import { UNIT_1_CONFIG, getLessonContent, getAcademyTopicById } from "@/data/academy/unit-1";
 import { CashFlowSimulator } from "@/components/academy/CashFlowSimulator";
 import { ExpenseNegotiator } from "@/components/academy/ExpenseNegotiator";
 import { BudgetRuleBalancer } from "@/components/academy/BudgetRuleBalancer";
@@ -22,7 +22,7 @@ import {
 } from "@/data/academy/academy-sync";
 import { useUser } from "@/components/providers/UserProvider";
 
-function AkademiContent() {
+function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -31,7 +31,7 @@ function AkademiContent() {
   const userName = userCtx?.userName || null;
 
   // URL senkronizasyonu
-  const urlTopic = searchParams.get("ders");
+  const urlTopic = searchParams.get("ders") || initialTopicId || null;
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(urlTopic);
 
   const lessonContent = useMemo(() => {
@@ -67,7 +67,12 @@ function AkademiContent() {
   const handleOpenTopic = (topicId: string) => {
     setSelectedTopicId(topicId);
     setIsSimulatorOpen(false);
-    router.push(`/akademi?ders=${topicId}`, { scroll: true });
+    const topic = getAcademyTopicById(topicId);
+    if (topic?.slug) {
+      router.push(`/akademi/${topic.slug}`, { scroll: true });
+    } else {
+      router.push(`/akademi?ders=${topicId}`, { scroll: true });
+    }
   };
 
   const handleBackToOverview = () => {
@@ -500,7 +505,7 @@ function AkademiContent() {
   );
 }
 
-export default function FinAiAkademiPage() {
+export default function FinAiAkademiPage({ initialTopicId }: { initialTopicId?: string } = {}) {
   return (
     <Suspense fallback={
       <div className="min-h-screen w-full flex items-center justify-center bg-white text-[#0E1E38] font-clash">
@@ -510,7 +515,7 @@ export default function FinAiAkademiPage() {
         </div>
       </div>
     }>
-      <AkademiContent />
+      <AkademiContent initialTopicId={initialTopicId} />
     </Suspense>
   );
 }
