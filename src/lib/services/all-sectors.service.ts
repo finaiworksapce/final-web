@@ -70,6 +70,45 @@ export interface SectorAggregateItem {
   topLoser: SectorLeaderStock | null;
 }
 
+export interface SectorDetailStockItem {
+  symbol: string;
+  name: string;
+  price: number | null;
+  change1D: number | null;
+  perf1W: number | null;
+  perf1M: number | null;
+  perf3M: number | null;
+  perfYTD: number | null;
+  perf1Y: number | null;
+  volumeTL: number | null;
+  marketCap: number | null;
+  pe: number | null;
+  pb: number | null;
+  evEbitda: number | null;
+  roe: number | null;
+  netMargin: number | null;
+  currentRatio: number | null;
+  netDebtToEbitda: number | null;
+  dividendYield: number | null;
+  foreignRatio: number | null;
+  revenueGrowth: number | null;
+  netIncomeGrowth: number | null;
+  netProfit: number | null;
+  revenue: number | null;
+  equity: number | null;
+  latestPeriod: string | null;
+}
+
+export interface SectorDetailResponse {
+  fetchedAt: string;
+  latestBilancoPeriod: string;
+  sector: SectorAggregateItem;
+  bistAvgPE: number | null;
+  bistAvgPB: number | null;
+  totalBistMarketCap: number;
+  stocks: SectorDetailStockItem[];
+}
+
 export interface AllSectorsResponse {
   fetchedAt: string;
   latestBilancoPeriod: string;
@@ -109,7 +148,11 @@ const TV_ALL_BIST_COLUMNS = [
   "Volatility.M" // 23 (Monthly volatility %)
 ];
 
-let memoryCache: { ts: number; data: AllSectorsResponse } | null = null;
+let memoryCache: {
+  ts: number;
+  data: AllSectorsResponse;
+  stocksBySector: Map<string, SectorDetailStockItem[]>;
+} | null = null;
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 interface HubRow {
@@ -347,12 +390,18 @@ export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
   }
 
   const sectors: SectorAggregateItem[] = [];
+  const stocksBySector = new Map<string, SectorDetailStockItem[]>();
 
   for (const def of CANONICAL_SECTORS) {
     const entries = bySector.get(def.slug) || [];
     if (entries.length === 0) continue;
 
-    const isFin = def.slug === "banka" || def.slug === "sigortacilik" || def.slug === "araci-kurum-ve-finans";
+    const isFin =
+      def.slug === "bankalar" ||
+      def.slug === "sigorta-sirketleri" ||
+      def.slug === "araci-kurumlar" ||
+      def.slug === "finansal-kiralama-ve-faktoring-sirketleri" ||
+      def.slug === "finansman-sirketleri";
 
     const totalMarketCap = entries.reduce(
       (sum, s) => sum + (s.marketCap && s.marketCap > 0 ? s.marketCap : 0),
@@ -409,6 +458,38 @@ export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
       marketCap: s.marketCap,
       volumeTL: s.volumeTL
     });
+
+    stocksBySector.set(
+      def.slug,
+      sortedByMcap.map((s) => ({
+        symbol: s.symbol,
+        name: s.name,
+        price: s.price,
+        change1D: s.change1D,
+        perf1W: s.perf1W,
+        perf1M: s.perf1M,
+        perf3M: s.perf3M,
+        perfYTD: s.perfYTD,
+        perf1Y: s.perf1Y,
+        volumeTL: s.volumeTL,
+        marketCap: s.marketCap,
+        pe: s.pe,
+        pb: s.pb,
+        evEbitda: s.evEbitda,
+        roe: s.roe,
+        netMargin: s.netMargin,
+        currentRatio: s.currentRatio,
+        netDebtToEbitda: s.netDebtToEbitda,
+        dividendYield: s.dividendYield,
+        foreignRatio: s.foreignRatio,
+        revenueGrowth: s.revenueGrowth,
+        netIncomeGrowth: s.netIncomeGrowth,
+        netProfit: s.hub?.netProfit ?? null,
+        revenue: s.hub?.revenue ?? null,
+        equity: s.hub?.equity ?? null,
+        latestPeriod: s.hub?.latestPeriod ?? null
+      }))
+    );
 
     sectors.push({
       slug: def.slug,
@@ -479,6 +560,24 @@ export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
     sectors
   };
 
-  memoryCache = { ts: now, data: response };
+  memoryCache = { ts: now, data: response, stocksBySector };
   return response;
+}
+
+export async function getSectorDetailIntelligence(
+  slug: string
+): Promise<SectorDetailResponse | null> {
+  const allData = await getAllSectorsIntelligence();
+  const sector = allData.sectors.find((s) => s.slug === slug);
+  if (!sector) return null;
+  const stocks = memoryCache?.stocksBySector.get(slug) || [];
+  return {
+    fetchedAt: allData.fetchedAt,
+    latestBilancoPeriod: allData.latestBilancoPeriod,
+    sector,
+    bistAvgPE: allData.bistAvgPE,
+    bistAvgPB: allData.bistAvgPB,
+    totalBistMarketCap: allData.totalBistMarketCap,
+    stocks
+  };
 }
