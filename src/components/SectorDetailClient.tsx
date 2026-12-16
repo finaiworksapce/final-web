@@ -453,6 +453,8 @@ export default function SectorDetailClient({
               <Link
                 key={st.symbol}
                 href={`/varlik/${st.symbol}`}
+                aria-label={`${st.symbol} - ${st.name}`}
+                prefetch={false}
                 onMouseEnter={() => setHoveredTile(rect)}
                 style={{
                   left: `${rect.x}%`,

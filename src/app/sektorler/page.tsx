@@ -11,12 +11,12 @@ const baseUrl = "https://www.finai.net.tr";
 export const metadata: Metadata = {
   title: "BIST Sektör Analizi, Yıllık Getiriler ve Sektör Çarpanları",
   description:
-    "22 ana BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları, piyasa değeri dağılımı ve sektör rotasyonu.",
+    "47 BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları, piyasa değeri dağılımı ve sektör rotasyonu.",
   alternates: { canonical: `${baseUrl}/sektorler` },
   openGraph: {
     title: "BIST Sektör Analizi, Yıllık Getiriler ve Çarpanlar | FinAI",
     description:
-      "22 ana BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları, bilanço büyümesi ve sektör rotasyon radarı.",
+      "47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları, bilanço büyümesi ve sektör rotasyon radarı.",
     url: `${baseUrl}/sektorler`,
     siteName: "FinAI",
     locale: "tr_TR",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BIST Sektör Analizi, Yıllık Getiriler ve Çarpanlar | FinAI",
     description:
-      "22 ana BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyonu."
+      "47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyonu."
   }
 };
 
@@ -80,7 +80,7 @@ export default async function SektorlerPage() {
         url: `${baseUrl}/sektorler`,
         name: "BIST Sektör Analizi, Yıllık Getiriler ve Sektör Çarpanları",
         description:
-          "22 ana BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları ve sektör rotasyonu.",
+          "47 BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları ve sektör rotasyonu.",
         inLanguage: "tr-TR",
         dateModified: initialData.fetchedAt,
         breadcrumb: { "@id": `${baseUrl}/sektorler#breadcrumb` }
