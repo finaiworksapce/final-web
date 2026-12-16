@@ -8,6 +8,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Flame,
   Scale,
@@ -118,6 +120,7 @@ export default function SektorlerDashboardClient({
   // Unified Sector Screener state
   const [screenerTab, setScreenerTab] = useState<ScreenerTab>("returns");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [showAllSectors, setShowAllSectors] = useState<boolean>(false);
 
   const [retSortKey, setRetSortKey] = useState<ReturnSortKey>("change1D");
   const [retSortDir, setRetSortDir] = useState<"asc" | "desc">("desc");
@@ -615,7 +618,7 @@ export default function SektorlerDashboardClient({
 
                   {/* Sektör Liderleri Hover Pop-up */}
                   {isHovered && item.topStocks.length > 0 && (
-                    <div className="absolute left-0 right-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 w-full sm:w-64 rounded-xl bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white p-3 shadow-xl border border-white/10 pointer-events-none">
+                    <div className="absolute left-0 right-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 w-full sm:w-64 rounded-xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-3 shadow-xl border border-white/15 pointer-events-none">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
                         <span className="text-[11px] font-bold text-white truncate pr-2">
                           {item.name} • Liderler
@@ -670,13 +673,12 @@ export default function SektorlerDashboardClient({
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. SEKTÖRLER YILLIK GETİRİLERİ (İLK 5) & GÜNÜN ENLERİ (LACİVERT GRAD) */}
-      {/* Kompakt yükseklik (h-[330px]) sayesinde 1. bölümle birlikte tek ekran */}
+      {/* 2. SEKTÖRLER YILLIK GETİRİLERİ (KUTUSUZ, İLK 5) & GÜNÜN ENLERİ        */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full items-stretch">
-        {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ (SADECE İLK 5 — CANLI 1Y) */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between h-[330px] overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
+        {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ (KUTUSUZ, SADECE İLK 5 — CANLI 1Y) */}
+        <div className="py-1 flex flex-col justify-between h-[330px] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-sm sm:text-base font-semibold text-[#0E1E38] tracking-tight leading-tight truncate">
                 Sektörler Yıllık Getirileri
@@ -690,7 +692,7 @@ export default function SektorlerDashboardClient({
             {selectedSectorObj ? (
               <button
                 onClick={() => setSelectedSectorSlug(null)}
-                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-medium flex items-center gap-1 transition-all shrink-0"
+                className="px-2.5 py-1 bg-slate-200/70 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-medium flex items-center gap-1 transition-all shrink-0"
               >
                 <X className="w-3 h-3 text-rose-500" />
                 Temizle
@@ -710,8 +712,8 @@ export default function SektorlerDashboardClient({
               {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
                 const tick = Math.round(annualMaxScale * ratio);
                 return (
-                  <div key={tick} className="border-t border-dashed border-slate-100 relative">
-                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-300 bg-white pr-1 tabular-nums">
+                  <div key={tick} className="border-t border-dashed border-slate-200/80 relative">
+                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-400 bg-[#F8FAFC] pr-1 tabular-nums">
                       %{tick}
                     </span>
                   </div>
@@ -796,9 +798,10 @@ export default function SektorlerDashboardClient({
           </div>
         </div>
 
-        {/* SAĞ WIDGET: GÜNÜN ENLERİ (LACİVERT GRADYAN — İLK 5) */}
-        <div className="bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white border border-white/10 rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between h-[330px] overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+        {/* SAĞ WIDGET: GÜNÜN ENLERİ (FİNAİ MENÜ LACİVERT GRADYANI — İLK 5) */}
+        <div className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between h-[330px] overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/15 pb-2.5">
             <h2 className="text-sm sm:text-base font-semibold text-white tracking-tight leading-tight">
               Günün Enleri
             </h2>
@@ -858,7 +861,7 @@ export default function SektorlerDashboardClient({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-between divide-y divide-white/10 pt-0.5">
+          <div className="relative z-10 flex-1 flex flex-col justify-between divide-y divide-white/10 pt-0.5">
             {activeTopList.map((sec, idx) => {
               const chg = sec.change1D ?? 0;
               const isPos = chg > 0;
@@ -956,16 +959,16 @@ export default function SektorlerDashboardClient({
       {/* 3. BİRLEŞİK SEKTÖR TARAYICISI — KUTUSUZ (FRAMELESS)                   */}
       {/* ===================================================================== */}
       <section ref={screenerRef} className="w-full pt-2">
-        {/* Üst Sekme & Arama Çubuğu */}
-        <div className="pb-3 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-5">
+        {/* Üst Sekme & Arama Çubuğu (Elegant Segmented Seçenekler) */}
+        <div className="pb-3.5 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/60 self-start">
             <button
               onClick={() => setScreenerTab("returns")}
               className={cn(
-                "text-sm pb-1.5 border-b-2 transition-all",
+                "px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all duration-200",
                 screenerTab === "returns"
-                  ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                  : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                  ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-sm"
+                  : "text-slate-600 hover:text-[#0E1E38] hover:bg-white/60"
               )}
             >
               Getiri Matrisi
@@ -973,10 +976,10 @@ export default function SektorlerDashboardClient({
             <button
               onClick={() => setScreenerTab("valuation")}
               className={cn(
-                "text-sm pb-1.5 border-b-2 transition-all",
+                "px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all duration-200",
                 screenerTab === "valuation"
-                  ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                  : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                  ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-sm"
+                  : "text-slate-600 hover:text-[#0E1E38] hover:bg-white/60"
               )}
             >
               Değerleme & Çarpanlar
@@ -984,10 +987,10 @@ export default function SektorlerDashboardClient({
             <button
               onClick={() => setScreenerTab("growth")}
               className={cn(
-                "text-sm pb-1.5 border-b-2 transition-all",
+                "px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all duration-200",
                 screenerTab === "growth"
-                  ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                  : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                  ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-sm"
+                  : "text-slate-600 hover:text-[#0E1E38] hover:bg-white/60"
               )}
             >
               Büyüme, Temettü & Yabancı Payı
@@ -1057,7 +1060,10 @@ export default function SektorlerDashboardClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/60">
-                {sortedReturnRows.map((sec) => (
+                {(showAllSectors || searchQuery.trim() || selectedSectorSlug
+                  ? sortedReturnRows
+                  : sortedReturnRows.slice(0, 20)
+                ).map((sec) => (
                   <tr
                     key={sec.slug}
                     className="hover:bg-white/80 transition-colors group"
@@ -1153,7 +1159,10 @@ export default function SektorlerDashboardClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/60">
-                {sortedRatioRows.map((sec) => (
+                {(showAllSectors || searchQuery.trim() || selectedSectorSlug
+                  ? sortedRatioRows
+                  : sortedRatioRows.slice(0, 20)
+                ).map((sec) => (
                   <tr
                     key={sec.slug}
                     className="hover:bg-white/80 transition-colors group"
@@ -1257,7 +1266,10 @@ export default function SektorlerDashboardClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/60">
-                {sortedGrowthRows.map((sec) => (
+                {(showAllSectors || searchQuery.trim() || selectedSectorSlug
+                  ? sortedGrowthRows
+                  : sortedGrowthRows.slice(0, 20)
+                ).map((sec) => (
                   <tr
                     key={sec.slug}
                     className="hover:bg-white/80 transition-colors group"
@@ -1321,6 +1333,29 @@ export default function SektorlerDashboardClient({
             </table>
           </div>
         )}
+
+        {/* İlk 20 Sektör -> Ortada "Daha Fazlası İçin" Butonu */}
+        {!searchQuery.trim() && !selectedSectorSlug && filteredSectors.length > 20 && (
+          <div className="flex justify-center pt-5 pb-1">
+            <button
+              type="button"
+              onClick={() => setShowAllSectors((prev) => !prev)}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold text-[#0E1E38] bg-white hover:bg-slate-100 border border-slate-200/90 shadow-2xs transition-all cursor-pointer"
+            >
+              {showAllSectors ? (
+                <>
+                  <span>Daha Az Göster</span>
+                  <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                </>
+              ) : (
+                <>
+                  <span>Daha Fazlası İçin ({filteredSectors.length - 20} Sektör Daha)</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ===================================================================== */}
@@ -1366,8 +1401,9 @@ export default function SektorlerDashboardClient({
             </div>
 
             {sectorA && sectorB && (
-              <div className="overflow-x-auto rounded-2xl bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white shadow-md">
-                <table className="w-full text-xs">
+              <div className="relative overflow-x-auto rounded-2xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-lg border border-white/15">
+                <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
+                <table className="relative z-10 w-full text-xs">
                   <thead>
                     <tr className="border-b border-white/10 text-slate-300">
                       <th className="text-left py-3 px-4 font-semibold">Metrik</th>
