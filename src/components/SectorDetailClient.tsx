@@ -204,19 +204,19 @@ function fmtMult(val: number | null): string {
 }
 
 /**
- * TradingView-style institutional dark-saturation heatmap colors
+ * Sıcak, canlı ve yüksek okunabilirlikli kurumsal ısı haritası renk skalası
  */
 function treemapTileColor(val: number | null): string {
-  if (val === null || !Number.isFinite(val)) return "#2A2E39";
-  if (val >= 4) return "#089950";
-  if (val >= 2) return "#0F7A43";
-  if (val >= 0.75) return "#145333";
-  if (val > 0.1) return "#1B3B2B";
-  if (val <= -4) return "#B91C2E";
-  if (val <= -2) return "#8F1D2A";
-  if (val <= -0.75) return "#6B1B24";
-  if (val < -0.1) return "#4A1D24";
-  return "#2A2E39";
+  if (val === null || !Number.isFinite(val)) return "#3D4452";
+  if (val >= 4) return "#16A34A";
+  if (val >= 2) return "#15803D";
+  if (val >= 0.75) return "#1E6B43";
+  if (val > 0.1) return "#265C3F";
+  if (val <= -4) return "#E12D39";
+  if (val <= -2) return "#C82834";
+  if (val <= -0.75) return "#A32932";
+  if (val < -0.1) return "#7F2D33";
+  return "#3D4452";
 }
 
 export default function SectorDetailClient({
@@ -383,25 +383,32 @@ export default function SectorDetailClient({
       {/* 1. ÜST BAR + %100 GENİŞLİKTE TRADINGVIEW TARZI TREEMAP ISI HARİTASI   */}
       {/* ===================================================================== */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/sektorler"
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0E1E38] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Tümü</span>
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-            <h1 className="text-base sm:text-lg font-bold text-[#0E1E38] tracking-tight">
-              {sector.name}
-            </h1>
-            <span className="text-xs text-slate-400 font-medium tabular-nums">
-              • {stocks.length} Hisse • BIST Payı {fmtPct(sector.marketCapSharePct, false, 1)}
-            </span>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+          <div className="space-y-1 max-w-4xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/sektorler"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0E1E38] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Sektörler</span>
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+              <h1 className="text-lg sm:text-xl font-bold text-[#0E1E38] tracking-tight">
+                {sector.name.toLocaleLowerCase("tr-TR").includes("sektör")
+                  ? sector.name
+                  : `${sector.name} Sektörü`}
+              </h1>
+              <span className="text-xs text-slate-400 font-medium tabular-nums">
+                • {stocks.length} Hisse • BIST Payı {fmtPct(sector.marketCapSharePct, false, 1)}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {sector.description}
+            </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 self-start lg:self-end shrink-0">
             {(
               [
                 ["change1D", "1G"],
