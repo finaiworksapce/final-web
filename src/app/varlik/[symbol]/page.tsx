@@ -209,6 +209,8 @@ export default async function Page({ params }: PageProps) {
       "name": `${fullName} (${symbol}) Resmi BIST Mali Tabloları (${bilancoSummary.periodRange})`,
       "description": bilancoSummary.narrativeParagraphs.join(' ').slice(0, 400) || bilancoSummary.metaDescription,
       "url": `${pageUrl}/bilanco`,
+      "license": "https://www.finai.net.tr/legal/terms",
+      "isAccessibleForFree": true,
       "inLanguage": "tr-TR",
       "dateModified": bilancoSummary.updatedAt,
       "temporalCoverage": bilancoSummary.periodRange.replace(' - ', '/'),
