@@ -1,13 +1,16 @@
 /**
- * FinAI Canonical BIST Sector Taxonomy — Single Source of Truth (SSOT)
+ * FinAI Canonical Sector Taxonomy — Single Source of Truth
  *
- * Sitedeki TÜM ekranlar (Hisseler tarayıcı filtresi, Sektörler 20 modüllü sayfa,
- * /varlik/sektor/[slug] sayfaları, Hisse Detay > Sektör & Rakipler ve Önemli Rasyolar pop-up'ı)
- * bu tek merkezi sektör kataloğunu kullanır.
+ * Ekofin / KAP resmi BIST sınıflandırması (47 resmi sektör, 633 BIST hissesi).
+ * Tüm FinAi sayfalarında birebir aynı sektör isimleri ve rakip evrenleri kullanılır:
+ * - /varlik (Hisseler tarayıcı filtresi & ısı haritası)
+ * - /sektorler (Sektörler analiz sayfası)
+ * - /varlik/sektor/[slug] (SEO sektör bilanço sayfaları)
+ * - /dashboard/varlik/[symbol] (Sektör & Rakipler sekmesi + Önemli Rasyolar sıralaması)
  */
 
-import type { SectorCategory } from "@/types/financials";
 import { sectorMapping } from "@/data/sectorMapping";
+import type { SectorCategory } from "@/types/financials";
 
 export interface CanonicalSectorDef {
   slug: string;
@@ -15,353 +18,455 @@ export interface CanonicalSectorDef {
   category: SectorCategory;
   displayTitle: string;
   description: string;
-  legacySlugs?: string[];
 }
+
+export const ETF_SECTOR_LABEL = "Borsa Yatırım Fonu / Sertifika";
 
 export const CANONICAL_SECTORS: readonly CanonicalSectorDef[] = [
   {
-    slug: "banka",
-    name: "Bankacılık",
-    category: "BANK",
-    displayTitle: "Bankacılık Sektörü Hisseleri ve Bilançoları",
-    description: "Borsa İstanbul bankacılık sektörü şirketlerinin son çeyrek faiz gelirleri, net dönem kârları, aktif büyüklükleri ve özkaynak karşılaştırmaları."
+    "slug": "ana-metal-sanayi",
+    "name": "Ana Metal Sanayi",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Ana Metal Sanayi Hisseleri ve Bilançoları",
+    "description": "Ana metal sanayi sektörü, temel metallerin üretimini ve işlenmesini kapsar. Cevherin zenginleştirilmesi, eritme, döküm, haddeleme ve mamul/yarı mamul üretimi bu alandadır."
   },
   {
-    slug: "sigortacilik",
-    name: "Sigortacılık",
-    category: "INSURANCE",
-    displayTitle: "Sigortacılık Sektörü Hisseleri ve Bilançoları",
-    description: "Borsa İstanbul sigorta ve emeklilik şirketlerinin prim üretimi, net kâr ve özkaynak kârlılığı karşılaştırmaları."
+    "slug": "araci-kurumlar",
+    "name": "Aracı Kurumlar",
+    "category": "OTHER",
+    "displayTitle": "Aracı Kurumlar Hisseleri ve Bilançoları",
+    "description": "Sermaye piyasalarında işlem yapma yetkisine sahip kurumları kapsar. Yatırımcılara hisse, tahvil, fon gibi ürünlerde aracılık ve yatırım hizmetleri sunar."
   },
   {
-    slug: "araci-kurum-ve-finans",
-    name: "Aracı Kurum & Finans",
-    category: "HOLDING",
-    displayTitle: "Aracı Kurum ve Finansal Hizmetler Hisseleri",
-    description: "Borsa İstanbul aracı kurum, faktoring, finansal kiralama, tasarruf finansman ve yatırım ortaklıkları.",
-    legacySlugs: ["finans"]
+    "slug": "balikcilik-ve-su-urunleri",
+    "name": "Balıkçılık ve Su Ürünleri",
+    "category": "FOOD",
+    "displayTitle": "Balıkçılık ve Su Ürünleri Hisseleri ve Bilançoları",
+    "description": "Deniz ve tatlı su kaynaklarından su ürünlerinin avcılığı, yetiştiriciliği, işlenmesi ve pazarlanmasını kapsar."
   },
   {
-    slug: "holding",
-    name: "Holding & Yatırım",
-    category: "HOLDING",
-    displayTitle: "Holding Hisseleri ve Bilançoları",
-    description: "BIST holding şirketlerinin son çeyrek satış gelirleri, konsolide net kârları ve özkaynak büyüklükleri."
+    "slug": "bankalar",
+    "name": "Bankalar",
+    "category": "BANK",
+    "displayTitle": "Bankalar Hisseleri ve Bilançoları",
+    "description": "Mevduat toplama, kredi verme, ödeme sistemleri, yatırım ve diğer bankacılık hizmetlerini sağlayan finansal kuruluşları kapsar."
   },
   {
-    slug: "elektrik",
-    name: "Enerji & Elektrik",
-    category: "ENERGY",
-    displayTitle: "Enerji ve Elektrik Sektörü Hisseleri Bilançoları",
-    description: "Borsa İstanbul enerji, rafineri, doğalgaz ve yenilenebilir elektrik şirketlerinin güncel bilanço ve çarpan analizi."
+    "slug": "bilgi-hizmet-faaliyetleri",
+    "name": "Bilgi Hizmet Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Bilgi Hizmet Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Veri toplama, işleme, analiz ve dağıtımını kapsayan bilgi odaklı hizmetler; araştırma, danışmanlık ve veri çözümlerini içerir."
   },
   {
-    slug: "gayrimenkul-yatirim-ortakligi",
-    name: "GYO & Gayrimenkul",
-    category: "REIT",
-    displayTitle: "GYO ve Gayrimenkul Hisseleri Bilançoları",
-    description: "Borsa İstanbul Gayrimenkul Yatırım Ortaklığı (GYO) ve gayrimenkul geliştirme şirketlerinin aktif ve özkaynak karşılaştırması.",
-    legacySlugs: ["gayrimenkul"]
+    "slug": "bilisim",
+    "name": "Bilişim",
+    "category": "TECHNOLOGY",
+    "displayTitle": "Bilişim Hisseleri ve Bilançoları",
+    "description": "Yazılım, donanım, ağ ve bulut teknolojileri ile dijital hizmetlerin geliştirilmesi ve sunulmasını kapsar."
   },
   {
-    slug: "otomotiv",
-    name: "Otomotiv & Yan Sanayi",
-    category: "AUTOMOTIVE",
-    displayTitle: "Otomotiv ve Yan Sanayi Hisseleri Bilançoları",
-    description: "Borsa İstanbul otomotiv üreticileri, traktör, lastik ve otomotiv yan sanayi şirketlerinin finansal performansı."
+    "slug": "buro-yonetimi-buro-destegi-faaliyetleri",
+    "name": "Büro Yönetimi, Büro Desteği Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Büro Yönetimi, Büro Desteği Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "İdari destek, çağrı merkezi, temizlik, güvenlik ve diğer ofis destek hizmetlerini kapsar."
   },
   {
-    slug: "bilisim",
-    name: "Teknoloji & Bilişim",
-    category: "TECHNOLOGY",
-    displayTitle: "Teknoloji, Savunma ve Bilişim Hisseleri Bilançoları",
-    description: "Borsa İstanbul yazılım, bilişim, savunma elektroniği ve teknoloji şirketlerinin güncel bilanço ve büyüme sonuçları.",
-    legacySlugs: ["teknoloji"]
+    "slug": "elektrik-gaz-ve-buhar",
+    "name": "Elektrik, Gaz ve Buhar",
+    "category": "ENERGY",
+    "displayTitle": "Elektrik, Gaz ve Buhar Hisseleri ve Bilançoları",
+    "description": "Elektrik ve gaz üretimi, iletimi, dağıtımı ile ısı/buhar tedariki faaliyetlerini kapsar."
   },
   {
-    slug: "iletisim",
-    name: "İletişim & Telekom",
-    category: "TELECOM",
-    displayTitle: "İletişim ve Telekomünikasyon Hisseleri Bilançoları",
-    description: "Borsa İstanbul iletişim ve telekomünikasyon operatörlerinin gelir, FAVÖK ve net kâr performansı."
+    "slug": "finansal-kiralama-ve-faktoring-sirketleri",
+    "name": "Finansal Kiralama ve Faktoring Şirketleri",
+    "category": "OTHER",
+    "displayTitle": "Finansal Kiralama ve Faktoring Şirketleri Hisseleri ve Bilançoları",
+    "description": "Leasing (finansal kiralama) ve faktoring yoluyla işletmelere varlık finansmanı ve alacak yönetimi sağlayan kuruluşları kapsar."
   },
   {
-    slug: "ulastirma",
-    name: "Ulaştırma & Havacılık",
-    category: "TRANSPORTATION",
-    displayTitle: "Ulaştırma ve Havacılık Hisseleri Bilançoları",
-    description: "Borsa İstanbul havacılık, liman işletmeciliği ve lojistik şirketlerinin güncel bilanço ve kârlılık karşılaştırması."
+    "slug": "finansman-sirketleri",
+    "name": "Finansman Şirketleri",
+    "category": "OTHER",
+    "displayTitle": "Finansman Şirketleri Hisseleri ve Bilançoları",
+    "description": "Tüketici ve işletmelere kredi, taksitli satış finansmanı gibi ürünler sunan banka dışı finansal kuruluşları kapsar."
   },
   {
-    slug: "gida",
-    name: "Gıda & İçecek",
-    category: "FOOD",
-    displayTitle: "Gıda ve İçecek Sektörü Hisseleri Bilançoları",
-    description: "BIST gıda, içecek ve tarım ürünleri şirketlerinin son çeyrek satış büyümesi, net dönem kârı ve bilanço verileri."
+    "slug": "gayrimenkul-faaliyetleri",
+    "name": "Gayrimenkul Faaliyetleri",
+    "category": "REIT",
+    "displayTitle": "Gayrimenkul Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Konut, iş yeri, arsa gibi taşınmazların geliştirilmesi, alım-satımı, kiralanması ve yönetimi faaliyetlerini kapsar."
   },
   {
-    slug: "ticaret",
-    name: "Perakende & Ticaret",
-    category: "RETAIL",
-    displayTitle: "Perakende ve Ticaret Hisseleri Bilançoları",
-    description: "BIST gıda perakendeciliği, giyim perakendesi ve ticaret şirketlerinin satış gelirleri ve kâr marjları."
+    "slug": "gayrimenkul-yatirim-ortakliklari",
+    "name": "Gayrimenkul Yatırım Ortaklıkları",
+    "category": "REIT",
+    "displayTitle": "Gayrimenkul Yatırım Ortaklıkları Hisseleri ve Bilançoları",
+    "description": "Portföyü gayrimenkullerden oluşan, kira/sermaye kazancı odaklı halka açık yatırım şirketlerini kapsar."
   },
   {
-    slug: "insaat",
-    name: "İnşaat & Çimento",
-    category: "CONSTRUCTION",
-    displayTitle: "İnşaat, Taahhüt ve Çimento Hisseleri Bilançoları",
-    description: "Borsa İstanbul inşaat, taahhüt, çimento, seramik ve yapı malzemeleri şirketlerinin finansal karşılaştırması.",
-    legacySlugs: ["tas-toprak-cimento"]
+    "slug": "gida-icecek-ve-tutun",
+    "name": "Gıda, İçecek ve Tütün",
+    "category": "FOOD",
+    "displayTitle": "Gıda, İçecek ve Tütün Hisseleri ve Bilançoları",
+    "description": "Tarımsal girdilerin işlenmesiyle gıda, içecek ve tütün ürünlerinin üretimi ve pazarlanmasını kapsar."
   },
   {
-    slug: "metal-ana",
-    name: "Demir-Çelik & Metal",
-    category: "INDUSTRIAL",
-    displayTitle: "Demir-Çelik ve Metal Ana Sanayi Hisseleri Bilançoları",
-    description: "Borsa İstanbul demir-çelik, boru ve metal ana sanayi şirketlerinin güncel bilanço, ciro ve net kâr sonuçları."
+    "slug": "girisim-sermayesi-yatirim-ortakliklari",
+    "name": "Girişim Sermayesi Yatırım Ortaklıkları",
+    "category": "HOLDING",
+    "displayTitle": "Girişim Sermayesi Yatırım Ortaklıkları Hisseleri ve Bilançoları",
+    "description": "Erken/aşama şirketlere yatırım yaparak büyümelerini hedefleyen halka açık girişim sermayesi yapılarıdır."
   },
   {
-    slug: "madencilik",
-    name: "Madencilik",
-    category: "INDUSTRIAL",
-    displayTitle: "Madencilik Sektörü Hisseleri ve Bilançoları",
-    description: "BIST madencilik ve değerli metal şirketlerinin güncel satış, net kâr ve özkaynak verileri."
+    "slug": "guvenlik-ve-sorusturma-faaliyetleri",
+    "name": "Güvenlik ve Soruşturma Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Güvenlik ve Soruşturma Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Özel güvenlik, alarm ve izleme, güvenlik teknolojileri ve soruşturma hizmetlerini kapsar."
   },
   {
-    slug: "saglik",
-    name: "Sağlık & İlaç",
-    category: "HEALTHCARE",
-    displayTitle: "Sağlık ve İlaç Sektörü Hisseleri Bilançoları",
-    description: "Borsa İstanbul hastane, ilaç ve medikal teknoloji şirketlerinin güncel bilanço ve büyüme analizleri."
+    "slug": "holdingler-ve-yatirim-sirketleri",
+    "name": "Holdingler ve Yatırım Şirketleri",
+    "category": "HOLDING",
+    "displayTitle": "Holdingler ve Yatırım Şirketleri Hisseleri ve Bilançoları",
+    "description": "Farklı sektörlerde iştirakleri bulunan, kaynak tahsisi ve yatırım çeşitlendirmesi yapan kurumsal yapıları kapsar."
   },
   {
-    slug: "tekstil",
-    name: "Tekstil & Giyim",
-    category: "INDUSTRIAL",
-    displayTitle: "Tekstil ve Giyim Sektörü Hisseleri Bilançoları",
-    description: "BIST tekstil, iplik, dokuma ve hazır giyim şirketlerinin son dönem ciro, net kâr ve bilanço büyüklükleri."
+    "slug": "hukuk-ve-muhasebe-faaliyetleri",
+    "name": "Hukuk ve Muhasebe Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Hukuk ve Muhasebe Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Avukatlık, hukuki danışmanlık, denetim, muhasebe ve mali müşavirlik hizmetlerini kapsar."
   },
   {
-    slug: "turizm",
-    name: "Turizm & Konaklama",
-    category: "INDUSTRIAL",
-    displayTitle: "Turizm Sektörü Hisseleri ve Bilançoları",
-    description: "Borsa İstanbul turizm, otelcilik ve konaklama şirketlerinin dönemlik bilanço ve kârlılık sonuçları."
+    "slug": "imalat",
+    "name": "İmalat",
+    "category": "INDUSTRIAL",
+    "displayTitle": "İmalat Hisseleri ve Bilançoları",
+    "description": "Ana imalat sınıfları dışında kalan özel ve çeşitli üretim faaliyetlerini kapsar."
   },
   {
-    slug: "spor",
-    name: "Spor",
-    category: "INDUSTRIAL",
-    displayTitle: "Spor Kulüpleri Hisseleri ve Bilançoları",
-    description: "Borsa İstanbul spor kulübü şirketlerinin güncel bilanço, gelir tablosu ve özkaynak verileri."
+    "slug": "insan-sagligi-ve-sosyal-hizmetler",
+    "name": "İnsan Sağlığı ve Sosyal Hizmetler",
+    "category": "HEALTHCARE",
+    "displayTitle": "İnsan Sağlığı ve Sosyal Hizmetler Hisseleri ve Bilançoları",
+    "description": "Hastaneler, klinikler, ilaç dışı sağlık hizmetleri ve bakım/rehabilitasyon gibi sosyal hizmet faaliyetlerini kapsar."
   },
   {
-    slug: "hizmetler",
-    name: "Hizmetler",
-    category: "INDUSTRIAL",
-    displayTitle: "Hizmetler Sektörü Hisseleri ve Bilançoları",
-    description: "Borsa İstanbul hizmetler sektörü şirketlerinin güncel bilanço sonuçları ve finansal karşılaştırmaları."
+    "slug": "insaat-ve-bayindirlik-isleri",
+    "name": "İnşaat ve Bayındırlık İşleri",
+    "category": "CONSTRUCTION",
+    "displayTitle": "İnşaat ve Bayındırlık İşleri Hisseleri ve Bilançoları",
+    "description": "Konut ve ticari bina inşaatı, altyapı, yol, köprü ve kamu yapıları dâhil bayındırlık projelerini kapsar."
   },
   {
-    slug: "sinai",
-    name: "Sınai & Üretim",
-    category: "INDUSTRIAL",
-    displayTitle: "Sınai (Kimya, Beyaz Eşya & Üretim) Hisseleri Bilançoları",
-    description: "BIST kimya, petrokimya, beyaz eşya, kağıt, ambalaj ve genel sanayi şirketlerinin güncel mali tabloları."
+    "slug": "kagit-ve-kagit-urunleri-basim",
+    "name": "Kağıt ve Kağıt Ürünleri Basım",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Kağıt ve Kağıt Ürünleri Basım Hisseleri ve Bilançoları",
+    "description": "Kâğıt/karton üretimi ile matbaa, baskı ve ilgili ambalaj-yayın faaliyetlerini kapsar."
+  },
+  {
+    "slug": "kimya-ilac-petrol-lastik-ve-plastik",
+    "name": "Kimya, İlaç, Petrol, Lastik ve Plastik",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Kimya, İlaç, Petrol, Lastik ve Plastik Hisseleri ve Bilançoları",
+    "description": "Kimyasal maddeler, ilaç, petrol türevleri, kauçuk ve plastik ürünlerinin üretimini içeren geniş sanayi alanını kapsar."
+  },
+  {
+    "slug": "kiralama-ve-leasing-faaliyetleri",
+    "name": "Kiralama ve Leasing Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Kiralama ve Leasing Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Taşınır/taşınmaz varlıkların kiralanması ve finansal leasing işlemlerini kapsar."
+  },
+  {
+    "slug": "konaklama",
+    "name": "Konaklama",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Konaklama Hisseleri ve Bilançoları",
+    "description": "Otel, pansiyon ve benzeri konaklama tesislerinin sunduğu barınma ve ilgili hizmetleri kapsar."
+  },
+  {
+    "slug": "komur-ve-linyit-madenciligi",
+    "name": "Kömür ve Linyit Madenciliği",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Kömür ve Linyit Madenciliği Hisseleri ve Bilançoları",
+    "description": "Kömür ve linyitin yer altından çıkarılması, zenginleştirilmesi ve enerji üretiminde kullanıma hazırlanmasını kapsar."
+  },
+  {
+    "slug": "madencilik-ve-tas-ocakciligi",
+    "name": "Madencilik ve Taş Ocakçılığı",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Madencilik ve Taş Ocakçılığı Hisseleri ve Bilançoları",
+    "description": "Metal dışı mineraller, taş ve inşaat hammaddelerinin çıkarılması, işlenmesi ve tedarikini kapsar."
+  },
+  {
+    "slug": "menkul-kiymet-yatirim-ortakliklari",
+    "name": "Menkul Kıymet Yatırım Ortaklıkları",
+    "category": "HOLDING",
+    "displayTitle": "Menkul Kıymet Yatırım Ortaklıkları Hisseleri ve Bilançoları",
+    "description": "Menkul kıymet portföylerine yatırım yapan, risk dağıtımı ve profesyonel yönetim sağlayan halka açık şirketlerdir."
+  },
+  {
+    "slug": "metal-cevheri-madenciligi",
+    "name": "Metal Cevheri Madenciliği",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Metal Cevheri Madenciliği Hisseleri ve Bilançoları",
+    "description": "Demir, bakır, krom gibi metal cevherlerinin aranması, çıkarılması ve ilk işlenmesi faaliyetlerini kapsar."
+  },
+  {
+    "slug": "metal-esya-makine-elektrikli-cihaz-ulasim-araclari",
+    "name": "Metal Eşya Makine Elektrikli Cihaz Ulaşım Araçları",
+    "category": "AUTOMOTIVE",
+    "displayTitle": "Metal Eşya Makine Elektrikli Cihaz Ulaşım Araçları Hisseleri ve Bilançoları",
+    "description": "Metal eşya, makine, elektrikli cihazlar ve motorlu ulaşım araçları ile bunların bileşenlerinin üretimini kapsar."
+  },
+  {
+    "slug": "mimarlik-ve-muhendislik-faaliyetleri",
+    "name": "Mimarlık ve Mühendislik Faaliyetleri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Mimarlık ve Mühendislik Faaliyetleri Hisseleri ve Bilançoları",
+    "description": "Mimari tasarım, mühendislik, proje yönetimi ve teknik danışmanlık hizmetlerini kapsar."
+  },
+  {
+    "slug": "orman-urunleri-ve-mobilya",
+    "name": "Orman Ürünleri ve Mobilya",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Orman Ürünleri ve Mobilya Hisseleri ve Bilançoları",
+    "description": "Kereste ve ahşap bazlı ürünler ile mobilya tasarım ve üretimini kapsar."
+  },
+  {
+    "slug": "perakende-ticaret",
+    "name": "Perakende Ticaret",
+    "category": "RETAIL",
+    "displayTitle": "Perakende Ticaret Hisseleri ve Bilançoları",
+    "description": "Ürün ve hizmetlerin doğrudan nihai tüketiciye çeşitli kanallar (mağaza, e-ticaret vb.) aracılığıyla satışını kapsar."
+  },
+  {
+    "slug": "petrol-ve-dogalgaz",
+    "name": "Petrol ve Doğalgaz",
+    "category": "ENERGY",
+    "displayTitle": "Petrol ve Doğalgaz Hisseleri ve Bilançoları",
+    "description": "Petrol ve doğalgazın aranması, çıkarılması, ilk işlenmesi ve tedarik zinciri faaliyetlerini kapsar."
+  },
+  {
+    "slug": "reklamcilik-ve-pazar-arastirmasi",
+    "name": "Reklamcılık ve Pazar Araştırması",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Reklamcılık ve Pazar Araştırması Hisseleri ve Bilançoları",
+    "description": "Reklam, medya planlama, marka yönetimi ve tüketici içgörüsü üretimine yönelik pazar araştırmalarını kapsar."
+  },
+  {
+    "slug": "savunma",
+    "name": "Savunma",
+    "category": "TECHNOLOGY",
+    "displayTitle": "Savunma Hisseleri ve Bilançoları",
+    "description": "Askeri teçhizat, savunma sistemleri, güvenlik teknolojileri ve ilgili Ar-Ge/üretim faaliyetlerini kapsar."
+  },
+  {
+    "slug": "seyahat-acentesi-tur-operatoru",
+    "name": "Seyahat Acentesi, Tur Operatörü",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Seyahat Acentesi, Tur Operatörü Hisseleri ve Bilançoları",
+    "description": "Seyahat planlama, tur organizasyonu, biletleme ve rehberlik gibi turizm odaklı hizmetleri kapsar."
+  },
+  {
+    "slug": "sigorta-sirketleri",
+    "name": "Sigorta Şirketleri",
+    "category": "INSURANCE",
+    "displayTitle": "Sigorta Şirketleri Hisseleri ve Bilançoları",
+    "description": "Hayat, sağlık, mal ve sorumluluk gibi risklere karşı finansal koruma sağlayan sigortacılık faaliyetlerini kapsar."
+  },
+  {
+    "slug": "spor",
+    "name": "Spor",
+    "category": "OTHER",
+    "displayTitle": "Spor Hisseleri ve Bilançoları",
+    "description": "Spor kulüpleri, eğlence parkları, kültür-sanat etkinlikleri ve boş zaman aktiviteleri sunan işletmeleri kapsar."
+  },
+  {
+    "slug": "tarim-ve-hayvancilik-avcilik",
+    "name": "Tarım ve Hayvancılık, Avcılık",
+    "category": "FOOD",
+    "displayTitle": "Tarım ve Hayvancılık, Avcılık Hisseleri ve Bilançoları",
+    "description": "Bitkisel ve hayvansal üretim, avcılık ve tarımsal hammaddelerin ilk işlenmesini kapsar."
+  },
+  {
+    "slug": "tas-ve-topraga-dayali",
+    "name": "Taş ve Toprağa Dayalı",
+    "category": "CONSTRUCTION",
+    "displayTitle": "Taş ve Toprağa Dayalı Hisseleri ve Bilançoları",
+    "description": "Çimento, seramik, kiremit, tuğla gibi taş ve toprağa dayalı inşaat malzemelerinin üretimini kapsar."
+  },
+  {
+    "slug": "tekstil-giyim-esyasi-ve-deri",
+    "name": "Tekstil, Giyim Eşyası ve Deri",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Tekstil, Giyim Eşyası ve Deri Hisseleri ve Bilançoları",
+    "description": "İplik ve kumaştan hazır giyim ve deri eşyalara uzanan tedarik zincirinde tasarım, üretim ve pazarlama faaliyetlerini kapsar."
+  },
+  {
+    "slug": "telekomunikasyon",
+    "name": "Telekomünikasyon",
+    "category": "TELECOM",
+    "displayTitle": "Telekomünikasyon Hisseleri ve Bilançoları",
+    "description": "Sabit/mobil haberleşme, genişbant internet, veri merkezleri ve telekom altyapı hizmetlerini kapsar."
+  },
+  {
+    "slug": "toptan-ticaret",
+    "name": "Toptan Ticaret",
+    "category": "RETAIL",
+    "displayTitle": "Toptan Ticaret Hisseleri ve Bilançoları",
+    "description": "Üretici ile perakendeci/kurumsal alıcı arasında büyük ölçekli mal ticareti ve dağıtımını kapsar."
+  },
+  {
+    "slug": "ulastirma-ve-depolama",
+    "name": "Ulaştırma ve Depolama",
+    "category": "TRANSPORTATION",
+    "displayTitle": "Ulaştırma ve Depolama Hisseleri ve Bilançoları",
+    "description": "Karayolu, demiryolu, deniz ve hava taşımacılığı ile lojistik, kargo ve depolama hizmetlerini kapsar."
+  },
+  {
+    "slug": "varlik-yonetim-sirketleri",
+    "name": "Varlık Yönetim Şirketleri",
+    "category": "OTHER",
+    "displayTitle": "Varlık Yönetim Şirketleri Hisseleri ve Bilançoları",
+    "description": "Portföy yönetimi ve yatırım fonu yönetimi dâhil, yatırımcılara profesyonel varlık yönetimi hizmetleri sunan kurumları kapsar."
+  },
+  {
+    "slug": "yayincilik",
+    "name": "Yayıncılık",
+    "category": "INDUSTRIAL",
+    "displayTitle": "Yayıncılık Hisseleri ve Bilançoları",
+    "description": "Kitap, dergi, gazete ve dijital yayınların hazırlanması, basımı ve dağıtımını kapsar."
+  },
+  {
+    "slug": "yiyecek-ve-icecek-hizmetleri",
+    "name": "Yiyecek ve İçecek Hizmetleri",
+    "category": "FOOD",
+    "displayTitle": "Yiyecek ve İçecek Hizmetleri Hisseleri ve Bilançoları",
+    "description": "Restorancılık, fast-food, kafeler ve catering dâhil yiyecek-içecek sunum hizmetlerini kapsar."
   }
 ];
 
-const BY_SLUG = new Map<string, CanonicalSectorDef>();
-const BY_NAME = new Map<string, CanonicalSectorDef>();
+const BY_SLUG = new Map<string, CanonicalSectorDef>(
+  CANONICAL_SECTORS.map((s) => [s.slug, s])
+);
 
-for (const sec of CANONICAL_SECTORS) {
-  BY_SLUG.set(sec.slug, sec);
-  BY_NAME.set(sec.name.toLocaleLowerCase("tr-TR"), sec);
-  if (sec.legacySlugs) {
-    for (const ls of sec.legacySlugs) BY_SLUG.set(ls, sec);
-  }
+const BY_NAME = new Map<string, CanonicalSectorDef>(
+  CANONICAL_SECTORS.map((s) => [s.name.toLocaleLowerCase("tr-TR"), s])
+);
+
+// Eski FinAi URL slug'ları için geriye dönük uyumlu alias haritası
+const LEGACY_SLUG_ALIASES: Record<string, string> = {
+  "banka": "bankalar",
+  "bankacilik": "bankalar",
+  "holding": "holdingler-ve-yatirim-sirketleri",
+  "elektrik": "elektrik-gaz-ve-buhar",
+  "enerji": "elektrik-gaz-ve-buhar",
+  "sinai": "kimya-ilac-petrol-lastik-ve-plastik",
+  "teknoloji": "bilisim",
+  "gayrimenkul-yatirim-ortakligi": "gayrimenkul-yatirim-ortakliklari",
+  "gayrimenkul": "gayrimenkul-faaliyetleri",
+  "gida": "gida-icecek-ve-tutun",
+  "metal-ana": "ana-metal-sanayi",
+  "ticaret": "perakende-ticaret",
+  "ulastirma": "ulastirma-ve-depolama",
+  "sigorta": "sigorta-sirketleri",
+  "finans": "araci-kurumlar",
+  "araci-kurum-ve-finans": "araci-kurumlar",
+  "tekstil": "tekstil-giyim-esyasi-ve-deri",
+  "hizmetler": "yiyecek-ve-icecek-hizmetleri",
+  "insaat": "insaat-ve-bayindirlik-isleri",
+  "tas-toprak-cimento": "tas-ve-topraga-dayali",
+  "turizm": "konaklama",
+  "madencilik": "madencilik-ve-tas-ocakciligi",
+  "iletisim": "telekomunikasyon",
+  "saglik": "insan-sagligi-ve-sosyal-hizmetler",
+  "otomotiv": "metal-esya-makine-elektrikli-cihaz-ulasim-araclari"
+};
+
+const LEGACY_NAME_ALIASES: Record<string, string> = {
+  "banka": "bankalar",
+  "bankacılık": "bankalar",
+  "holding": "holdingler-ve-yatirim-sirketleri",
+  "holding & yatırım": "holdingler-ve-yatirim-sirketleri",
+  "elektrik": "elektrik-gaz-ve-buhar",
+  "enerji & elektrik": "elektrik-gaz-ve-buhar",
+  "sınai": "kimya-ilac-petrol-lastik-ve-plastik",
+  "sınai & üretim": "kimya-ilac-petrol-lastik-ve-plastik",
+  "teknoloji": "bilisim",
+  "teknoloji & bilişim": "bilisim",
+  "gyo & gayrimenkul": "gayrimenkul-yatirim-ortakliklari",
+  "gayrimenkul yatırım ortaklığı": "gayrimenkul-yatirim-ortakliklari",
+  "gıda": "gida-icecek-ve-tutun",
+  "gıda & içecek": "gida-icecek-ve-tutun",
+  "demir-çelik & metal": "ana-metal-sanayi",
+  "metal ana": "ana-metal-sanayi",
+  "perakende & ticaret": "perakende-ticaret",
+  "ticaret": "perakende-ticaret",
+  "ulaştırma": "ulastirma-ve-depolama",
+  "ulaştırma & havacılık": "ulastirma-ve-depolama",
+  "sigortacılık": "sigorta-sirketleri",
+  "finans": "araci-kurumlar",
+  "aracı kurum & finans": "araci-kurumlar",
+  "tekstil": "tekstil-giyim-esyasi-ve-deri",
+  "tekstil & giyim": "tekstil-giyim-esyasi-ve-deri",
+  "inşaat": "insaat-ve-bayindirlik-isleri",
+  "inşaat & çimento": "insaat-ve-bayindirlik-isleri",
+  "turizm": "konaklama",
+  "turizm & konaklama": "konaklama",
+  "madencilik": "madencilik-ve-tas-ocakciligi",
+  "iletişim": "telekomunikasyon",
+  "iletişim & telekom": "telekomunikasyon",
+  "sağlık & ilaç": "insan-sagligi-ve-sosyal-hizmetler",
+  "otomotiv & yan sanayi": "metal-esya-makine-elektrikli-cihaz-ulasim-araclari",
+  "hizmetler": "yiyecek-ve-icecek-hizmetleri"
+};
+
+const DEFAULT_SECTOR: CanonicalSectorDef =
+  BY_SLUG.get("imalat") || CANONICAL_SECTORS[0];
+
+export function isEtfOrCertificate(symbol: string): boolean {
+  const clean = (symbol || "").toUpperCase().replace(/\.IS$/i, "").trim();
+  return sectorMapping[clean] === ETF_SECTOR_LABEL;
 }
 
-// Kesin kurumsal eşleme kümeleri (her hisse tek bir kanonik sektöre oturur)
-const SET_ETF = new Set([
-  "ALTIN", "APBDL", "APX30", "DMLKT", "GLDTR", "GMSTR", "ISGLK", "OPK30", "OPT25",
-  "OPTGY", "OPTLR", "USDTR", "Z30KE", "ZGOLD", "ZPBDL", "ZPLIB", "ZPT10", "ZRE20", "ZSR25"
-]);
-
-const SET_BANK = new Set([
-  "GARAN", "AKBNK", "YKBNK", "ISCTR", "VAKBN", "HALKB", "TSKB", "ALBRK",
-  "SKBNK", "ICBCT", "QNBFK", "QNBTR", "KLNMA", "ENPRA", "ISBTR"
-]);
-
-const SET_INSURANCE = new Set([
-  "ANHYT", "ANSGR", "AGESA", "AKGRT", "RAYSG", "TURSG", "GARFA", "RAYAS"
-]);
-
-const SET_BROKERAGE_FIN = new Set([
-  "ISMEN", "GEDIK", "INFO", "TERA", "OSMEN", "A1CAP", "GLBMD", "SKYMD",
-  "GRNYO", "VKFYO", "EUYO", "EUKYO", "ETYAT", "ATLAS", "LIDFA", "VAKFA",
-  "SEKFK", "DSTKF", "SMRVA", "ISFIN", "KTLEV", "ISYAT", "MTRYO", "CRDFA",
-  "ULUFA", "QTEMZ", "BRKVY", "GLCVY"
-]);
-
-const SET_GYO = new Set([
-  "EKGYO", "ISGYO", "TRGYO", "OZKGY", "AKFGY", "AKSGY", "AHSGY", "AKMGY",
-  "ALGYO", "ASGYO", "ATAGY", "AVGYO", "AVPGY", "AGYO", "ADGYO", "AAGYO",
-  "BEGYO", "BKRGY", "DAPGM", "DZGYO", "EYGYO", "FZLGY", "HLGYO", "IDGYO",
-  "KGYO", "KLGYO", "KRGYO", "KZGYO", "MRGYO", "MSGYO", "NUGYO", "PAGYO",
-  "PEGYO", "PEKGY", "PSGYO", "RYGYO", "SEGYO", "SNGYO", "SRVGY", "TDGYO",
-  "TRGYO", "TSGYO", "VKGYO", "VRGYO", "YGGYO", "YGYO", "ZRGYO", "TURGG"
-]);
-
-const SET_ENERGY = new Set([
-  "TUPRS", "AKSEN", "ASTOR", "BIOEN", "GWIND", "CWENE", "EUPWR", "AYDEM", "CANTE",
-  "ENJSA", "NATEN", "ESEN", "AHGAZ", "ENERY", "TATEN", "IZENR", "A1YEN", "MOGAN",
-  "ENTRA", "CATES", "BESTE", "ARFYE", "ECOGR", "KLYPV", "ENDAE", "BIGEN", "ZEDUR",
-  "AKENR", "AYEN", "ZOREN", "PAMEL", "AKSUE", "HUNER", "MAGEN", "CONSE", "SMRTG",
-  "ODAS", "LYDYE", "KONTR", "BASGZ", "METEN", "ALFAS", "AYGAZ", "NTGAZ", "TRCAS",
-  "ARASE", "AKFYE", "KARYE", "MANAS"
-]);
-
-const SET_AUTOMOTIVE = new Set([
-  "FROTO", "TOASO", "TTRAK", "ASUZU", "KARSN", "DOAS", "TMSN", "BFREN",
-  "JANTS", "PARSN", "DITAS", "DOKTA", "OTKAR", "BRISA", "GOODY", "EGEEN", "KORDS"
-]);
-
-const SET_TECH = new Set([
-  "ASELS", "MIATK", "REEDR", "ARDYZ", "LOGO", "PATEK", "FORTE", "SDTTR", "MCARD",
-  "EMPAE", "NETCD", "DOFRB", "BINBN", "ONRYT", "ALTNY", "ODINE", "AZTEK", "OBASE",
-  "HTTBT", "MOBTL", "VBTYZ", "EDATA", "ATATP", "PENTA", "MTRKS", "PAPIL", "SMART",
-  "KFEIN", "FONET", "KRONT", "DESPC", "KAREL", "INGRM", "DGATE", "PKART", "INDES",
-  "ARENA", "LINK", "ALCTL", "ESCOM", "NETAS"
-]);
-
-const SET_TELECOM = new Set(["TCELL", "TTKOM"]);
-
-const SET_TRANSPORT = new Set([
-  "THYAO", "PGSUS", "TAVHL", "CLEBI", "GSDDE", "RYSAS", "HOROZ", "HRKET",
-  "PASEU", "GRSEL", "TUREX", "BEYAZ", "LIDER", "TLMAN", "MMCAS"
-]);
-
-const SET_RETAIL = new Set([
-  "BIMAS", "MGROS", "SOKM", "MAVI", "TKNSA", "CRFSA", "EBEBK", "SUWEN",
-  "GMTAS", "KIMMR", "ARZUM", "VAKKO", "MEPET", "BIZIM", "ADESE", "KOTON",
-  "MOPAS", "PSDTC", "TEZOL"
-]);
-
-const SET_FOOD = new Set([
-  "CCOLA", "AEFES", "ULKER", "BANVT", "TATGD", "YYLGD", "SOKE", "GOLDA", "AKHAN",
-  "MEYSU", "BALSU", "ARMGD", "DURKN", "CEMZY", "GUNDG", "SEGMN", "EFOR", "ALKLC",
-  "OBAMS", "BORSK", "DMRGD", "OFSYM", "ATAKP", "KAYSE", "EKSUN", "GOKNR", "OZSUB",
-  "KRVGD", "FADE", "AVOD", "PENGD", "KNFRT", "FRIGO", "TUKAS", "MERKO", "DARDL",
-  "BESLR", "TBORG", "PINSU", "PETUN", "PNSUT", "ERSU", "OYLUM", "KRSTL", "BYDNR",
-  "BIGCH", "TABGD", "KENT", "VANGD"
-]);
-
-const SET_HEALTH = new Set([
-  "DEVA", "GENIL", "MPARK", "MEDTR", "ECILC", "TNZTP", "EGEPO", "ONCSM",
-  "RTALB", "LKMNH", "TRILC", "ANGEN", "SELEC"
-]);
-
-const SET_CONSTRUCTION = new Set([
-  "OYAKC", "CIMSA", "BUCIM", "NUHCM", "ENKAI", "BOBET", "LMKDC", "KLSER", "BIENY",
-  "QUAGR", "BSOKE", "CMBTN", "AKCNS", "BTCIM", "GOLTS", "AFYON", "KONYA", "USAK",
-  "BRLSM", "GESAN", "SANEL", "YAYLA", "KUYAS", "UCAYM", "AKFIS", "GLRMK", "EGSER",
-  "KUTPO", "CGCAM", "BASCM", "ALBTN", "YBTAS", "CMENT", "ANELE", "EDIP", "YYAPI"
-]);
-
-const SET_MINING = new Set(["KOZAL", "KOZAA", "IPEKE", "CVKMD", "PRKME", "RUZYE", "TRALT", "TRENJ"]);
-const SET_SPORT = new Set(["BJKAS", "FENER", "GSRAY", "TSPOR"]);
-const SET_HOLDING_EXTRA = new Set(["USHOL"]);
-const SET_TOURISM_EXTRA = new Set(["KERVN", "KSTUR", "DOCO", "AYCES", "AVTUR", "ATATR", "MAALT", "MARTI", "MERIT", "PKENT", "TEKTU", "ULAS", "ETILR"]);
-
 export function getCanonicalSectorBySlug(slug: string): CanonicalSectorDef | null {
-  return BY_SLUG.get((slug || "").toLowerCase().trim()) || null;
+  const clean = (slug || "").toLowerCase().trim();
+  if (!clean) return null;
+  return BY_SLUG.get(clean) || BY_SLUG.get(LEGACY_SLUG_ALIASES[clean] || "") || null;
 }
 
 export function getCanonicalSectorByName(name: string): CanonicalSectorDef | null {
-  return BY_NAME.get((name || "").toLocaleLowerCase("tr-TR").trim()) || null;
+  const clean = (name || "").toLocaleLowerCase("tr-TR").trim();
+  if (!clean) return null;
+  const direct = BY_NAME.get(clean);
+  if (direct) return direct;
+  const aliasSlug = LEGACY_NAME_ALIASES[clean];
+  return aliasSlug ? BY_SLUG.get(aliasSlug) || null : null;
 }
 
-export function isEtfOrCertificate(rawSymbol: string): boolean {
-  const sym = (rawSymbol || "").toUpperCase().replace(/\.IS$/, "").trim();
-  if (SET_ETF.has(sym)) return true;
-  const raw = (sectorMapping as Record<string, string>)[sym] || "";
-  return raw.includes("Borsa Yatırım Fonu") || raw.includes("Sertifika");
+export function getCanonicalSector(symbol: string): CanonicalSectorDef {
+  const clean = (symbol || "").toUpperCase().replace(/\.IS$/i, "").trim();
+  const mappedName = sectorMapping[clean];
+  if (!mappedName || mappedName === ETF_SECTOR_LABEL) {
+    return DEFAULT_SECTOR;
+  }
+  return getCanonicalSectorByName(mappedName) || DEFAULT_SECTOR;
 }
 
-export function getCanonicalSector(rawSymbol: string): CanonicalSectorDef {
-  const sym = (rawSymbol || "").toUpperCase().replace(/\.IS$/, "").trim();
-
-  if (SET_BANK.has(sym)) return BY_SLUG.get("banka")!;
-  if (SET_INSURANCE.has(sym)) return BY_SLUG.get("sigortacilik")!;
-  if (SET_GYO.has(sym) || sym.endsWith("GYO") || sym.endsWith("GMYO")) {
-    return BY_SLUG.get("gayrimenkul-yatirim-ortakligi")!;
-  }
-  if (SET_BROKERAGE_FIN.has(sym)) return BY_SLUG.get("araci-kurum-ve-finans")!;
-  if (SET_ENERGY.has(sym)) return BY_SLUG.get("elektrik")!;
-  if (SET_AUTOMOTIVE.has(sym)) return BY_SLUG.get("otomotiv")!;
-  if (SET_TECH.has(sym)) return BY_SLUG.get("bilisim")!;
-  if (SET_TELECOM.has(sym)) return BY_SLUG.get("iletisim")!;
-  if (SET_TRANSPORT.has(sym)) return BY_SLUG.get("ulastirma")!;
-  if (SET_RETAIL.has(sym)) return BY_SLUG.get("ticaret")!;
-  if (SET_FOOD.has(sym)) return BY_SLUG.get("gida")!;
-  if (SET_HEALTH.has(sym)) return BY_SLUG.get("saglik")!;
-  if (SET_CONSTRUCTION.has(sym)) return BY_SLUG.get("insaat")!;
-  if (SET_MINING.has(sym)) return BY_SLUG.get("madencilik")!;
-  if (SET_SPORT.has(sym)) return BY_SLUG.get("spor")!;
-  if (SET_HOLDING_EXTRA.has(sym)) return BY_SLUG.get("holding")!;
-  if (SET_TOURISM_EXTRA.has(sym)) return BY_SLUG.get("turizm")!;
-
-  const raw = ((sectorMapping as Record<string, string>)[sym] || "").trim();
-  const byDirectName = BY_NAME.get(raw.toLocaleLowerCase("tr-TR"));
-  if (byDirectName) return byDirectName;
-
-  const lower = raw.toLocaleLowerCase("tr-TR");
-  if (lower.includes("banka")) return BY_SLUG.get("banka")!;
-  if (lower.includes("sigorta")) return BY_SLUG.get("sigortacilik")!;
-  if (lower.includes("holding")) return BY_SLUG.get("holding")!;
-  if (lower.includes("elektrik") || lower.includes("enerji") || lower.includes("utilities")) {
-    return BY_SLUG.get("elektrik")!;
-  }
-  if (lower.includes("gayrimenkul") || lower.includes("gyo")) {
-    return BY_SLUG.get("gayrimenkul-yatirim-ortakligi")!;
-  }
-  if (lower.includes("otomotiv")) return BY_SLUG.get("otomotiv")!;
-  if (lower.includes("bilişim") || lower.includes("teknoloji") || lower.includes("technology")) {
-    return BY_SLUG.get("bilisim")!;
-  }
-  if (lower.includes("iletişim") || lower.includes("telekom")) return BY_SLUG.get("iletisim")!;
-  if (lower.includes("ulaştırma") || lower.includes("transport")) return BY_SLUG.get("ulastirma")!;
-  if (lower.includes("gıda") || lower.includes("consumer non-durables")) return BY_SLUG.get("gida")!;
-  if (lower.includes("ticaret") || lower.includes("perakende")) return BY_SLUG.get("ticaret")!;
-  if (lower.includes("inşaat") || lower.includes("çimento") || lower.includes("non-energy minerals")) {
-    return BY_SLUG.get("insaat")!;
-  }
-  if (lower.includes("metal")) return BY_SLUG.get("metal-ana")!;
-  if (lower.includes("maden")) return BY_SLUG.get("madencilik")!;
-  if (lower.includes("sağlık") || lower.includes("health")) return BY_SLUG.get("saglik")!;
-  if (lower.includes("tekstil") || lower.includes("consumer durables")) return BY_SLUG.get("tekstil")!;
-  if (lower.includes("turizm") || lower.includes("consumer services")) return BY_SLUG.get("turizm")!;
-  if (lower.includes("spor")) return BY_SLUG.get("spor")!;
-  if (lower.includes("aracı") || lower.includes("finans") || lower.includes("miscellaneous")) {
-    return BY_SLUG.get("araci-kurum-ve-finans")!;
-  }
-  if (lower.includes("hizmet") || lower.includes("commercial services") || lower.includes("industrial services")) {
-    return BY_SLUG.get("hizmetler")!;
-  }
-  return BY_SLUG.get("sinai")!;
-}
-
-export function getAllSymbolsInCanonicalSector(slug: string): string[] {
-  const target = getCanonicalSectorBySlug(slug);
-  if (!target) return [];
-  const list: string[] = [];
-  for (const sym of Object.keys(sectorMapping)) {
-    if (isEtfOrCertificate(sym)) continue;
-    if (getCanonicalSector(sym).slug === target.slug) {
-      list.push(sym);
-    }
-  }
-  return list.sort();
+export function getAllSymbolsInCanonicalSector(slugOrName: string): string[] {
+  const def =
+    getCanonicalSectorBySlug(slugOrName) || getCanonicalSectorByName(slugOrName);
+  if (!def) return [];
+  const target = def.name;
+  return Object.entries(sectorMapping)
+    .filter(([, sec]) => sec === target)
+    .map(([sym]) => sym);
 }

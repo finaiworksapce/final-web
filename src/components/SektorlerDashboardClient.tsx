@@ -19,7 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   AllSectorsResponse,
-  SectorAggregateItem
+  SectorAggregateItem,
+  SectorLeaderStock
 } from "@/lib/services/all-sectors.service";
 
 interface SektorlerDashboardClientProps {
@@ -105,13 +106,16 @@ export default function SektorlerDashboardClient({
   const sectors = initialData.sectors;
   const screenerRef = useRef<HTMLDivElement>(null);
 
-  // Top-left bar chart selection (scrolls & filters screener)
+  // Top weight donut hover state (animates slice + center readout + leaders popup)
+  const [hoveredWeightName, setHoveredWeightName] = useState<string | null>(null);
+
+  // Annual bar chart selection (scrolls & filters screener)
   const [selectedSectorSlug, setSelectedSectorSlug] = useState<string | null>(null);
 
-  // Top-right Günün Enleri tab
+  // Günün Enleri tab
   const [activeTopTab, setActiveTopTab] = useState<TopEnlerTab>("gainers");
 
-  // Middle unified Sector Screener state
+  // Unified Sector Screener state
   const [screenerTab, setScreenerTab] = useState<ScreenerTab>("returns");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -124,7 +128,7 @@ export default function SektorlerDashboardClient({
   const [growthSortKey, setGrowthSortKey] = useState<GrowthSortKey>("avgRevenueGrowth");
   const [growthSortDir, setGrowthSortDir] = useState<"asc" | "desc">("desc");
 
-  // Bottom unified 1v1 Comparison + Rotation Radar state
+  // Bottom 1v1 Comparison + Rotation Radar state
   const [sectorASlug, setSectorASlug] = useState<string>(sectors[0]?.slug || "banka");
   const [sectorBSlug, setSectorBSlug] = useState<string>(sectors[1]?.slug || "sinai");
   const [hoveredRot, setHoveredRot] = useState<{
@@ -133,7 +137,64 @@ export default function SektorlerDashboardClient({
     yPct: number;
   } | null>(null);
 
-  // 1) Top 5 Sectors by Live 1Y Annual Return (strictly first 5!)
+  // 1) Frameless BIST Market Cap Sector Weight (AT THE VERY TOP!)
+  const weightItems = useMemo(() => {
+    const sorted = [...sectors].sort((a, b) => b.totalMarketCap - a.totalMarketCap);
+    const top7 = sorted.slice(0, 7);
+    const others = sorted.slice(7);
+    const othersShare = others.reduce((acc, s) => acc + s.marketCapSharePct, 0);
+    const othersMcap = others.reduce((acc, s) => acc + s.totalMarketCap, 0);
+    const othersTopStocks: SectorLeaderStock[] = others
+      .flatMap((s) => s.topStocks)
+      .sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0))
+      .slice(0, 3);
+
+    const list = [
+      ...top7.map((s) => ({
+        name: s.name,
+        slug: s.slug,
+        share: s.marketCapSharePct,
+        mcap: s.totalMarketCap,
+        stockCount: s.stockCount,
+        topStocks: s.topStocks.slice(0, 3)
+      })),
+      ...(othersShare > 0.1
+        ? [
+            {
+              name: `Diğer ${others.length} Sektör`,
+              slug: "",
+              share: othersShare,
+              mcap: othersMcap,
+              stockCount: others.reduce((acc, s) => acc + s.stockCount, 0),
+              topStocks: othersTopStocks
+            }
+          ]
+        : [])
+    ];
+
+    const r = 74;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    return list.map((item, idx) => {
+      const len = (item.share / 100) * c;
+      const sliceOffset = offset;
+      offset += len;
+      return {
+        ...item,
+        color: WEIGHT_COLORS[idx % WEIGHT_COLORS.length],
+        len,
+        c,
+        sliceOffset
+      };
+    });
+  }, [sectors]);
+
+  const activeWeightItem = useMemo(
+    () => weightItems.find((w) => w.name === hoveredWeightName) || null,
+    [weightItems, hoveredWeightName]
+  );
+
+  // 2) Top 5 Sectors by Live 1Y Annual Return (strictly first 5!)
   const top5AnnualSectors = useMemo(() => {
     return [...sectors]
       .filter((s) => s.perf1Y !== null && Number.isFinite(s.perf1Y))
@@ -149,7 +210,7 @@ export default function SektorlerDashboardClient({
     return Math.ceil(maxVal / 20) * 20;
   }, [top5AnnualSectors]);
 
-  // 2) Günün Enleri (Top 5 Gainers / Top 5 Losers / Top 5 Daily TL Volume)
+  // 3) Günün Enleri (Top 5 Gainers / Top 5 Losers / Top 5 Daily TL Volume)
   const { top5Gainers, top5Losers, top5Volume } = useMemo(() => {
     const withDaily = sectors.filter((s) => s.change1D !== null && Number.isFinite(s.change1D));
     const descDaily = [...withDaily].sort(
@@ -164,52 +225,6 @@ export default function SektorlerDashboardClient({
       top5Losers: ascDaily.slice(0, 5),
       top5Volume: descVol.slice(0, 5)
     };
-  }, [sectors]);
-
-  // 3) Frameless BIST Market Cap Sector Weight
-  const weightItems = useMemo(() => {
-    const sorted = [...sectors].sort((a, b) => b.totalMarketCap - a.totalMarketCap);
-    const top7 = sorted.slice(0, 7);
-    const others = sorted.slice(7);
-    const othersShare = others.reduce((acc, s) => acc + s.marketCapSharePct, 0);
-    const othersMcap = others.reduce((acc, s) => acc + s.totalMarketCap, 0);
-
-    const list = [
-      ...top7.map((s) => ({
-        name: s.name,
-        slug: s.slug,
-        share: s.marketCapSharePct,
-        mcap: s.totalMarketCap,
-        stockCount: s.stockCount
-      })),
-      ...(othersShare > 0.1
-        ? [
-            {
-              name: `Diğer ${others.length} Sektör`,
-              slug: "",
-              share: othersShare,
-              mcap: othersMcap,
-              stockCount: others.reduce((acc, s) => acc + s.stockCount, 0)
-            }
-          ]
-        : [])
-    ];
-
-    const r = 64;
-    const c = 2 * Math.PI * r;
-    let offset = 0;
-    return list.map((item, idx) => {
-      const len = (item.share / 100) * c;
-      const sliceOffset = offset;
-      offset += len;
-      return {
-        ...item,
-        color: WEIGHT_COLORS[idx % WEIGHT_COLORS.length],
-        len,
-        c,
-        sliceOffset
-      };
-    });
   }, [sectors]);
 
   // 4) Unified Sector Screener filtered + sorted rows
@@ -255,7 +270,7 @@ export default function SektorlerDashboardClient({
     });
   }, [filteredSectors, growthSortKey, growthSortDir]);
 
-  // 5) Bottom Unified 1v1 Comparison + Rotation Radar
+  // 5) Bottom 1v1 Comparison + Rotation Radar
   const sectorA = useMemo(
     () => sectors.find((s) => s.slug === sectorASlug) || sectors[0] || null,
     [sectors, sectorASlug]
@@ -434,19 +449,238 @@ export default function SektorlerDashboardClient({
       : [];
 
   return (
-    <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] space-y-6 w-full max-w-full overflow-x-hidden">
+    <div className="px-3 sm:px-5 md:px-6 pt-3 pb-8 min-h-screen bg-[#F8FAFC] space-y-5 w-full max-w-full overflow-x-hidden">
       {/* ===================================================================== */}
-      {/* 1. ÜST SIRA: SEKTÖRLER YILLIK GETİRİLERİ (İLK 5) & GÜNÜN ENLERİ       */}
-      {/* /varlik sayfası ile birebir aynı boyut (h-[390px]) ve editoryal stil  */}
+      {/* 1. EN ÜST: BIST PİYASA DEĞERİ SEKTÖR AĞIRLIĞI (KUTUSUZ + ANİMASYONLU) */}
+      {/* Kaydırma olmadan alttaki Yıllık Getiriler & Günün Enleri ile sığar    */}
+      {/* ===================================================================== */}
+      <section aria-label="BIST Piyasa Değeri Sektör Ağırlığı" className="pt-0.5 pb-1">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 mb-2.5">
+          <div>
+            <h1 className="text-base font-bold text-[#0E1E38] tracking-tight">
+              BIST Piyasa Değeri Sektör Ağırlığı
+            </h1>
+            <p className="text-[11px] text-slate-500">
+              {initialData.totalSectors} sektör • {initialData.totalStocks} BIST hissesi toplam
+              piyasa değeri dağılımı
+            </p>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+              Toplam PD
+            </span>
+            <span className="text-lg font-extrabold text-[#0E1E38] tabular-nums">
+              {fmtCompactTL(initialData.totalBistMarketCap)}
+            </span>
+          </div>
+        </div>
+
+        {/* İnteraktif Yatay Dağılım Şeridi */}
+        <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-200/70 mb-3.5">
+          {weightItems.map((item) => {
+            const isHovered = hoveredWeightName === item.name;
+            const isDimmed = hoveredWeightName !== null && !isHovered;
+            return (
+              <div
+                key={item.name}
+                onMouseEnter={() => setHoveredWeightName(item.name)}
+                onMouseLeave={() => setHoveredWeightName(null)}
+                style={{
+                  width: `${Math.max(item.share, 0.8)}%`,
+                  backgroundColor: item.color
+                }}
+                title={`${item.name}: ${fmtPct(item.share, false, 1)} (${fmtCompactTL(item.mcap)})`}
+                className={cn(
+                  "h-full transition-all duration-300 cursor-pointer border-r border-white/60 last:border-r-0",
+                  isDimmed && "opacity-35",
+                  isHovered && "brightness-110"
+                )}
+              />
+            );
+          })}
+        </div>
+
+        {/* Büyütülmüş İnteraktif Halka Grafik + Sektör Liderleri Hover Pop-up'lı Legend */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          {/* Büyütülmüş + Hover Animasyonlu Daire Grafiği */}
+          <div className="md:col-span-3 flex justify-center md:justify-start">
+            <div className="relative w-44 h-44 shrink-0">
+              <svg viewBox="0 0 184 184" className="w-full h-full -rotate-90 overflow-visible">
+                <circle
+                  cx="92"
+                  cy="92"
+                  r="74"
+                  fill="none"
+                  stroke="#E2E8F0"
+                  strokeWidth="14"
+                />
+                {weightItems.map((item) => {
+                  const isHovered = hoveredWeightName === item.name;
+                  const isDimmed = hoveredWeightName !== null && !isHovered;
+                  return (
+                    <circle
+                      key={item.name}
+                      cx="92"
+                      cy="92"
+                      r="74"
+                      fill="none"
+                      stroke={item.color}
+                      strokeWidth={isHovered ? 21 : 14}
+                      strokeDasharray={`${Math.max(0, item.len - 1.8)} ${item.c}`}
+                      strokeDashoffset={-item.sliceOffset}
+                      onMouseEnter={() => setHoveredWeightName(item.name)}
+                      onMouseLeave={() => setHoveredWeightName(null)}
+                      style={{
+                        transition: "stroke-width 220ms ease, opacity 220ms ease, filter 220ms ease",
+                        opacity: isDimmed ? 0.3 : 1,
+                        filter: isHovered ? "drop-shadow(0 4px 10px rgba(14,30,56,0.28))" : "none",
+                        cursor: "pointer"
+                      }}
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Büyütülmüş Merkez Etiket (Hover'da ilgili sektöre animasyonlu geçer) */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none transition-all duration-200">
+                <span className="text-[11px] font-semibold text-slate-400 leading-tight line-clamp-1">
+                  {activeWeightItem ? activeWeightItem.name : "BIST Toplam"}
+                </span>
+                <span className="text-lg font-extrabold text-[#0E1E38] tabular-nums mt-0.5 leading-tight">
+                  {activeWeightItem
+                    ? fmtCompactTL(activeWeightItem.mcap)
+                    : fmtCompactTL(initialData.totalBistMarketCap)}
+                </span>
+                {activeWeightItem && (
+                  <span className="text-[11px] font-bold text-blue-600 tabular-nums mt-0.5">
+                    {fmtPct(activeWeightItem.share, false, 1)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 2 Sütunlu Editoryal Legend + Hover'da Lacivert Sektör Liderleri Pop-up */}
+          <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5">
+            {weightItems.map((item) => {
+              const isHovered = hoveredWeightName === item.name;
+              const isDimmed = hoveredWeightName !== null && !isHovered;
+
+              const innerRow = (
+                <div
+                  className={cn(
+                    "flex items-center justify-between py-1.5 px-2 -mx-2 rounded-lg border-b border-slate-200/70 transition-all duration-200",
+                    isHovered && "bg-white shadow-xs border-transparent",
+                    isDimmed && "opacity-55"
+                  )}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={cn(
+                        "w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-200",
+                        isHovered && "scale-125"
+                      )}
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-xs font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors truncate">
+                      {item.name}
+                    </span>
+                    <span className="text-[10px] text-slate-400 shrink-0 hidden sm:inline">
+                      ({item.stockCount})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                    <span className="text-[11px] text-slate-500">
+                      {fmtCompactTL(item.mcap)}
+                    </span>
+                    <span className="text-xs font-bold text-[#0E1E38] w-12 text-right">
+                      {fmtPct(item.share, false, 1)}
+                    </span>
+                  </div>
+                </div>
+              );
+
+              return (
+                <div
+                  key={item.name}
+                  className="relative group"
+                  onMouseEnter={() => setHoveredWeightName(item.name)}
+                  onMouseLeave={() => setHoveredWeightName(null)}
+                >
+                  {item.slug ? (
+                    <Link href={`/varlik/sektor/${item.slug}`}>{innerRow}</Link>
+                  ) : (
+                    <div>{innerRow}</div>
+                  )}
+
+                  {/* Sektör Liderleri Hover Pop-up */}
+                  {isHovered && item.topStocks.length > 0 && (
+                    <div className="absolute left-0 right-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 w-full sm:w-64 rounded-xl bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white p-3 shadow-xl border border-white/10 pointer-events-none">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                        <span className="text-[11px] font-bold text-white truncate pr-2">
+                          {item.name} • Liderler
+                        </span>
+                        <span className="text-[10px] font-semibold text-sky-300 tabular-nums shrink-0">
+                          {fmtPct(item.share, false, 1)}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {item.topStocks.map((st, sIdx) => {
+                          const pos = (st.change1D ?? 0) > 0;
+                          const neg = (st.change1D ?? 0) < 0;
+                          return (
+                            <div
+                              key={st.symbol}
+                              className="flex items-center justify-between text-[11px] tabular-nums"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-mono text-slate-400 w-3">
+                                  {sIdx + 1}.
+                                </span>
+                                <span className="font-bold text-white">{st.symbol}</span>
+                              </div>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <span className="text-slate-300">
+                                  {fmtCompactTL(st.marketCap)}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "font-semibold w-12 text-right",
+                                    pos
+                                      ? "text-emerald-400"
+                                      : neg
+                                      ? "text-rose-400"
+                                      : "text-slate-300"
+                                  )}
+                                >
+                                  {fmtPct(st.change1D, true, 2)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 2. SEKTÖRLER YILLIK GETİRİLERİ (İLK 5) & GÜNÜN ENLERİ (LACİVERT GRAD) */}
+      {/* Kompakt yükseklik (h-[330px]) sayesinde 1. bölümle birlikte tek ekran */}
       {/* ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full items-stretch">
         {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ (SADECE İLK 5 — CANLI 1Y) */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between h-[330px] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight truncate">
+              <h2 className="text-sm sm:text-base font-semibold text-[#0E1E38] tracking-tight leading-tight truncate">
                 Sektörler Yıllık Getirileri
-              </h1>
+              </h2>
               {selectedSectorObj && (
                 <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200/70 font-semibold px-2 py-0.5 rounded-full truncate">
                   Seçili: {selectedSectorObj.name}
@@ -468,9 +702,9 @@ export default function SektorlerDashboardClient({
             )}
           </div>
 
-          <div className="relative flex-1 pt-3">
+          <div className="relative flex-1 pt-2.5">
             <div
-              className="absolute inset-x-0 top-3 bottom-12 flex flex-col justify-between pointer-events-none"
+              className="absolute inset-x-0 top-2.5 bottom-11 flex flex-col justify-between pointer-events-none"
               aria-hidden="true"
             >
               {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
@@ -485,7 +719,7 @@ export default function SektorlerDashboardClient({
               })}
             </div>
 
-            <div className="relative grid grid-cols-5 gap-2 sm:gap-4 items-end pl-6 h-[265px]">
+            <div className="relative grid grid-cols-5 gap-2 sm:gap-4 items-end pl-6 h-[225px]">
               {top5AnnualSectors.map((sector, idx) => {
                 const ret = sector.perf1Y ?? 0;
                 const isSelected = selectedSectorSlug === sector.slug;
@@ -509,7 +743,7 @@ export default function SektorlerDashboardClient({
                   >
                     <div
                       className={cn(
-                        "mb-2 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap",
+                        "mb-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap",
                         isSelected
                           ? "bg-[#071B42] text-white shadow-sm ring-1 ring-blue-500"
                           : "bg-slate-50 text-[#0E1E38] border border-slate-200/80 group-hover:bg-[#0E1E38] group-hover:text-white"
@@ -518,8 +752,8 @@ export default function SektorlerDashboardClient({
                       {fmtPct(ret, true, 1)}
                     </div>
 
-                    <div className="w-full flex items-end justify-center h-[185px]">
-                      <div className="w-full max-w-[54px] min-w-[24px] h-full bg-slate-100/50 rounded-t-xl relative flex items-end justify-center overflow-hidden">
+                    <div className="w-full flex items-end justify-center h-[145px]">
+                      <div className="w-full max-w-[52px] min-w-[24px] h-full bg-slate-100/50 rounded-t-xl relative flex items-end justify-center overflow-hidden">
                         <motion.div
                           initial={{ height: 0 }}
                           animate={{ height: `${chartHeight}%` }}
@@ -542,7 +776,7 @@ export default function SektorlerDashboardClient({
                       </div>
                     </div>
 
-                    <div className="w-full pt-2 px-0.5 text-center">
+                    <div className="w-full pt-1.5 px-0.5 text-center">
                       <p
                         className={cn(
                           "text-[10px] font-medium leading-tight line-clamp-2 min-h-[24px] transition-colors",
@@ -562,27 +796,27 @@ export default function SektorlerDashboardClient({
           </div>
         </div>
 
-        {/* SAĞ WIDGET: GÜNÜN ENLERİ (SEKTÖRLER — İLK 5) */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">
+        {/* SAĞ WIDGET: GÜNÜN ENLERİ (LACİVERT GRADYAN — İLK 5) */}
+        <div className="bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white border border-white/10 rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between h-[330px] overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <h2 className="text-sm sm:text-base font-semibold text-white tracking-tight leading-tight">
               Günün Enleri
             </h2>
 
-            <div className="flex items-center gap-4 sm:gap-5 self-start sm:self-auto">
+            <div className="flex items-center gap-4 self-start sm:self-auto">
               <button
                 onClick={() => setActiveTopTab("gainers")}
                 className={cn(
                   "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                   activeTopTab === "gainers"
-                    ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                    : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                    ? "border-white text-white font-bold"
+                    : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                 )}
               >
                 <TrendingUp
                   className={cn(
                     "w-3.5 h-3.5",
-                    activeTopTab === "gainers" ? "text-emerald-600" : "text-slate-400"
+                    activeTopTab === "gainers" ? "text-emerald-400" : "text-slate-400"
                   )}
                 />
                 En Çok Yükselen
@@ -592,14 +826,14 @@ export default function SektorlerDashboardClient({
                 className={cn(
                   "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                   activeTopTab === "losers"
-                    ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                    : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                    ? "border-white text-white font-bold"
+                    : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                 )}
               >
                 <TrendingDown
                   className={cn(
                     "w-3.5 h-3.5",
-                    activeTopTab === "losers" ? "text-rose-600" : "text-slate-400"
+                    activeTopTab === "losers" ? "text-rose-400" : "text-slate-400"
                   )}
                 />
                 En Çok Düşen
@@ -609,14 +843,14 @@ export default function SektorlerDashboardClient({
                 className={cn(
                   "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                   activeTopTab === "volume"
-                    ? "border-[#0E1E38] text-[#0E1E38] font-bold"
-                    : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                    ? "border-white text-white font-bold"
+                    : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                 )}
               >
                 <Flame
                   className={cn(
                     "w-3.5 h-3.5",
-                    activeTopTab === "volume" ? "text-amber-500" : "text-slate-400"
+                    activeTopTab === "volume" ? "text-amber-400" : "text-slate-400"
                   )}
                 />
                 İşlem Hacmi
@@ -624,7 +858,7 @@ export default function SektorlerDashboardClient({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-between divide-y divide-slate-100/90 pt-1">
+          <div className="flex-1 flex flex-col justify-between divide-y divide-white/10 pt-0.5">
             {activeTopList.map((sec, idx) => {
               const chg = sec.change1D ?? 0;
               const isPos = chg > 0;
@@ -638,15 +872,15 @@ export default function SektorlerDashboardClient({
                 <Link
                   key={sec.slug}
                   href={`/varlik/sektor/${sec.slug}`}
-                  className="flex items-center py-2.5 px-2 -mx-2 rounded-lg hover:bg-slate-50/90 transition-all text-xs group"
+                  className="flex items-center py-1.5 px-2 -mx-2 rounded-lg hover:bg-white/[0.06] transition-all text-xs group"
                 >
                   {/* Sıra + Sektör Adı (%42) */}
                   <div className="w-[42%] flex items-center gap-2.5 min-w-0 pr-2">
-                    <span className="font-mono text-[11px] font-semibold text-slate-400 group-hover:text-slate-700 w-5 shrink-0 text-center tabular-nums">
+                    <span className="font-mono text-[11px] font-semibold text-slate-400 group-hover:text-sky-300 w-5 shrink-0 text-center tabular-nums">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold text-[#0E1E38] text-xs leading-tight group-hover:text-blue-600 transition-colors truncate">
+                      <p className="font-bold text-white text-xs leading-tight group-hover:text-sky-300 transition-colors truncate">
                         {sec.name}
                       </p>
                       <p className="text-[10px] text-slate-400 mt-0.5 truncate">
@@ -657,7 +891,7 @@ export default function SektorlerDashboardClient({
 
                   {/* Piyasa Değeri (%20) */}
                   <div className="w-[20%] flex flex-col items-end pr-2 text-right">
-                    <span className="font-semibold text-[#0E1E38] tabular-nums text-xs">
+                    <span className="font-semibold text-white tabular-nums text-xs">
                       {fmtCompactTL(sec.totalMarketCap)}
                     </span>
                     <span className="text-[9px] text-slate-400">Piyasa Değeri</span>
@@ -665,7 +899,7 @@ export default function SektorlerDashboardClient({
 
                   {/* Günlük Hacim (%19) */}
                   <div className="w-[19%] flex flex-col items-end pr-2 text-right">
-                    <span className="font-semibold text-slate-700 tabular-nums text-xs">
+                    <span className="font-semibold text-slate-200 tabular-nums text-xs">
                       {fmtCompactTL(sec.totalVolumeTL)}
                     </span>
                     <span className="text-[9px] text-slate-400">
@@ -677,17 +911,17 @@ export default function SektorlerDashboardClient({
                   <div className="w-[19%] flex flex-col items-end text-right">
                     {activeTopTab === "volume" ? (
                       <>
-                        <span className="font-bold text-xs sm:text-sm text-[#0E1E38] tabular-nums whitespace-nowrap">
+                        <span className="font-bold text-xs sm:text-sm text-white tabular-nums whitespace-nowrap">
                           {fmtPct(sec.volumeSharePct, false, 1)}
                         </span>
                         <span
                           className={cn(
                             "text-[9px] font-semibold tabular-nums",
                             isPos
-                              ? "text-emerald-600"
+                              ? "text-emerald-400"
                               : isNeg
-                              ? "text-rose-600"
-                              : "text-slate-400"
+                              ? "text-rose-400"
+                              : "text-slate-300"
                           )}
                         >
                           {fmtPct(chg, true, 2)}
@@ -699,10 +933,10 @@ export default function SektorlerDashboardClient({
                           className={cn(
                             "font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap",
                             isPos
-                              ? "text-emerald-600"
+                              ? "text-emerald-400"
                               : isNeg
-                              ? "text-rose-600"
-                              : "text-slate-500"
+                              ? "text-rose-400"
+                              : "text-slate-300"
                           )}
                         >
                           {fmtPct(chg, true, 2)}
@@ -719,125 +953,11 @@ export default function SektorlerDashboardClient({
       </div>
 
       {/* ===================================================================== */}
-      {/* 2. BIST PİYASA DEĞERİ SEKTÖR AĞIRLIĞI — KUTUSUZ (FRAMELESS) ELEGANT   */}
+      {/* 3. BİRLEŞİK SEKTÖR TARAYICISI — KUTUSUZ (FRAMELESS)                   */}
       {/* ===================================================================== */}
-      <section aria-label="BIST Piyasa Değeri Sektör Ağırlığı" className="py-2 px-1">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
-          <div>
-            <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight">
-              BIST Piyasa Değeri Sektör Ağırlığı
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {initialData.totalSectors} sektör • {initialData.totalStocks} BIST hissesi toplam
-              piyasa değeri dağılımı
-            </p>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-              Toplam PD
-            </span>
-            <span className="text-xl font-bold text-[#0E1E38] tabular-nums">
-              {fmtCompactTL(initialData.totalBistMarketCap)}
-            </span>
-          </div>
-        </div>
-
-        {/* Zarif Yatay Dağılım Şeridi */}
-        <div className="w-full h-3 rounded-full overflow-hidden flex bg-slate-200/70 mb-5">
-          {weightItems.map((item) => (
-            <div
-              key={item.name}
-              style={{ width: `${Math.max(item.share, 0.8)}%`, backgroundColor: item.color }}
-              title={`${item.name}: ${fmtPct(item.share, false, 1)} (${fmtCompactTL(item.mcap)})`}
-              className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full border-r border-white/60 last:border-r-0"
-            />
-          ))}
-        </div>
-
-        {/* Kutusuz İnce Halka + 2 Sütunlu Editoryal Legend */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-3 flex justify-center md:justify-start">
-            <div className="relative w-36 h-36">
-              <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90">
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="64"
-                  fill="none"
-                  stroke="#E2E8F0"
-                  strokeWidth="12"
-                />
-                {weightItems.map((item) => (
-                  <circle
-                    key={item.name}
-                    cx="80"
-                    cy="80"
-                    r="64"
-                    fill="none"
-                    stroke={item.color}
-                    strokeWidth="12"
-                    strokeDasharray={`${Math.max(0, item.len - 1.5)} ${item.c}`}
-                    strokeDashoffset={-item.sliceOffset}
-                  />
-                ))}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-[10px] font-medium text-slate-400">BIST Toplam</span>
-                <span className="text-sm font-bold text-[#0E1E38] tabular-nums mt-0.5">
-                  {fmtCompactTL(initialData.totalBistMarketCap)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5">
-            {weightItems.map((item) => {
-              const rowContent = (
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-200/70 group">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-xs font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors truncate">
-                      {item.name}
-                    </span>
-                    <span className="text-[10px] text-slate-400 shrink-0 hidden sm:inline">
-                      ({item.stockCount})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                    <span className="text-[11px] text-slate-500">
-                      {fmtCompactTL(item.mcap)}
-                    </span>
-                    <span className="text-xs font-bold text-[#0E1E38] w-12 text-right">
-                      {fmtPct(item.share, false, 1)}
-                    </span>
-                  </div>
-                </div>
-              );
-
-              return item.slug ? (
-                <Link key={item.name} href={`/varlik/sektor/${item.slug}`}>
-                  {rowContent}
-                </Link>
-              ) : (
-                <div key={item.name}>{rowContent}</div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================================================================== */}
-      {/* 3. BİRLEŞİK SEKTÖR TARAYICISI (HİSSELER SAYFASI TARAYICISI MANTIĞINDA)*/}
-      {/* ===================================================================== */}
-      <section
-        ref={screenerRef}
-        className="w-full bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden"
-      >
+      <section ref={screenerRef} className="w-full pt-2">
         {/* Üst Sekme & Arama Çubuğu */}
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="pb-3 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-5">
             <button
               onClick={() => setScreenerTab("returns")}
@@ -891,7 +1011,7 @@ export default function SektorlerDashboardClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Sektör ara..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-[#0E1E38] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#0E1E38] transition-all"
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200/90 rounded-lg text-[#0E1E38] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#0E1E38] transition-all"
               />
               {searchQuery && (
                 <button
@@ -910,8 +1030,8 @@ export default function SektorlerDashboardClient({
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold">
-                  <th className="text-left py-3 px-5">Sektör</th>
+                <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
+                  <th className="text-left py-3 pr-3">Sektör</th>
                   <th className="text-right py-3 px-3">Piyasa Değeri</th>
                   {(
                     [
@@ -933,16 +1053,16 @@ export default function SektorlerDashboardClient({
                       </button>
                     </th>
                   ))}
-                  <th className="text-right py-3 px-5">Detay</th>
+                  <th className="text-right py-3 pl-3">Detay</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/60">
                 {sortedReturnRows.map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-slate-50/80 transition-colors group"
+                    className="hover:bg-white/80 transition-colors group"
                   >
-                    <td className="py-3 px-5">
+                    <td className="py-3 pr-3">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
@@ -984,7 +1104,7 @@ export default function SektorlerDashboardClient({
                         </td>
                       );
                     })}
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 pl-3 text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
@@ -1005,8 +1125,8 @@ export default function SektorlerDashboardClient({
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold">
-                  <th className="text-left py-3 px-5">Sektör</th>
+                <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
+                  <th className="text-left py-3 pr-3">Sektör</th>
                   {(
                     [
                       ["totalMarketCap", "Piyasa Değeri"],
@@ -1029,16 +1149,16 @@ export default function SektorlerDashboardClient({
                       </button>
                     </th>
                   ))}
-                  <th className="text-right py-3 px-5">Detay</th>
+                  <th className="text-right py-3 pl-3">Detay</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/60">
                 {sortedRatioRows.map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-slate-50/80 transition-colors group"
+                    className="hover:bg-white/80 transition-colors group"
                   >
-                    <td className="py-3 px-5">
+                    <td className="py-3 pr-3">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
@@ -1091,7 +1211,7 @@ export default function SektorlerDashboardClient({
                     <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
                       {fmtMult(sec.avgNetDebtToEbitda)}
                     </td>
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 pl-3 text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
@@ -1112,8 +1232,8 @@ export default function SektorlerDashboardClient({
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold">
-                  <th className="text-left py-3 px-5">Sektör</th>
+                <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
+                  <th className="text-left py-3 pr-3">Sektör</th>
                   {(
                     [
                       ["avgRevenueGrowth", "Ciro Büyümesi (YoY)"],
@@ -1133,16 +1253,16 @@ export default function SektorlerDashboardClient({
                       </button>
                     </th>
                   ))}
-                  <th className="text-right py-3 px-5">Detay</th>
+                  <th className="text-right py-3 pl-3">Detay</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/60">
                 {sortedGrowthRows.map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-slate-50/80 transition-colors group"
+                    className="hover:bg-white/80 transition-colors group"
                   >
-                    <td className="py-3 px-5">
+                    <td className="py-3 pr-3">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
@@ -1186,7 +1306,7 @@ export default function SektorlerDashboardClient({
                     <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
                       {fmtCompactTL(sec.totalVolumeTL)}
                     </td>
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 pl-3 text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
@@ -1204,13 +1324,13 @@ export default function SektorlerDashboardClient({
       </section>
 
       {/* ===================================================================== */}
-      {/* 4. EN ALT: BİRLEŞİK İKİ SEKTÖR KIYASLA + SEKTÖR ROTASYON RADARI       */}
+      {/* 4. EN ALT: KUTUSUZ KIYASLAMA (LACİVERT GRADYAN) + KUTUSUZ RADAR       */}
       {/* ===================================================================== */}
-      <section className="w-full bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
-          {/* SOL YARI: İKİ SEKTÖRÜ BİREBİR KIYASLA */}
-          <div className="lg:col-span-6 p-5 flex flex-col justify-between">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <section className="w-full pt-4 border-t border-slate-200/80">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          {/* SOL YARI: İKİ SEKTÖRÜ BİREBİR KIYASLA (LACİVERT GRADYAN TABLO, KUTUSUZ) */}
+          <div className="lg:col-span-6 flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
               <div className="flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#0E1E38]" />
                 <h2 className="text-sm font-bold text-[#0E1E38]">
@@ -1222,7 +1342,7 @@ export default function SektorlerDashboardClient({
                 <select
                   value={sectorASlug}
                   onChange={(e) => setSectorASlug(e.target.value)}
-                  className="text-xs font-semibold text-[#0E1E38] bg-blue-50/70 border border-blue-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="text-xs font-semibold text-[#0E1E38] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
                   {sectors.map((s) => (
                     <option key={s.slug} value={s.slug}>
@@ -1234,7 +1354,7 @@ export default function SektorlerDashboardClient({
                 <select
                   value={sectorBSlug}
                   onChange={(e) => setSectorBSlug(e.target.value)}
-                  className="text-xs font-semibold text-[#0E1E38] bg-emerald-50/70 border border-emerald-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="text-xs font-semibold text-[#0E1E38] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 >
                   {sectors.map((s) => (
                     <option key={s.slug} value={s.slug}>
@@ -1246,20 +1366,18 @@ export default function SektorlerDashboardClient({
             </div>
 
             {sectorA && sectorB && (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-2xl bg-gradient-to-br from-[#071630] via-[#0E1E38] to-[#132B52] text-white shadow-md">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-[#0E1E38] text-white">
-                      <th className="text-left py-2.5 px-3.5 rounded-l-lg font-semibold">
-                        Metrik
-                      </th>
-                      <th className="text-right py-2.5 px-3.5 font-semibold">
+                    <tr className="border-b border-white/10 text-slate-300">
+                      <th className="text-left py-3 px-4 font-semibold">Metrik</th>
+                      <th className="text-right py-3 px-4 font-semibold text-white">
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-blue-400" />
+                          <span className="w-2 h-2 rounded-full bg-sky-400" />
                           {sectorA.name}
                         </span>
                       </th>
-                      <th className="text-right py-2.5 px-3.5 rounded-r-lg font-semibold">
+                      <th className="text-right py-3 px-4 font-semibold text-white">
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-emerald-400" />
                           {sectorB.name}
@@ -1267,7 +1385,7 @@ export default function SektorlerDashboardClient({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/10">
                     {comparisonRows.map((row) => {
                       const aWins =
                         row.aNum !== null &&
@@ -1278,26 +1396,22 @@ export default function SektorlerDashboardClient({
                         row.bNum !== null &&
                         (row.lowerIsBetter ? row.bNum < row.aNum : row.bNum > row.aNum);
                       return (
-                        <tr key={row.label} className="hover:bg-slate-50/70">
-                          <td className="py-2.5 px-3.5 text-slate-600 font-medium">
+                        <tr key={row.label} className="hover:bg-white/[0.04] transition-colors">
+                          <td className="py-2.5 px-4 text-slate-300 font-medium">
                             {row.label}
                           </td>
                           <td
                             className={cn(
-                              "py-2.5 px-3.5 text-right tabular-nums",
-                              aWins
-                                ? "font-bold text-[#0E1E38]"
-                                : "font-medium text-slate-500"
+                              "py-2.5 px-4 text-right tabular-nums",
+                              aWins ? "font-bold text-white" : "font-medium text-slate-400"
                             )}
                           >
                             {row.aVal}
                           </td>
                           <td
                             className={cn(
-                              "py-2.5 px-3.5 text-right tabular-nums",
-                              bWins
-                                ? "font-bold text-[#0E1E38]"
-                                : "font-medium text-slate-500"
+                              "py-2.5 px-4 text-right tabular-nums",
+                              bWins ? "font-bold text-white" : "font-medium text-slate-400"
                             )}
                           >
                             {row.bVal}
@@ -1311,9 +1425,9 @@ export default function SektorlerDashboardClient({
             )}
           </div>
 
-          {/* SAĞ YARI: SEKTÖR ROTASYON RADARI (1A vs 1Y) — SEÇİLİ 2 SEKTÖR VURGULU */}
-          <div className="lg:col-span-6 p-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-4">
+          {/* SAĞ YARI: SEKTÖR ROTASYON RADARI (1A vs 1Y) — KUTUSUZ */}
+          <div className="lg:col-span-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-[#0E1E38]" />
                 <h2 className="text-sm font-bold text-[#0E1E38]">
@@ -1326,28 +1440,28 @@ export default function SektorlerDashboardClient({
             </div>
 
             {rotationModel ? (
-              <div className="relative flex-1 min-h-[320px] rounded-xl border border-slate-100 bg-slate-50/50 overflow-hidden">
+              <div className="relative flex-1 min-h-[340px] overflow-hidden">
                 {/* 0 Eksen Çizgileri */}
                 <div
-                  className="absolute top-0 bottom-0 border-l border-dashed border-slate-300/80 pointer-events-none"
+                  className="absolute top-0 bottom-0 border-l border-dashed border-slate-300 pointer-events-none"
                   style={{ left: `${rotationModel.zeroXPct}%` }}
                 />
                 <div
-                  className="absolute left-0 right-0 border-t border-dashed border-slate-300/80 pointer-events-none"
+                  className="absolute left-0 right-0 border-t border-dashed border-slate-300 pointer-events-none"
                   style={{ top: `${rotationModel.zeroYPct}%` }}
                 />
 
                 {/* 4 Kadran Etiketi */}
-                <span className="absolute top-2.5 left-3 text-[10px] font-semibold text-blue-600/80 pointer-events-none">
+                <span className="absolute top-2 left-2 text-[10px] font-semibold text-blue-600/80 pointer-events-none">
                   Yeni Uyananlar
                 </span>
-                <span className="absolute top-2.5 right-3 text-[10px] font-semibold text-emerald-600/80 pointer-events-none">
+                <span className="absolute top-2 right-2 text-[10px] font-semibold text-emerald-600/80 pointer-events-none">
                   Trendini Sürdürenler
                 </span>
-                <span className="absolute bottom-2.5 left-3 text-[10px] font-semibold text-rose-500/80 pointer-events-none">
+                <span className="absolute bottom-2 left-2 text-[10px] font-semibold text-rose-500/80 pointer-events-none">
                   Dipte Bekleyenler
                 </span>
-                <span className="absolute bottom-2.5 right-3 text-[10px] font-semibold text-amber-600/80 pointer-events-none">
+                <span className="absolute bottom-2 right-2 text-[10px] font-semibold text-amber-600/80 pointer-events-none">
                   Yorgunlaşanlar
                 </span>
 
@@ -1386,9 +1500,9 @@ export default function SektorlerDashboardClient({
                         className={cn(
                           "text-[9px] mt-0.5 whitespace-nowrap leading-none px-1 rounded",
                           isA
-                            ? "font-bold text-blue-700 bg-white/90"
+                            ? "font-bold text-blue-700 bg-[#F8FAFC]/90"
                             : isB
-                            ? "font-bold text-emerald-700 bg-white/90"
+                            ? "font-bold text-emerald-700 bg-[#F8FAFC]/90"
                             : "font-medium text-slate-500"
                         )}
                       >
@@ -1430,7 +1544,7 @@ export default function SektorlerDashboardClient({
                 )}
               </div>
             ) : (
-              <div className="flex-1 min-h-[320px] flex items-center justify-center text-xs text-slate-400">
+              <div className="flex-1 min-h-[340px] flex items-center justify-center text-xs text-slate-400">
                 Rotasyon verisi hesaplanıyor...
               </div>
             )}
