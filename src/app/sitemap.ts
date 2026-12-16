@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${baseUrl}`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 1.0 },
     { url: `${baseUrl}/varlik`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${baseUrl}/sektorler`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.92 },
     { url: `${baseUrl}/haberler`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/takvim`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
     { url: `${baseUrl}/takvim/bilanco`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.9 },

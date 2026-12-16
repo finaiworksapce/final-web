@@ -1028,6 +1028,7 @@ export default function SektorlerDashboardClient({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
+                aria-label="Sektör ara"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Sektör ara..."
@@ -1392,6 +1393,7 @@ export default function SektorlerDashboardClient({
 
               <div className="flex items-center gap-2">
                 <select
+                  aria-label="Birinci sektör seçimi"
                   value={sectorASlug}
                   onChange={(e) => setSectorASlug(e.target.value)}
                   className="text-xs font-semibold text-[#0E1E38] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -1404,6 +1406,7 @@ export default function SektorlerDashboardClient({
                 </select>
                 <span className="text-[11px] font-bold text-slate-400">vs</span>
                 <select
+                  aria-label="İkinci sektör seçimi"
                   value={sectorBSlug}
                   onChange={(e) => setSectorBSlug(e.target.value)}
                   className="text-xs font-semibold text-[#0E1E38] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"

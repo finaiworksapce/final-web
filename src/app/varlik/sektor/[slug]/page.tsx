@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import SectorDetailClient from "@/components/SectorDetailClient";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 import {
   SEO_SECTOR_DEFINITIONS,
   formatCompactTry,
@@ -70,6 +71,39 @@ export default async function SectorBilancoPage({ params }: PageProps) {
   const periodShort = formatPeriodShort(detailData.latestBilancoPeriod);
   const pageUrl = `${BASE_URL}/varlik/sektor/${def.slug}`;
 
+  const topStocksText = detailData.stocks
+    .slice(0, 5)
+    .map((s) => s.symbol)
+    .join(", ");
+  const avgPeText =
+    detailData.sector.avgPE !== null && Number.isFinite(detailData.sector.avgPE)
+      ? `${detailData.sector.avgPE.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`
+      : null;
+  const avgPbText =
+    detailData.sector.avgPB !== null && Number.isFinite(detailData.sector.avgPB)
+      ? `${detailData.sector.avgPB.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`
+      : null;
+
+  const faqItems = [
+    {
+      question: `${def.name} sektöründe kaç BIST hissesi işlem görüyor?`,
+      answer: `Borsa İstanbul ${def.name} sektöründe toplam ${detailData.stocks.length} şirket işlem görmektedir. Sektörün toplam piyasa değeri ${formatCompactTry(detailData.sector.totalMarketCap)} seviyesinde olup, BIST toplam piyasa değerinin %${detailData.sector.marketCapSharePct.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}'ini oluşturmaktadır.`
+    },
+    {
+      question: `${def.name} sektörünün en büyük şirketleri hangileri?`,
+      answer: topStocksText
+        ? `Piyasa değerine göre ${def.name} sektöründe öne çıkan başlıca BIST şirketleri ${topStocksText} olarak sıralanmaktadır. Yukarıdaki ısı haritası ve tablodan tüm şirketlerin canlı fiyatlarını ve ${periodShort} bilançolarını karşılaştırabilirsiniz.`
+        : `${def.name} sektöründeki tüm şirketleri piyasa değeri, günlük getiri ve bilanço kalemlerine göre yukarıdaki tablodan sıralayabilirsiniz.`
+    },
+    {
+      question: `${def.name} sektörü ortalama F/K ve PD/DD çarpanları kaç?`,
+      answer:
+        avgPeText || avgPbText
+          ? `Güncel canlı piyasa verilerine göre ${def.name} sektörünün ortalama çarpanları ${avgPeText ? `F/K ${avgPeText}` : ""}${avgPeText && avgPbText ? " ve " : ""}${avgPbText ? `PD/DD ${avgPbText}` : ""} düzeyindedir. Şirket bazlı değerleme karşılaştırması için tablodaki Değerleme sekmesini kullanabilirsiniz.`
+          : `${def.name} sektöründeki şirketlerin F/K, PD/DD, FD/FAVÖK ve özsermaye kârlılığı oranlarını sayfadaki Değerleme sekmesinden anlık olarak karşılaştırabilirsiniz.`
+    }
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -102,6 +136,17 @@ export default async function SectorBilancoPage({ params }: PageProps) {
           name: `${s.symbol} - ${s.name}`,
           url: `${BASE_URL}/varlik/${s.symbol}`
         }))
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqItems.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer
+          }
+        }))
       }
     ]
   };
@@ -113,6 +158,10 @@ export default async function SectorBilancoPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <SectorDetailClient data={detailData} periodShort={periodShort} />
+      <FinAiFaqAccordion
+        title={`${def.name} Sektörü Hakkında Sıkça Sorulan Sorular`}
+        items={faqItems}
+      />
     </AdaptiveAppShell>
   );
 }
