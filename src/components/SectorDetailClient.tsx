@@ -576,145 +576,152 @@ export default function SectorDetailClient({
       {/* 2. %50 - %50: SEKTÖR RASYOLARI (SOL) + SEKTÖR ÖNE ÇIKANLARI (SAĞ)     */}
       {/* ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
-        {/* SOL %50: SEKTÖR RASYOLARI (FİNAİ MENÜ LACİVERT GRADYANI) */}
-        <section className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-5 shadow-lg flex flex-col justify-between min-h-[340px] overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
-
-          <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/15 pb-3">
+        {/* SOL %50: SEKTÖR RASYOLARI (KUTUSUZ, SADE EDİTORYAL YAZILAR) */}
+        <section className="py-1 flex flex-col justify-between min-h-[340px]">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-sky-300" />
-              <h2 className="text-sm sm:text-base font-semibold text-white tracking-tight">
+              <BarChart3 className="w-4 h-4 text-[#0E1E38]" />
+              <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] tracking-tight">
                 Sektör Rasyoları
               </h2>
             </div>
-            <span className="text-[11px] font-medium text-blue-200/80 tabular-nums">
+            <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
               {sector.advancingCount}↑ / {sector.decliningCount}↓
             </span>
           </div>
 
-          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 py-4 tabular-nums flex-1 content-center">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5 py-4 tabular-nums flex-1 content-center">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Piyasa Değeri
               </p>
-              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+              <p className="text-base sm:text-lg font-extrabold text-[#0E1E38] mt-0.5">
                 {fmtCompactTL(sector.totalMarketCap)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 Hacim: {fmtCompactTL(sector.totalVolumeTL)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Günlük (1G)
               </p>
               <p
                 className={cn(
                   "text-base sm:text-lg font-extrabold mt-0.5",
                   (sector.change1D ?? 0) > 0
-                    ? "text-emerald-400"
+                    ? "text-emerald-600"
                     : (sector.change1D ?? 0) < 0
-                    ? "text-rose-400"
-                    : "text-white"
+                    ? "text-rose-600"
+                    : "text-[#0E1E38]"
                 )}
               >
                 {fmtPct(sector.change1D, true, 2)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 1H: {fmtPct(sector.perf1W, true, 1)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 1A / 1Y Getiri
               </p>
               <p
                 className={cn(
                   "text-base sm:text-lg font-extrabold mt-0.5",
                   (sector.perf1Y ?? 0) > 0
-                    ? "text-emerald-400"
+                    ? "text-emerald-600"
                     : (sector.perf1Y ?? 0) < 0
-                    ? "text-rose-400"
-                    : "text-white"
+                    ? "text-rose-600"
+                    : "text-[#0E1E38]"
                 )}
               >
                 {fmtPct(sector.perf1Y, true, 1)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 1A: {fmtPct(sector.perf1M, true, 1)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Ort. F/K
               </p>
-              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+              <p className="text-base sm:text-lg font-extrabold text-[#0E1E38] mt-0.5">
                 {fmtMult(sector.avgPE)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 BIST Ort: {fmtMult(bistAvgPE)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Ort. PD/DD
               </p>
-              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+              <p className="text-base sm:text-lg font-extrabold text-[#0E1E38] mt-0.5">
                 {fmtMult(sector.avgPB)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 BIST Ort: {fmtMult(bistAvgPB)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Ort. ROE
               </p>
               <p
                 className={cn(
                   "text-base sm:text-lg font-extrabold mt-0.5",
                   (sector.avgROE ?? 0) > 0
-                    ? "text-emerald-400"
+                    ? "text-emerald-600"
                     : (sector.avgROE ?? 0) < 0
-                    ? "text-rose-400"
-                    : "text-white"
+                    ? "text-rose-600"
+                    : "text-[#0E1E38]"
                 )}
               >
                 {fmtPct(sector.avgROE, false, 1)}
               </p>
-              <p className="text-[10px] text-blue-200/70">
+              <p className="text-[10px] text-slate-400">
                 Kârlı: {sector.profitableCount}/{sector.profitEvaluatedCount}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Net Kâr Marjı
               </p>
-              <p className="text-sm sm:text-base font-bold text-white mt-0.5">
+              <p
+                className={cn(
+                  "text-sm sm:text-base font-bold mt-0.5",
+                  (sector.avgNetMargin ?? 0) > 0
+                    ? "text-emerald-600"
+                    : (sector.avgNetMargin ?? 0) < 0
+                    ? "text-rose-600"
+                    : "text-[#0E1E38]"
+                )}
+              >
                 {fmtPct(sector.avgNetMargin, false, 1)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Temettü Verimi
               </p>
-              <p className="text-sm sm:text-base font-bold text-emerald-300 mt-0.5">
+              <p className="text-sm sm:text-base font-bold text-emerald-600 mt-0.5">
                 {fmtPct(sector.avgDividendYield, false, 1)}
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Ort. Yabancı Payı
               </p>
-              <p className="text-sm sm:text-base font-bold text-sky-300 mt-0.5">
+              <p className="text-sm sm:text-base font-bold text-[#040989] mt-0.5">
                 {fmtPct(sector.avgForeignRatio, false, 1)}
               </p>
             </div>
