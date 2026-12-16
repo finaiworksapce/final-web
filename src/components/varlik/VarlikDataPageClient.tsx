@@ -786,6 +786,26 @@ export default function AssetsPage({
             });
     }, [validScreenerItems]);
 
+    const topMonthlyStocks = useMemo(() => {
+        if (validScreenerItems.length === 0) return [];
+        return [...validScreenerItems]
+            .filter(s => typeof s.perf1M === 'number' && Number.isFinite(s.perf1M))
+            .sort((a, b) => (b.perf1M ?? -9999) - (a.perf1M ?? -9999))
+            .slice(0, 5)
+            .map(s => ({
+                symbol: s.symbol,
+                name: s.name || STOCK_NAMES[s.symbol] || s.symbol,
+                sector: s.sector || "BIST",
+                perf1M: s.perf1M ?? 0,
+                price: s.price ?? 0
+            }));
+    }, [validScreenerItems]);
+
+    const monthlyMaxScale = useMemo(() => {
+        const maxVal = Math.max(...topMonthlyStocks.map(s => Math.max(0, s.perf1M)), 20);
+        return Math.ceil(maxVal / 20) * 20;
+    }, [topMonthlyStocks]);
+
     // Sektör Tıklama & Tabloya Kaydırma
     const handleSectorClick = (sectorName: string) => {
         if (selectedSector === sectorName) {
@@ -802,112 +822,110 @@ export default function AssetsPage({
         <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] space-y-6 w-full max-w-full overflow-x-hidden">
             
             {/* ========================================================================= */}
-            {/* 1. BÖLÜM: ÜST YARI — SEKTÖRLER YILLIK GETİRİLERİ (HEATMAP) & GÜNÜN ENLERİ */}
+            {/* 1. BÖLÜM: ÜST YARI — AYLIK EN ÇOK KAZANDIRAN HİSSELER (CANLI) & GÜNÜN ENLERİ */}
             {/* ========================================================================= */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
                 
-                {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ */}
+                {/* SOL WIDGET: AYLIK EN ÇOK KAZANDIRAN HİSSELER (CANLI 1A — İLK 5) */}
                 <div
-                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
+                    className="py-1 flex flex-col justify-between h-[360px] overflow-hidden"
                 >
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
                         <div className="flex items-center gap-2">
                             <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">
-                                Sektörler Yıllık Getirileri
+                                Aylık En Çok Kazandıran Hisseler
                             </h2>
-                            {selectedSector && (
-                                <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200/70 font-semibold px-2 py-0.5 rounded-full">
-                                    Seçili: {selectedSector}
-                                </span>
-                            )}
                         </div>
-                        {selectedSector && (
-                            <button
-                                onClick={() => setSelectedSector(null)}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-medium flex items-center gap-1 transition-all"
-                            >
-                                <X className="w-3 h-3 text-rose-500" />
-                                Temizle
-                            </button>
-                        )}
+                        <span className="text-[11px] font-medium text-slate-400">
+                            İlk 5 • 1A Canlı
+                        </span>
                     </div>
 
-                    {/* GETİRİ SÜTUN GRAFİĞİ (PROFESYONEL VE DERİN DEGRADELİ) */}
+                    {/* CANLI AYLIK GETİRİ SÜTUN GRAFİĞİ */}
                     <div className="relative flex-1 pt-3">
                         <div className="absolute inset-x-0 top-3 bottom-12 flex flex-col justify-between pointer-events-none" aria-hidden="true">
-                            {[100, 75, 50, 25, 0].map((value) => (
-                                <div key={value} className="border-t border-dashed border-slate-100 relative">
-                                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-300 bg-white pr-1">%{value}</span>
-                                </div>
-                            ))}
+                            {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
+                                const tick = Math.round(monthlyMaxScale * ratio);
+                                return (
+                                    <div key={tick} className="border-t border-dashed border-slate-200/80 relative">
+                                        <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-400 bg-[#F8FAFC] pr-1 tabular-nums">%{tick}</span>
+                                    </div>
+                                );
+                            })}
                         </div>
-                        <div className="relative grid grid-cols-6 gap-2 sm:gap-3 items-end pl-5 h-[260px]">
-                        {ALL_SECTORS_DATA.slice(0, 6).map((sector, idx) => {
-                            const isSelected = selectedSector === sector.name;
-                            const chartHeight = Math.max(16, Math.min(100, (sector.annualReturn / 110) * 100));
-                            const isTopPerformer = idx < 3;
+                        <div className="relative grid grid-cols-5 gap-2 sm:gap-4 items-end pl-6 h-[245px]">
+                        {topMonthlyStocks.length === 0 ? (
+                            Array.from({ length: 5 }).map((_, idx) => (
+                                <div key={`m-skel-${idx}`} className="h-full flex flex-col justify-end items-center animate-pulse">
+                                    <div className="mb-2 h-4 w-12 rounded bg-slate-200" />
+                                    <div className="w-full flex items-end justify-center h-[165px]">
+                                        <div
+                                            className="w-full max-w-[52px] rounded-t-xl bg-slate-200/80"
+                                            style={{ height: `${82 - idx * 12}%` }}
+                                        />
+                                    </div>
+                                    <div className="w-full pt-2 flex flex-col items-center gap-1">
+                                        <div className="h-3 w-12 rounded bg-slate-200" />
+                                        <div className="h-2.5 w-16 rounded bg-slate-100" />
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            topMonthlyStocks.map((stock, idx) => {
+                                const chartHeight = Math.max(16, Math.min(100, (Math.max(0, stock.perf1M) / monthlyMaxScale) * 100));
+                                const isTopPerformer = idx < 3;
 
-                            return (
-                                <button
-                                    key={sector.name}
-                                    onClick={() => handleSectorClick(sector.name)}
-                                    aria-pressed={isSelected}
-                                    title={`${sector.name}: +${sector.annualReturn}% — Lider: ${sector.leader}`}
-                                    className={cn(
-                                        "group h-full min-w-0 flex flex-col justify-end items-center rounded-xl outline-none transition-all duration-200",
-                                        isSelected && "bg-blue-50/50"
-                                    )}
-                                >
-                                    <div className={cn(
-                                        "mb-2 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap",
-                                        isSelected
-                                            ? "bg-[#071B42] text-white shadow-sm ring-1 ring-blue-500"
-                                            : "bg-slate-50 text-[#0E1E38] border border-slate-200/80 group-hover:bg-[#0E1E38] group-hover:text-white"
-                                    )}>
-                                        +{sector.annualReturn}%
-                                    </div>
-                                    <div className="w-full flex items-end justify-center h-[185px]">
-                                        <div className="w-full max-w-[48px] min-w-[20px] h-full bg-slate-100/50 rounded-t-xl relative flex items-end justify-center overflow-hidden">
-                                            <motion.div
-                                                initial={{ height: 0 }}
-                                                animate={{ height: `${chartHeight}%` }}
-                                                transition={{ duration: 0.72, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                                                className={cn(
-                                                    "w-full rounded-t-xl transition-all duration-300 relative overflow-hidden",
-                                                    isSelected
-                                                        ? "bg-gradient-to-t from-[#020617] via-[#0E2B5D] to-[#2563EB] ring-2 ring-blue-500 shadow-md shadow-blue-900/30"
-                                                        : isTopPerformer
-                                                            ? "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#1D4ED8] group-hover:from-[#030C20] group-hover:to-[#2563EB]"
-                                                            : "bg-gradient-to-t from-[#0E1E38] via-[#1E3A8A] to-[#3B82F6] group-hover:from-[#071B42] group-hover:to-[#2563EB]"
-                                                )}
-                                            >
-                                                <div className="absolute inset-x-0 top-0 h-[2px] bg-sky-200/90 shadow-xs" />
-                                            </motion.div>
+                                return (
+                                    <Link
+                                        key={stock.symbol}
+                                        href={`/varlik/${stock.symbol}`}
+                                        title={`${stock.symbol} (${stock.name}): +${stock.perf1M.toFixed(1)}% (1A)`}
+                                        className="group h-full min-w-0 flex flex-col justify-end items-center rounded-xl outline-none transition-all duration-200"
+                                    >
+                                        <div className="mb-2 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap bg-white text-[#0E1E38] border border-slate-200/80 group-hover:bg-gradient-to-r group-hover:from-[#02041A] group-hover:to-[#040989] group-hover:text-white group-hover:border-transparent">
+                                            +{stock.perf1M.toFixed(1)}%
                                         </div>
-                                    </div>
-                                    <div className="w-full pt-2 px-0.5 text-center">
-                                        <p className={cn(
-                                            "text-[10px] font-medium leading-tight line-clamp-2 min-h-[24px] transition-colors",
-                                            isSelected ? "text-blue-700 font-bold" : "text-[#0E1E38]"
-                                        )}>
-                                            {sector.name}
-                                        </p>
-                                        <p className="text-[9px] text-slate-400 mt-0.5 truncate font-medium">{sector.leader}</p>
-                                    </div>
-                                </button>
-                            );
-                        })}
+                                        <div className="w-full flex items-end justify-center h-[165px]">
+                                            <div className="w-full max-w-[52px] min-w-[24px] h-full bg-slate-200/45 rounded-t-xl relative flex items-end justify-center overflow-hidden">
+                                                <motion.div
+                                                    initial={{ height: 0 }}
+                                                    animate={{ height: `${chartHeight}%` }}
+                                                    transition={{ duration: 0.72, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                                    className={cn(
+                                                        "w-full rounded-t-xl transition-all duration-300 relative overflow-hidden",
+                                                        isTopPerformer
+                                                            ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#1D4ED8] group-hover:brightness-110"
+                                                            : "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#2563EB] group-hover:brightness-110"
+                                                    )}
+                                                >
+                                                    <div className="absolute inset-x-0 top-0 h-[2px] bg-sky-200/90 shadow-xs" />
+                                                </motion.div>
+                                            </div>
+                                        </div>
+                                        <div className="w-full pt-2 px-0.5 text-center">
+                                            <p className="text-[11px] font-bold leading-tight text-[#0E1E38] group-hover:text-blue-700 transition-colors truncate">
+                                                {stock.symbol}
+                                            </p>
+                                            <p className="text-[9px] text-slate-400 mt-0.5 truncate font-medium">
+                                                {stock.sector}
+                                            </p>
+                                        </div>
+                                    </Link>
+                                );
+                            })
+                        )}
                         </div>
                     </div>
                 </div>
 
-                {/* SAĞ WIDGET: GÜNÜN ENLERİ (INSTITUTIONAL CLEAN TERMINAL) */}
+                {/* SAĞ WIDGET: GÜNÜN ENLERİ (FİNAİ MENÜ LACİVERT GRADYANI) */}
                 <div
-                    className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[390px] overflow-hidden"
+                    className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-5 shadow-lg flex flex-col justify-between h-[360px] overflow-hidden"
                 >
+                    <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
                     {/* BAŞLIK VE SEKMELER */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                        <h2 className="text-base font-semibold text-[#0E1E38] tracking-tight leading-tight">Günün Enleri</h2>
+                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/15 pb-3">
+                        <h2 className="text-base font-semibold text-white tracking-tight leading-tight">Günün Enleri</h2>
 
                         {/* SEKMELER: Kutusuz Minimalist Editoryal Menü */}
                         <div className="flex items-center gap-4 sm:gap-6 self-start sm:self-auto">
@@ -916,11 +934,11 @@ export default function AssetsPage({
                                 className={cn(
                                     "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'gainers' 
-                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
-                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                        ? "border-white text-white font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                                 )}
                             >
-                                <TrendingUp className={cn("w-3.5 h-3.5", activeTopTab === 'gainers' ? "text-emerald-600" : "text-slate-400")} />
+                                <TrendingUp className={cn("w-3.5 h-3.5", activeTopTab === 'gainers' ? "text-emerald-400" : "text-slate-400")} />
                                 Kazandıranlar
                             </button>
                             <button
@@ -928,11 +946,11 @@ export default function AssetsPage({
                                 className={cn(
                                     "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'losers' 
-                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
-                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                        ? "border-white text-white font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                                 )}
                             >
-                                <TrendingDown className={cn("w-3.5 h-3.5", activeTopTab === 'losers' ? "text-rose-600" : "text-slate-400")} />
+                                <TrendingDown className={cn("w-3.5 h-3.5", activeTopTab === 'losers' ? "text-rose-400" : "text-slate-400")} />
                                 Kaybettirenler
                             </button>
                             <button
@@ -940,18 +958,18 @@ export default function AssetsPage({
                                 className={cn(
                                     "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'volume' 
-                                        ? "border-[#0E1E38] text-[#0E1E38] font-bold" 
-                                        : "border-transparent text-slate-400 hover:text-slate-700 font-medium"
+                                        ? "border-white text-white font-bold" 
+                                        : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
                                 )}
                             >
-                                <Flame className={cn("w-3.5 h-3.5", activeTopTab === 'volume' ? "text-amber-500" : "text-slate-400")} />
+                                <Flame className={cn("w-3.5 h-3.5", activeTopTab === 'volume' ? "text-amber-400" : "text-slate-400")} />
                                 Hacim
                             </button>
                         </div>
                     </div>
 
                     {/* İÇERİK LİSTESİ (EŞİT ARALIKLI %40-%20-%20-%20 GRİD - TAM DENGELİ) */}
-                    <div className="flex-1 flex flex-col justify-between divide-y divide-slate-100/90 pt-1">
+                    <div className="relative z-10 flex-1 flex flex-col justify-between divide-y divide-white/10 pt-1">
                         {(() => {
                             const list = activeTopTab === 'gainers' ? topGainers : activeTopTab === 'losers' ? topLosers : topVolumeStocks;
 
@@ -959,29 +977,29 @@ export default function AssetsPage({
                                 return Array.from({ length: 5 }).map((_, idx) => (
                                     <div
                                         key={`top-skeleton-${idx}`}
-                                        className="flex items-center py-2.5 px-2 animate-pulse text-xs"
+                                        className="flex items-center py-2 px-2 animate-pulse text-xs"
                                     >
                                         <div className="w-[40%] flex items-center gap-3 min-w-0 pr-3">
-                                            <span className="font-mono text-[11px] font-semibold text-slate-300 w-5 text-center">
+                                            <span className="font-mono text-[11px] font-semibold text-white/30 w-5 text-center">
                                                 {String(idx + 1).padStart(2, '0')}
                                             </span>
-                                            <div className="w-7 h-7 rounded-full bg-slate-200 shrink-0" />
+                                            <div className="w-7 h-7 rounded-full bg-white/15 shrink-0" />
                                             <div className="min-w-0 flex-1 space-y-1">
-                                                <div className="h-3 w-16 bg-slate-200 rounded" />
-                                                <div className="h-2 w-28 bg-slate-100 rounded" />
+                                                <div className="h-3 w-16 bg-white/15 rounded" />
+                                                <div className="h-2 w-28 bg-white/10 rounded" />
                                             </div>
                                         </div>
                                         <div className="w-[20%] flex flex-col items-end pr-2 space-y-1">
-                                            <div className="h-3 w-12 bg-slate-200 rounded" />
-                                            <div className="h-2 w-10 bg-slate-100 rounded" />
+                                            <div className="h-3 w-12 bg-white/15 rounded" />
+                                            <div className="h-2 w-10 bg-white/10 rounded" />
                                         </div>
                                         <div className="w-[20%] flex flex-col items-end pr-2 space-y-1">
-                                            <div className="h-3 w-12 bg-slate-200 rounded" />
-                                            <div className="h-2 w-8 bg-slate-100 rounded" />
+                                            <div className="h-3 w-12 bg-white/15 rounded" />
+                                            <div className="h-2 w-8 bg-white/10 rounded" />
                                         </div>
                                         <div className="w-[20%] flex flex-col items-end space-y-1">
-                                            <div className="h-3 w-14 bg-slate-200 rounded" />
-                                            <div className="h-2 w-10 bg-slate-100 rounded" />
+                                            <div className="h-3 w-14 bg-white/15 rounded" />
+                                            <div className="h-2 w-10 bg-white/10 rounded" />
                                         </div>
                                     </div>
                                 ));
@@ -994,24 +1012,24 @@ export default function AssetsPage({
                                     <Link 
                                         key={item.symbol} 
                                         href={`/varlik/${item.symbol}`}
-                                        className="flex items-center py-2 px-2 -mx-2 rounded-lg hover:bg-slate-50/90 transition-all text-xs group cursor-pointer"
+                                        className="flex items-center py-1.5 px-2 -mx-2 rounded-lg hover:bg-white/[0.08] transition-all text-xs group cursor-pointer"
                                     >
                                         {/* SÜTUN 1: Sıralama + Logo + Kod/İsim (%40) */}
                                         <div className="w-[40%] flex items-center gap-2.5 sm:gap-3 min-w-0 pr-3">
-                                            <span className="font-mono text-[11px] font-semibold text-slate-400 group-hover:text-slate-700 w-5 shrink-0 text-center">
+                                            <span className="font-mono text-[11px] font-semibold text-slate-400 group-hover:text-sky-300 w-5 shrink-0 text-center">
                                                 {String(idx + 1).padStart(2, '0')}
                                             </span>
-                                            <StockLogo symbol={item.symbol} className="w-7 h-7 rounded-full ring-1 ring-slate-200/80 shadow-2xs shrink-0" />
+                                            <StockLogo symbol={item.symbol} className="w-7 h-7 rounded-full ring-1 ring-white/20 shadow-2xs shrink-0 bg-white" />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
-                                                    <span className="font-bold text-[#0E1E38] text-xs leading-tight group-hover:text-blue-600 transition-colors">
+                                                    <span className="font-bold text-white text-xs leading-tight group-hover:text-sky-300 transition-colors">
                                                         {item.symbol}
                                                     </span>
-                                                    <span className="text-[10px] text-slate-400 truncate max-w-[110px] hidden sm:inline font-normal">
+                                                    <span className="text-[10px] text-blue-200/70 truncate max-w-[110px] hidden sm:inline font-normal">
                                                         • {item.sector}
                                                     </span>
                                                 </div>
-                                                <span className="text-[10px] text-slate-500 block truncate max-w-[130px] sm:max-w-[190px] mt-0.5 font-normal leading-tight">
+                                                <span className="text-[10px] text-slate-400 block truncate max-w-[130px] sm:max-w-[190px] mt-0.5 font-normal leading-tight">
                                                     {item.name}
                                                 </span>
                                             </div>
@@ -1021,7 +1039,7 @@ export default function AssetsPage({
                                         <div className="w-[20%] flex flex-col items-end pr-2 text-right">
                                             <span className={cn(
                                                 "font-semibold tabular-nums text-xs sm:text-sm",
-                                                isPos ? "text-emerald-600" : isNeg ? "text-rose-600" : "text-slate-500"
+                                                isPos ? "text-emerald-400" : isNeg ? "text-rose-400" : "text-slate-300"
                                             )}>
                                                 {item.changeAbs !== 0 
                                                     ? (item.changeAbs > 0 ? `+₺${item.changeAbs.toFixed(2)}` : `-₺${Math.abs(item.changeAbs).toFixed(2)}`)
@@ -1032,7 +1050,7 @@ export default function AssetsPage({
 
                                         {/* SÜTUN 3: Güncel Fiyat (%20 - Eşit Aralık) */}
                                         <div className="w-[20%] flex flex-col items-end pr-2 text-right">
-                                            <span className="font-bold text-[#0E1E38] text-xs sm:text-sm tabular-nums">
+                                            <span className="font-bold text-white text-xs sm:text-sm tabular-nums">
                                                 ₺{item.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                             <span className="text-[9px] text-slate-400 font-normal">Fiyat</span>
@@ -1042,7 +1060,7 @@ export default function AssetsPage({
                                         <div className="w-[20%] flex flex-col items-end text-right">
                                             {activeTopTab === 'volume' ? (
                                                 <>
-                                                    <span className="font-bold text-xs sm:text-sm text-[#0E1E38] tabular-nums whitespace-nowrap">
+                                                    <span className="font-bold text-xs sm:text-sm text-white tabular-nums whitespace-nowrap">
                                                         {item.volume}
                                                     </span>
                                                     <span className="text-[9px] text-slate-400 font-normal">Hacim</span>
@@ -1051,7 +1069,7 @@ export default function AssetsPage({
                                                 <>
                                                     <span className={cn(
                                                         "font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap",
-                                                        isPos ? "text-emerald-600" : isNeg ? "text-rose-600" : "text-slate-500"
+                                                        isPos ? "text-emerald-400" : isNeg ? "text-rose-400" : "text-slate-300"
                                                     )}>
                                                         {isPos ? `+${item.change.toFixed(2)}%` : `${item.change.toFixed(2)}%`}
                                                     </span>
@@ -1074,7 +1092,7 @@ export default function AssetsPage({
             {middleSlot}
 
             {/* ========================================================================= */}
-            {/* 3. BÖLÜM: TRADINGVIEW BIST HİSSE TARAYICISI (VOLUME LEADERS) */}
+            {/* 3. BÖLÜM: BIST HİSSE TARAYICISI — KUTUSUZ (FRAMELESS)                     */}
             {/* ========================================================================= */}
             <motion.div
                 layout
@@ -1082,7 +1100,7 @@ export default function AssetsPage({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ layout: { duration: 0.52, type: "spring", bounce: 0.14 }, opacity: { duration: 0.36, delay: 0.16 }, y: { duration: 0.36, delay: 0.16 } }}
                 ref={stockSectionRef}
-                className="w-full bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-xs relative"
+                className="w-full relative pt-2"
             >
                 <TradingViewScreenerWidget
                     market="turkey"
@@ -1091,7 +1109,6 @@ export default function AssetsPage({
                     screen="volume_leaders"
                     theme={isDark ? "dark" : "light"}
                     height={720}
-                    className="rounded-2xl"
                     externalSector={selectedSector}
                     onSectorChange={setSelectedSector}
                     onDataLoaded={setScreenerStocks}

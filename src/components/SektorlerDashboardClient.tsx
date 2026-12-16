@@ -1066,20 +1066,20 @@ export default function SektorlerDashboardClient({
                 ).map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-white/80 transition-colors group"
+                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 group"
                   >
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pl-2 pr-3 rounded-l-lg">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
+                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-white transition-colors"
                       >
                         <span>{sec.name}</span>
-                        <span className="text-[10px] font-normal text-slate-400">
+                        <span className="text-[10px] font-normal text-slate-400 group-hover:text-blue-200/80">
                           ({sec.stockCount})
                         </span>
                       </Link>
                     </td>
-                    <td className="py-3 px-3 text-right font-medium text-slate-600 tabular-nums">
+                    <td className="py-3 px-3 text-right font-medium text-slate-600 group-hover:text-slate-200 tabular-nums">
                       {fmtCompactTL(sec.totalMarketCap)}
                     </td>
                     {(
@@ -1098,22 +1098,22 @@ export default function SektorlerDashboardClient({
                         <td
                           key={i}
                           className={cn(
-                            "py-3 px-3 text-right font-semibold tabular-nums",
+                            "py-3 px-3 text-right font-semibold tabular-nums transition-colors",
                             pos
-                              ? "text-emerald-600"
+                              ? "text-emerald-600 group-hover:text-emerald-300"
                               : neg
-                              ? "text-rose-600"
-                              : "text-slate-400"
+                              ? "text-rose-600 group-hover:text-rose-300"
+                              : "text-slate-400 group-hover:text-slate-300"
                           )}
                         >
                           {fmtPct(val, true, i === 0 ? 2 : 1)}
                         </td>
                       );
                     })}
-                    <td className="py-3 pl-3 text-right">
+                    <td className="py-3 pl-3 pr-2 rounded-r-lg text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-white transition-colors"
                       >
                         İncele
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1165,65 +1165,65 @@ export default function SektorlerDashboardClient({
                 ).map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-white/80 transition-colors group"
+                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 group"
                   >
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pl-2 pr-3 rounded-l-lg">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
+                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-white transition-colors"
                       >
                         <span>{sec.name}</span>
-                        <span className="text-[10px] font-normal text-slate-400">
+                        <span className="text-[10px] font-normal text-slate-400 group-hover:text-blue-200/80">
                           ({sec.stockCount})
                         </span>
                       </Link>
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-[#0E1E38] tabular-nums">
+                    <td className="py-3 px-3 text-right font-semibold text-[#0E1E38] group-hover:text-white tabular-nums">
                       {fmtCompactTL(sec.totalMarketCap)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                    <td className="py-3 px-3 text-right font-semibold text-slate-700 group-hover:text-white tabular-nums">
                       {fmtMult(sec.avgPE)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                    <td className="py-3 px-3 text-right font-semibold text-slate-700 group-hover:text-white tabular-nums">
                       {fmtMult(sec.avgPB)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
+                    <td className="py-3 px-3 text-right text-slate-600 group-hover:text-slate-200 tabular-nums">
                       {fmtMult(sec.avgEvEbitda)}
                     </td>
                     <td
                       className={cn(
-                        "py-3 px-3 text-right font-semibold tabular-nums",
+                        "py-3 px-3 text-right font-semibold tabular-nums transition-colors",
                         sec.avgROE !== null && sec.avgROE > 0
-                          ? "text-emerald-600"
+                          ? "text-emerald-600 group-hover:text-emerald-300"
                           : sec.avgROE !== null && sec.avgROE < 0
-                          ? "text-rose-600"
-                          : "text-slate-400"
+                          ? "text-rose-600 group-hover:text-rose-300"
+                          : "text-slate-400 group-hover:text-slate-300"
                       )}
                     >
                       {fmtPct(sec.avgROE, false, 1)}
                     </td>
                     <td
                       className={cn(
-                        "py-3 px-3 text-right font-medium tabular-nums",
+                        "py-3 px-3 text-right font-medium tabular-nums transition-colors",
                         sec.avgNetMargin !== null && sec.avgNetMargin > 0
-                          ? "text-emerald-600"
+                          ? "text-emerald-600 group-hover:text-emerald-300"
                           : sec.avgNetMargin !== null && sec.avgNetMargin < 0
-                          ? "text-rose-600"
-                          : "text-slate-400"
+                          ? "text-rose-600 group-hover:text-rose-300"
+                          : "text-slate-400 group-hover:text-slate-300"
                       )}
                     >
                       {fmtPct(sec.avgNetMargin, false, 1)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
+                    <td className="py-3 px-3 text-right text-slate-600 group-hover:text-slate-200 tabular-nums">
                       {fmtMult(sec.avgCurrentRatio)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
+                    <td className="py-3 px-3 text-right text-slate-600 group-hover:text-slate-200 tabular-nums">
                       {fmtMult(sec.avgNetDebtToEbitda)}
                     </td>
-                    <td className="py-3 pl-3 text-right">
+                    <td className="py-3 pl-3 pr-2 rounded-r-lg text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-white transition-colors"
                       >
                         İncele
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1272,56 +1272,56 @@ export default function SektorlerDashboardClient({
                 ).map((sec) => (
                   <tr
                     key={sec.slug}
-                    className="hover:bg-white/80 transition-colors group"
+                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 group"
                   >
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pl-2 pr-3 rounded-l-lg">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-blue-700 transition-colors"
+                        className="flex items-center gap-2 font-semibold text-[#0E1E38] group-hover:text-white transition-colors"
                       >
                         <span>{sec.name}</span>
-                        <span className="text-[10px] font-normal text-slate-400">
+                        <span className="text-[10px] font-normal text-slate-400 group-hover:text-blue-200/80">
                           ({sec.stockCount})
                         </span>
                       </Link>
                     </td>
                     <td
                       className={cn(
-                        "py-3 px-3 text-right font-semibold tabular-nums",
+                        "py-3 px-3 text-right font-semibold tabular-nums transition-colors",
                         sec.avgRevenueGrowth !== null && sec.avgRevenueGrowth > 0
-                          ? "text-emerald-600"
+                          ? "text-emerald-600 group-hover:text-emerald-300"
                           : sec.avgRevenueGrowth !== null && sec.avgRevenueGrowth < 0
-                          ? "text-rose-600"
-                          : "text-slate-400"
+                          ? "text-rose-600 group-hover:text-rose-300"
+                          : "text-slate-400 group-hover:text-slate-300"
                       )}
                     >
                       {fmtPct(sec.avgRevenueGrowth, true, 1)}
                     </td>
                     <td
                       className={cn(
-                        "py-3 px-3 text-right font-semibold tabular-nums",
+                        "py-3 px-3 text-right font-semibold tabular-nums transition-colors",
                         sec.avgNetIncomeGrowth !== null && sec.avgNetIncomeGrowth > 0
-                          ? "text-emerald-600"
+                          ? "text-emerald-600 group-hover:text-emerald-300"
                           : sec.avgNetIncomeGrowth !== null && sec.avgNetIncomeGrowth < 0
-                          ? "text-rose-600"
-                          : "text-slate-400"
+                          ? "text-rose-600 group-hover:text-rose-300"
+                          : "text-slate-400 group-hover:text-slate-300"
                       )}
                     >
                       {fmtPct(sec.avgNetIncomeGrowth, true, 1)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-[#0E1E38] tabular-nums">
+                    <td className="py-3 px-3 text-right font-semibold text-[#0E1E38] group-hover:text-white tabular-nums">
                       {fmtPct(sec.avgDividendYield, false, 1)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-blue-700 tabular-nums">
+                    <td className="py-3 px-3 text-right font-semibold text-blue-700 group-hover:text-sky-300 tabular-nums">
                       {fmtPct(sec.avgForeignRatio, false, 1)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-600 tabular-nums">
+                    <td className="py-3 px-3 text-right text-slate-600 group-hover:text-slate-200 tabular-nums">
                       {fmtCompactTL(sec.totalVolumeTL)}
                     </td>
-                    <td className="py-3 pl-3 text-right">
+                    <td className="py-3 pl-3 pr-2 rounded-r-lg text-right">
                       <Link
                         href={`/varlik/sektor/${sec.slug}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-[#0E1E38] transition-colors"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-white transition-colors"
                       >
                         İncele
                         <ArrowUpRight className="w-3.5 h-3.5" />

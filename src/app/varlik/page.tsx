@@ -245,47 +245,12 @@ export default function VarlikPage() {
         Borsa İstanbul (BIST) Hisseleri, Canlı Tarayıcı ve 2026/3Ç Bilanço Verileri
       </h1>
 
-      <VarlikDataPageClient middleSlot={bilancoLeadersSection} />
+      <VarlikDataPageClient />
 
-      {/* Elegant 22 BIST Sektörü Kart Izgarası */}
-      <section
-        aria-label="BIST Sektörleri"
-        className="w-full px-4 sm:px-6 md:px-8 pb-10"
-      >
-        <div className="w-full bg-white dark:bg-[#081028] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#004BFA]" />
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                  Sektörel Bilanço Rehberi
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-normal text-[#0E1E38] dark:text-white tracking-tight">
-                Sektörlere Göre BIST Hisseleri ve Bilançoları
-              </h2>
-            </div>
-            <span className="text-xs text-slate-400 font-medium">
-              {sectors.length} Ana Sektör
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            {sectors.map((sec) => (
-              <Link
-                key={sec.slug}
-                href={`/varlik/sektor/${sec.slug}`}
-                className="group flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-slate-50/70 dark:bg-[#050B1E] border border-slate-200/70 dark:border-slate-800/90 hover:bg-gradient-to-br hover:from-[#02041A] hover:via-[#040989] hover:to-[#0E1E38] hover:border-blue-900/60 hover:shadow-md transition-all"
-              >
-                <span className="text-xs font-medium text-[#0E1E38] dark:text-slate-200 group-hover:text-white truncate transition-colors">
-                  {sec.name}
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-blue-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 2026 Son Çeyreklik BIST Bilanço Liderleri — SSS Üstünde */}
+      <div className="w-full px-3 sm:px-5 md:px-6 pb-8">
+        {bilancoLeadersSection}
+      </div>
 
       {/* S2: Ortak FinAI SSS Akordeonu */}
       <FinAiFaqAccordion

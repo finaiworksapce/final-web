@@ -652,7 +652,7 @@ function TradingViewScreenerWidget({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
     SCREEN_PRESETS.find((p) => p.id === resolvedInitialScreen)?.defaultOrder || "desc"
   );
-  const [visibleLimit, setVisibleLimit] = useState<number>(100);
+  const [visibleLimit, setVisibleLimit] = useState<number>(20);
 
   // Sütun Görünürlük Ayarları ([...])
   const [hiddenColumns, setHiddenColumns] = useState<Record<string, boolean>>({});
@@ -760,7 +760,7 @@ function TradingViewScreenerWidget({
       setSortKey(found.defaultSort);
       setSortOrder(found.defaultOrder);
     }
-    setVisibleLimit(100);
+    setVisibleLimit(20);
     setOpenPopover(null);
   };
 
@@ -907,13 +907,13 @@ function TradingViewScreenerWidget({
   const numericHeight = typeof height === "number" ? height : 720;
 
   return (
-    <div className={cn("w-full bg-white dark:bg-[#040989] flex flex-col border border-slate-200/80 dark:border-[#5B80FF]/30 rounded-xl relative", className)}>
+    <div className={cn("w-full flex flex-col relative", className)}>
       {/* ===================================================================== */}
       {/* TEK SATIR ORİJİNAL TARAYICI ÜST ÇUBUĞU + HİSSE ARAMA MOTORU           */}
       {/* ===================================================================== */}
       <div
         ref={toolbarRef}
-        className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-[#040989] border-b border-slate-200 dark:border-[#5B80FF]/30 rounded-t-xl relative z-30"
+        className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#5B80FF]/30 relative z-30"
       >
         {/* SOL KONTROLLER: SÜTUN GÖRÜNÜMÜ (Genel Bakış ▾) + SÜTUN AYARLARI ([...]) */}
         <div className="flex items-center gap-1 shrink-0">
@@ -1154,17 +1154,14 @@ function TradingViewScreenerWidget({
           </button>
         </div>
       ) : (
-        <div className="w-full bg-white dark:bg-[#040989] flex flex-col rounded-b-xl overflow-hidden min-h-[360px]">
-          <div
-            style={{ maxHeight: `${numericHeight - 48}px` }}
-            className="overflow-x-auto overflow-y-auto"
-          >
+        <div className="w-full flex flex-col min-h-[360px]">
+          <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 z-20 bg-white dark:bg-[#040989] border-b border-slate-200 dark:border-[#5B80FF]/30 text-[11px] font-medium text-slate-500 dark:text-slate-300 select-none">
+              <thead className="border-b border-slate-200/80 dark:border-[#5B80FF]/30 text-[11px] font-medium text-slate-500 dark:text-slate-300 select-none">
                 <tr>
                   <th
                     onClick={() => handleColumnSort("symbol")}
-                    className="py-2.5 px-3.5 sticky left-0 z-30 bg-white dark:bg-[#040989] hover:bg-slate-50 dark:hover:bg-[#004BFA]/20 cursor-pointer transition-colors border-r border-slate-100 dark:border-[#5B80FF]/25 min-w-[215px]"
+                    className="py-3 pr-3.5 pl-2 sticky left-0 z-20 bg-[#F8FAFC] dark:bg-[#02041A] cursor-pointer transition-colors min-w-[215px]"
                   >
                     <div className="flex items-center gap-1">
                       <span className="uppercase tracking-wide text-[11px] text-slate-500">
@@ -1214,9 +1211,9 @@ function TradingViewScreenerWidget({
                 {displayedStocks.map((item) => (
                   <tr
                     key={item.symbol}
-                    className="hover:bg-[#f0f3fa]/70 dark:hover:bg-[#004BFA]/15 transition-colors group border-b border-slate-100 dark:border-[#5B80FF]/20 last:border-b-0"
+                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 group border-b border-slate-200/60 dark:border-[#5B80FF]/20 last:border-b-0"
                   >
-                    <td className="py-2.5 px-3.5 sticky left-0 bg-white dark:bg-[#040989] group-hover:bg-[#f4f6fb] dark:group-hover:bg-[#004BFA]/20 transition-colors z-10 min-w-[215px] max-w-[260px] border-r border-slate-100/80 dark:border-[#5B80FF]/20">
+                    <td className="py-2.5 pl-2 pr-3.5 sticky left-0 bg-[#F8FAFC] dark:bg-[#02041A] group-hover:bg-[#02041A] transition-colors z-10 min-w-[215px] max-w-[260px] rounded-l-lg">
                       <Link
                         href={`/varlik/${item.symbol}`}
                         className="flex items-center gap-3 min-w-0"
@@ -1224,15 +1221,15 @@ function TradingViewScreenerWidget({
                         <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 leading-tight">
-                            <span className="font-bold text-xs text-[#2962ff] group-hover:underline">
+                            <span className="font-bold text-xs text-[#0E1E38] dark:text-white group-hover:text-white transition-colors">
                               {item.symbol}
                             </span>
-                            <span className="text-[10px] font-bold text-[#ba68c8]">
+                            <span className="text-[10px] font-bold text-[#ba68c8] group-hover:text-sky-300">
                               GS
                             </span>
                           </div>
                           <span
-                            className="text-[11px] text-slate-500 truncate block max-w-[140px] leading-tight mt-0.5"
+                            className="text-[11px] text-slate-500 group-hover:text-blue-200/80 truncate block max-w-[150px] leading-tight mt-0.5 transition-colors"
                             title={item.name}
                           >
                             {item.name}
@@ -1241,12 +1238,13 @@ function TradingViewScreenerWidget({
                       </Link>
                     </td>
 
-                    {visibleColumns.map((col) => (
+                    {visibleColumns.map((col, colIdx) => (
                       <td
                         key={String(col.key)}
                         className={cn(
-                          "py-2 px-3 text-xs text-slate-800 dark:text-[#F5F7FA]",
-                          col.align === "right" ? "text-right" : "text-left"
+                          "py-2.5 px-3 text-xs text-slate-800 dark:text-[#F5F7FA] group-hover:text-white [&_*]:group-hover:text-white transition-colors",
+                          col.align === "right" ? "text-right" : "text-left",
+                          colIdx === visibleColumns.length - 1 && "rounded-r-lg"
                         )}
                       >
                         {col.render(item)}
@@ -1260,26 +1258,17 @@ function TradingViewScreenerWidget({
             {!searchQuery.trim() &&
               appliedFilterCount === 0 &&
               filteredAndSortedStocks.length > visibleLimit && (
-                <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">
-                    {filteredAndSortedStocks.length} sembolden {visibleLimit} tanesi gösteriliyor
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setVisibleLimit((prev) => prev + 150)}
-                      className="px-3 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[#131722] font-medium"
-                    >
-                      Daha Fazla Yükle
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVisibleLimit(filteredAndSortedStocks.length)}
-                      className="px-3 py-1 rounded bg-[#2962ff] hover:bg-[#1e53e5] text-white font-medium"
-                    >
-                      Tümünü Göster ({filteredAndSortedStocks.length})
-                    </button>
-                  </div>
+                <div className="flex justify-center pt-5 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 30)}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold text-[#0E1E38] bg-white hover:bg-gradient-to-r hover:from-[#02041A] hover:to-[#040989] hover:text-white border border-slate-200/90 shadow-2xs transition-all cursor-pointer"
+                  >
+                    <span>
+                      Daha Fazlası İçin (+30 Hisse • {visibleLimit} / {filteredAndSortedStocks.length})
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               )}
           </div>
@@ -1287,41 +1276,41 @@ function TradingViewScreenerWidget({
       )}
 
       {/* ===================================================================== */}
-      {/* ORİJİNAL "FİLTRELER" DİYALOĞU (Tümü | Tanımlayıcı | Finansal | Teknik) */}
+      {/* ELEGANT "FİLTRELER" DİYALOĞU (Tümü | Tanımlayıcı | Finansal | Teknik) */}
       {/* ===================================================================== */}
       {isFiltersModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#02041A]/55 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setIsFiltersModalOpen(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
+            className="bg-[#F8FAFC] rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-4xl max-h-[86vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Başlık & Alan Arama */}
-            <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-base font-bold text-[#131722]">Filtreler</h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
-                  {filteredAndSortedStocks.length} Eşleşme
+            {/* Lacivert Gradyan Başlık & Alan Arama */}
+            <div className="px-6 py-4 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] text-white flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <h3 className="text-base font-bold tracking-tight text-white">Gelişmiş Hisse Filtreleri</h3>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100 font-semibold tabular-nums">
+                  {filteredAndSortedStocks.length} Hisse
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="relative w-56">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <div className="relative w-52 sm:w-60">
+                  <Search className="w-3.5 h-3.5 text-blue-200/80 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={filterModalSearch}
                     onChange={(e) => setFilterModalSearch(e.target.value)}
-                    placeholder="Alanları ara..."
-                    className="w-full h-8 pl-8 pr-7 rounded-md bg-slate-50 border border-slate-200 text-xs text-[#131722] focus:outline-none focus:bg-white focus:border-[#2962ff]"
+                    placeholder="Kriter ara (F/K, RSI, Sektör...)"
+                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-white/10 border border-white/20 text-xs text-white placeholder:text-blue-200/70 focus:outline-none focus:bg-white/15 focus:border-white/40 transition-colors"
                   />
                   {filterModalSearch && (
                     <button
                       type="button"
                       onClick={() => setFilterModalSearch("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-200 hover:text-white"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1331,66 +1320,73 @@ function TradingViewScreenerWidget({
                 <button
                   type="button"
                   onClick={resetAllDialogFilters}
-                  className="h-8 px-2.5 rounded-md border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-1"
+                  className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Tümünü Sıfırla</span>
+                  <span>Sıfırla</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsFiltersModalOpen(false)}
-                  className="h-8 w-8 rounded-md hover:bg-slate-100 flex items-center justify-center text-slate-500"
+                  className="h-8 w-8 rounded-lg hover:bg-white/15 flex items-center justify-center text-blue-100 hover:text-white transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* Kategori Sekmeleri: Tümü | Tanımlayıcı | Finansal | Teknikler */}
-            <div className="px-5 border-b border-slate-200 flex items-center gap-5 bg-slate-50/60">
-              {(
-                [
-                  { id: "all", label: "Tümü" },
-                  { id: "descriptive", label: "Tanımlayıcı" },
-                  { id: "financial", label: "Finansal" },
-                  { id: "technical", label: "Teknikler" }
-                ] as { id: FilterCategory; label: string }[]
-              ).map((cat) => {
-                const active = filterModalCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setFilterModalCategory(cat.id)}
-                    className={cn(
-                      "py-2.5 text-xs font-semibold border-b-2 transition-colors",
-                      active
-                        ? "border-[#2962ff] text-[#2962ff]"
-                        : "border-transparent text-slate-500 hover:text-[#131722]"
-                    )}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
+            {/* Elegant Segmented Kategori Sekmeleri */}
+            <div className="px-6 py-3 border-b border-slate-200/80 bg-white flex items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100">
+                {(
+                  [
+                    { id: "all", label: "Tümü" },
+                    { id: "descriptive", label: "Tanımlayıcı" },
+                    { id: "financial", label: "Finansal" },
+                    { id: "technical", label: "Teknikler" }
+                  ] as { id: FilterCategory; label: string }[]
+                ).map((cat) => {
+                  const active = filterModalCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setFilterModalCategory(cat.id)}
+                      className={cn(
+                        "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150",
+                        active
+                          ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-xs"
+                          : "text-slate-600 hover:text-[#0E1E38] hover:bg-white/70"
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {appliedFilterCount > 0 && (
+                <span className="text-xs font-semibold text-[#040989]">
+                  {appliedFilterCount} aktif filtre
+                </span>
+              )}
             </div>
 
-            {/* Filtre Alanları Izgarası */}
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3.5">
+            {/* Ferah 2 Sütunlu Filtre Kartları Izgarası */}
+            <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {/* Sektör Seçici (Tanımlayıcı) */}
               {showSectorInModal && (
-                <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">
-                  <span className="text-xs font-medium text-[#131722]">Sektör</span>
+                <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                  <span className="text-xs font-semibold text-[#0E1E38]">Sektör</span>
                   <select
                     value={filterSector}
                     onChange={(e) => {
                       setFilterSector(e.target.value);
                       onSectorChange?.(e.target.value || null);
                     }}
-                    className="h-8 w-52 px-2.5 rounded-md border border-slate-200 bg-white text-xs text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                    className="h-8 w-56 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1E38] font-medium focus:outline-none focus:bg-white focus:border-[#040989]"
                   >
-                    <option value="">Herhangi</option>
+                    <option value="">Tüm Sektörler</option>
                     {sectorList.map((sec) => (
                       <option key={sec} value={sec}>
                         {sec}
@@ -1403,12 +1399,12 @@ function TradingViewScreenerWidget({
               {/* Teknik Derecelendirmeler (Teknikler) */}
               {showRatingsInModal && (
                 <>
-                  <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">
-                    <span className="text-xs font-medium text-[#131722]">Teknik Derece</span>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <span className="text-xs font-semibold text-[#0E1E38]">Teknik Derece</span>
                     <select
                       value={filterRatingAll}
                       onChange={(e) => setFilterRatingAll(e.target.value as RatingBucket)}
-                      className="h-8 w-52 px-2.5 rounded-md border border-slate-200 bg-white text-xs text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                      className="h-8 w-44 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1E38] font-medium focus:outline-none focus:bg-white focus:border-[#040989]"
                     >
                       <option value="">Herhangi</option>
                       <option value="strong_buy">Güçlü Al</option>
@@ -1419,12 +1415,12 @@ function TradingViewScreenerWidget({
                     </select>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">
-                    <span className="text-xs font-medium text-[#131722]">Osilatörler Derecesi</span>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <span className="text-xs font-semibold text-[#0E1E38]">Osilatörler Derecesi</span>
                     <select
                       value={filterRatingOsc}
                       onChange={(e) => setFilterRatingOsc(e.target.value as RatingBucket)}
-                      className="h-8 w-52 px-2.5 rounded-md border border-slate-200 bg-white text-xs text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                      className="h-8 w-44 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1E38] font-medium focus:outline-none focus:bg-white focus:border-[#040989]"
                     >
                       <option value="">Herhangi</option>
                       <option value="strong_buy">Güçlü Al</option>
@@ -1435,12 +1431,12 @@ function TradingViewScreenerWidget({
                     </select>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">
-                    <span className="text-xs font-medium text-[#131722]">Hareketli Ort. Derecesi</span>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <span className="text-xs font-semibold text-[#0E1E38]">Hareketli Ort. Derecesi</span>
                     <select
                       value={filterRatingMA}
                       onChange={(e) => setFilterRatingMA(e.target.value as RatingBucket)}
-                      className="h-8 w-52 px-2.5 rounded-md border border-slate-200 bg-white text-xs text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                      className="h-8 w-44 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1E38] font-medium focus:outline-none focus:bg-white focus:border-[#040989]"
                     >
                       <option value="">Herhangi</option>
                       <option value="strong_buy">Güçlü Al</option>
@@ -1459,9 +1455,9 @@ function TradingViewScreenerWidget({
                 return (
                   <div
                     key={cfg.id}
-                    className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100"
+                    className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs"
                   >
-                    <span className="text-xs font-medium text-[#131722] truncate" title={cfg.label}>
+                    <span className="text-xs font-semibold text-[#0E1E38] truncate" title={cfg.label}>
                       {cfg.label}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -1476,9 +1472,9 @@ function TradingViewScreenerWidget({
                           }))
                         }
                         placeholder={cfg.placeholderMin || "Min"}
-                        className="h-8 w-24 px-2 rounded-md border border-slate-200 bg-white text-xs text-right text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                        className="h-8 w-24 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-right text-[#0E1E38] tabular-nums focus:outline-none focus:bg-white focus:border-[#040989]"
                       />
-                      <span className="text-slate-400 text-xs">—</span>
+                      <span className="text-slate-300 text-xs">—</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -1490,7 +1486,7 @@ function TradingViewScreenerWidget({
                           }))
                         }
                         placeholder={cfg.placeholderMax || "Maks"}
-                        className="h-8 w-24 px-2 rounded-md border border-slate-200 bg-white text-xs text-right text-[#131722] focus:outline-none focus:border-[#2962ff]"
+                        className="h-8 w-24 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-right text-[#0E1E38] tabular-nums focus:outline-none focus:bg-white focus:border-[#040989]"
                       />
                     </div>
                   </div>
@@ -1499,14 +1495,14 @@ function TradingViewScreenerWidget({
             </div>
 
             {/* Alt Kapat / Uygula Çubuğu */}
-            <div className="px-5 py-3 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-6 py-3.5 border-t border-slate-200/80 bg-white flex items-center justify-between">
               <span className="text-xs text-slate-500">
-                Aktif filtre sayısı: <strong className="text-[#131722]">{appliedFilterCount}</strong>
+                Aktif filtre: <strong className="text-[#0E1E38]">{appliedFilterCount}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setIsFiltersModalOpen(false)}
-                className="px-4 py-1.5 rounded-md bg-[#2962ff] hover:bg-[#1e53e5] text-white text-xs font-semibold transition-colors"
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] hover:brightness-110 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
               >
                 Sonuçları Göster ({filteredAndSortedStocks.length})
               </button>
