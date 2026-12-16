@@ -295,7 +295,7 @@ export function DashboardChrome({
     },
     {
       icon: LayoutGrid,
-      label: "Varlıklar",
+      label: "Hisseler",
       href: "/varlik",
       isActive:
         pathname === "/varlik" ||

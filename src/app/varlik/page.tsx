@@ -31,7 +31,7 @@ const VARLIK_FAQ = [
   {
     question: "Borsa İstanbul (BIST) hisseleri en pratik nasıl taranır?",
     answer:
-      "FinAI Varlıklar ekranında tüm BIST hisselerini canlı fiyat, günlük değişim yüzdesi, işlem hacmi ve sektör filtreleriyle anlık olarak tarayabilir; tek tıkla her şirketin resmi bilanço ve mali tablo sayfasına geçebilirsiniz.",
+      "FinAI Hisseler ekranında tüm BIST hisselerini canlı fiyat, günlük değişim yüzdesi, işlem hacmi ve sektör filtreleriyle anlık olarak tarayabilir; tek tıkla her şirketin resmi bilanço ve mali tablo sayfasına geçebilirsiniz.",
   },
   {
     question: "2026 3. çeyrekte en yüksek net kâr açıklayan BIST şirketleri hangileri?",
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     "Borsa İstanbul (BIST) hisselerini canlı fiyat, günlük değişim, hacim ve sektör filtreleriyle tarayın; 2026/3Ç en çok kâr açıklayan şirketlere ve tüm bilançolara tek tıkla ulaşın.",
   alternates: { canonical: `${baseUrl}/varlik` },
   openGraph: {
-    title: "FinAI Varlıklar | BIST Hisseleri, Tarayıcı & Bilanço Liderleri",
+    title: "FinAI Hisseler | BIST Hisseleri, Tarayıcı & Bilanço Liderleri",
     description:
       "BIST hisse tarayıcı, 2026/3Ç en çok kâr açıklayan şirketler, 22 sektör ve güncel mali tablo analizleri.",
     url: `${baseUrl}/varlik`,
@@ -147,9 +147,9 @@ export default function VarlikPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/15 pt-1">
         {/* En Yüksek Net Kâr */}
-        <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 space-y-2.5">
+        <div className="pb-4 lg:pb-0 lg:pr-5 space-y-2.5">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
             En Yüksek Net Kâr (İlk 5)
           </h3>
@@ -158,7 +158,7 @@ export default function VarlikPage() {
               <li key={item.symbol}>
                 <Link
                   href={`/varlik/${item.symbol}/bilanco`}
-                  className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl hover:bg-white/10 transition-colors"
+                  className="flex items-center justify-between text-xs py-1.5 px-2 -mx-2 rounded-xl hover:bg-white/10 transition-colors"
                 >
                   <span className="font-bold text-white truncate pr-2">
                     {item.symbol}{" "}
@@ -176,7 +176,7 @@ export default function VarlikPage() {
         </div>
 
         {/* Satışını En Çok Artıranlar */}
-        <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 space-y-2.5">
+        <div className="py-4 lg:py-0 lg:px-5 space-y-2.5">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
             Satışlarını En Çok Artıranlar (YoY)
           </h3>
@@ -185,7 +185,7 @@ export default function VarlikPage() {
               <li key={item.symbol}>
                 <Link
                   href={`/varlik/${item.symbol}/bilanco`}
-                  className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl hover:bg-white/10 transition-colors"
+                  className="flex items-center justify-between text-xs py-1.5 px-2 -mx-2 rounded-xl hover:bg-white/10 transition-colors"
                 >
                   <span className="font-bold text-white truncate pr-2">
                     {item.symbol}{" "}
@@ -203,7 +203,7 @@ export default function VarlikPage() {
         </div>
 
         {/* Özsermayesi En Güçlü Şirketler */}
-        <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 space-y-2.5">
+        <div className="pt-4 lg:pt-0 lg:pl-5 space-y-2.5">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-indigo-200">
             Özsermayesi En Güçlü 5 Şirket
           </h3>
@@ -212,7 +212,7 @@ export default function VarlikPage() {
               <li key={item.symbol}>
                 <Link
                   href={`/varlik/${item.symbol}/bilanco`}
-                  className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl hover:bg-white/10 transition-colors"
+                  className="flex items-center justify-between text-xs py-1.5 px-2 -mx-2 rounded-xl hover:bg-white/10 transition-colors"
                 >
                   <span className="font-bold text-white truncate pr-2">
                     {item.symbol}{" "}

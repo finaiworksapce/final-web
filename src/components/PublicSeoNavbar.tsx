@@ -17,7 +17,7 @@ export interface PublicSeoNavbarProps {
 const NAV_LINKS = [
   {
     href: "/varlik",
-    label: "Varlıklar",
+    label: "Hisseler",
     icon: BarChart3,
     match: (p: string) => p === "/varlik" || p.startsWith("/varlik/"),
   },
