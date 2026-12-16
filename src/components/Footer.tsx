@@ -21,6 +21,7 @@ export default function Footer() {
                         <h3 className="font-bold mb-4 text-white">Piyasalar & Takvim</h3>
                         <ul className="space-y-2 text-sm text-white/80 font-medium">
                             <li><Link href="/varlik" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Hisseler & BIST Tarayıcı</Link></li>
+                            <li><Link href="/sektorler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Sektörler & Isı Haritası</Link></li>
                             <li><Link href="/haberler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Piyasa Haberleri</Link></li>
                             <li><Link href="/takvim" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Genel Piyasa Takvimi</Link></li>
                             <li><Link href="/takvim/bilanco" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Bilanço Takvimi</Link></li>

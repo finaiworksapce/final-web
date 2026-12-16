@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, GraduationCap, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
+import { BarChart3, CalendarClock, GraduationCap, Layers, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export interface PublicSeoNavbarProps {
@@ -19,7 +19,13 @@ const NAV_LINKS = [
     href: "/varlik",
     label: "Hisseler",
     icon: BarChart3,
-    match: (p: string) => p === "/varlik" || p.startsWith("/varlik/"),
+    match: (p: string) => p === "/varlik" || (p.startsWith("/varlik/") && !p.startsWith("/varlik/sektor")),
+  },
+  {
+    href: "/sektorler",
+    label: "Sektörler",
+    icon: Layers,
+    match: (p: string) => p === "/sektorler" || p.startsWith("/sektorler/") || p.startsWith("/varlik/sektor"),
   },
   {
     href: "/takvim",

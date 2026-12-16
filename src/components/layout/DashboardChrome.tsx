@@ -22,6 +22,7 @@ import {
   Sparkles,
   GraduationCap,
   Rocket,
+  Layers,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FinancialTicker } from "@/components/FinancialTicker";
@@ -299,9 +300,18 @@ export function DashboardChrome({
       href: "/varlik",
       isActive:
         pathname === "/varlik" ||
-        pathname.startsWith("/varlik/") ||
+        (pathname.startsWith("/varlik/") && !pathname.startsWith("/varlik/sektor")) ||
         pathname === "/dashboard/data" ||
         pathname.startsWith("/dashboard/varlik"),
+    },
+    {
+      icon: Layers,
+      label: "Sektörler",
+      href: "/sektorler",
+      isActive:
+        pathname === "/sektorler" ||
+        pathname.startsWith("/sektorler/") ||
+        pathname.startsWith("/varlik/sektor"),
     },
     {
       icon: Calendar,
