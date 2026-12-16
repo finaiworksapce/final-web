@@ -863,7 +863,7 @@ export function calculateDynamicStrategy(
   const isConservative = stock <= 30;
 
   // 1. KULLANICIYA KENDİSİNİ ANLATAN YATIRIMCI KİMLİĞİ (PSİKOLOJİK AYNA & DERS 1)
-  const resolvedName = userName?.trim() || "Salih KAVAKCI";
+  const resolvedName = userName?.trim() || "Değerli Yatırımcı";
 
   // Paragraf 1 & 2: Yatırımcı psikolojisi ve volatilite dersi
   const p1 = `Merhaba ${resolvedName}, FinAi Workspace ekibi olarak sormuş olduğumuz sorulara verdiğin yanıtlara baktığımızda aslında senin paranı bu enflasyonist ortamda ezdirmemek ve alın terini korumak için yatırım yapmak istediğini çok iyi anlıyoruz. Bunu yaparken de erkenden saçlarının beyazlamamasını, strese girmemeyi ve geceleri rahat uyumak istemeni de gayet iyi anlıyoruz çünkü bu çok insani ve kabul edilebilir bir istek.`;

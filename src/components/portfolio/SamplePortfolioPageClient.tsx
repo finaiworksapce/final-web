@@ -155,6 +155,7 @@ function getTopAssetsForSlice(sliceName: string) {
 export default function SamplePortfolioPage() {
   const { 
     user, 
+    authState,
     userName, 
     email, 
     userMetadata, 
@@ -171,11 +172,14 @@ export default function SamplePortfolioPage() {
   const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
   const [hoveredSliceForPopup, setHoveredSliceForPopup] = useState<{ name: string; percentage: number; color: string } | null>(null);
   const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
+  const [guestCompletedQuiz, setGuestCompletedQuiz] = useState(false);
   const [quizStep, setQuizStep] = useState(0);
   const [activeScenario, setActiveScenario] = useState<'median' | 'average' | 'conservative'>('median');
   const [customAmountInput, setCustomAmountInput] = useState<string>("10000");
   const [isNarrativeExpanded, setIsNarrativeExpanded] = useState(false);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
+
+  const isGuestLocked = authState !== 'AUTHENTICATED' && !guestCompletedQuiz;
 
   // Mevcut kullanıcı yanıtları veya varsayılanlar (10 Soru Entegrasyonu)
   const initialAnswers = useMemo(() => {
@@ -255,6 +259,13 @@ export default function SamplePortfolioPage() {
 
   // Testi kaydet ve profili güncelle
   const handleSaveAndApply = async () => {
+    if (!user) {
+      setGuestCompletedQuiz(true);
+      setIsQuizModalOpen(false);
+      addToast("10 Soruluk portföy modeliniz yanıtlarınıza göre oluşturuldu!", "success");
+      return;
+    }
+
     try {
       const rawLiteracy = answers["literacy_level"];
       const literacy: "beginner" | "intermediate" | "advanced" = 
@@ -334,7 +345,7 @@ export default function SamplePortfolioPage() {
       <div className="w-full max-w-[2500px] mx-auto px-3 sm:px-6 md:px-8 xl:px-10 py-4 border-b border-[#D6E4FF]/60 dark:border-white/10 flex items-center justify-between gap-3 relative z-20">
         <div className="flex items-center gap-3">
           <Link
-            href="/dashboard"
+            href={user ? "/dashboard" : "/"}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-white/10 border border-[#D6E4FF] dark:border-white/20 text-xs clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] hover:bg-[#D6E4FF]/30 transition-colors shadow-2xs group"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -344,25 +355,40 @@ export default function SamplePortfolioPage() {
 
         {/* Sağ Butonlar: PDF Raporu İndir & 10 Soruluk Testi Yenile */}
         <div className="flex items-center gap-2 print:hidden">
-          <button
-            onClick={() => window.print()}
-            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-white/10 border border-[#D6E4FF] dark:border-white/20 text-xs clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] hover:bg-[#D6E4FF]/30 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 group"
-            title="Kişiye Özel PDF Strateji Raporunu İndir"
-          >
-            <FileDown className="w-3.5 h-3.5 text-[#004BFA] group-hover:scale-110 transition-transform" />
-            <span>PDF Raporu İndir</span>
-          </button>
+          {!isGuestLocked ? (
+            <>
+              <button
+                onClick={() => window.print()}
+                className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-white/10 border border-[#D6E4FF] dark:border-white/20 text-xs clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] hover:bg-[#D6E4FF]/30 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 group"
+                title="Kişiye Özel PDF Strateji Raporunu İndir"
+              >
+                <FileDown className="w-3.5 h-3.5 text-[#004BFA] group-hover:scale-110 transition-transform" />
+                <span>PDF Raporu İndir</span>
+              </button>
 
-          <button
-            onClick={() => {
-              setQuizStep(0);
-              setIsQuizModalOpen(true);
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-white/10 border border-[#004BFA]/30 hover:border-[#004BFA] text-[#004BFA] dark:text-[#D6E4FF] font-normal text-xs clash-subtitle font-[325] shadow-2xs transition-all flex items-center gap-1.5 active:scale-95 group"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-[#004BFA] dark:text-[#D6E4FF] group-hover:rotate-180 transition-transform duration-500" />
-            <span>10 Soruluk Testi Yenile</span>
-          </button>
+              <button
+                onClick={() => {
+                  setQuizStep(0);
+                  setIsQuizModalOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-white/10 border border-[#004BFA]/30 hover:border-[#004BFA] text-[#004BFA] dark:text-[#D6E4FF] font-normal text-xs clash-subtitle font-[325] shadow-2xs transition-all flex items-center gap-1.5 active:scale-95 group cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[#004BFA] dark:text-[#D6E4FF] group-hover:rotate-180 transition-transform duration-500" />
+                <span>10 Soruluk Testi Yenile</span>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => {
+                setQuizStep(0);
+                setIsQuizModalOpen(true);
+              }}
+              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#02041A] via-[#040989] to-[#004BFA] text-white text-xs font-medium shadow-sm hover:opacity-95 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Testi Çöz</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -418,9 +444,63 @@ export default function SamplePortfolioPage() {
         {/* BAŞLIK */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-            {displayName ? `${displayName} İçin Çok Katmanlı Portföy Modeli` : "Örnek BIST Portföyü ve Çok Katmanlı Yatırım Modeli"}
+            {user && displayName
+              ? `${displayName} İçin Çok Katmanlı Portföy Modeli`
+              : "Örnek BIST Portföyü ve Çok Katmanlı Yatırım Modeli"}
           </h1>
         </div>
+
+        <div className="relative">
+          {/* KAYITLI OLMAYAN KULLANICI İÇİN BUĞULU ARKA PLAN ÜZERİNDE "HADİ BAŞLA / TESTİ ÇÖZ" KATMANI */}
+          {isGuestLocked && (
+            <div className="absolute inset-0 z-30 flex items-start justify-center pt-10 sm:pt-16 px-4">
+              <div className="sticky top-28 w-full max-w-lg rounded-3xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white p-7 sm:p-9 shadow-2xl border border-white/20 text-center space-y-5">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-[#D6E4FF]">
+                  <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+                  <span>10 Soruda Kişisel Portföy Modeli</span>
+                </div>
+
+                <div className="space-y-2">
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                    Hadi Başla
+                  </h2>
+                  <p className="text-xs sm:text-sm text-white/80 leading-relaxed font-normal">
+                    Risk profiline, yatırım vadene ve hedeflerine özel BIST hisse, fon ve varlık dağılımı raporunu oluşturmak için 1 dakikalık testi hemen çöz.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuizStep(0);
+                      setIsQuizModalOpen(true);
+                    }}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-white text-[#040989] hover:bg-[#D6E4FF] font-semibold text-sm shadow-lg transition-all cursor-pointer active:scale-95"
+                  >
+                    <span>Testi Çöz</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-white/65">
+                  Zaten FinAI hesabın var mı?{" "}
+                  <Link href="/login" className="text-sky-300 hover:text-white underline underline-offset-4 font-medium">
+                    Giriş Yap
+                  </Link>
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div
+            aria-hidden={isGuestLocked}
+            className={
+              isGuestLocked
+                ? "space-y-6 blur-[8px] opacity-60 pointer-events-none select-none transition-all duration-300"
+                : "space-y-6 transition-all duration-300"
+            }
+          >
 
         {/* ----------------------------------------------------------------------------------- */}
         {/* BÖLÜM 1: BİZDEN SİZE NOT (YATAY TAM GENİŞLİK / FULL WIDTH) */}
@@ -824,6 +904,9 @@ export default function SamplePortfolioPage() {
             </div>
           </div>
 
+        </div>
+
+          </div>
         </div>
 
       </div>
