@@ -4,7 +4,7 @@
  */
 
 import { SectorCategory, SectorInfo } from '@/types/financials';
-import { sectorMapping } from '@/data/sectorMapping';
+import { getCanonicalSector, isEtfOrCertificate } from '@/lib/canonical-sectors';
 
 const KNOWN_BANKS = new Set([
   'GARAN', 'AKBNK', 'YKBNK', 'ISCTR', 'VAKBN', 'HALKB', 'TSKB', 'ALBRK', 'SKBNK', 'ICBCT', 'QNBFK', 'QNBTR', 'KLNMA', 'ENPRA', 'ISBTR'
@@ -94,96 +94,15 @@ export function normalizeSymbol(symbol: string): string {
 /**
  * Classifies a stock symbol into a normalized SectorCategory & builds SectorInfo
  */
-export function getSectorCategory(symbol: string, customSectorName?: string): SectorInfo {
+export function getSectorCategory(symbol: string, _customSectorName?: string): SectorInfo {
   const cleanSym = normalizeSymbol(symbol);
-  const rawSector = customSectorName || sectorMapping[cleanSym] || '';
+  const isEtf = isEtfOrCertificate(cleanSym);
+  const canonical = isEtf ? null : getCanonicalSector(cleanSym);
 
-  let category: SectorCategory = 'INDUSTRIAL';
-  let displayName = rawSector || 'Sanayi & Üretim';
-
-  // 1. BANK DETECTION
-  if (KNOWN_BANKS.has(cleanSym) || rawSector === 'Banka') {
-    category = 'BANK';
-    displayName = 'Bankacılık & Finans';
-  }
-  // 2. INSURANCE DETECTION
-  else if (KNOWN_INSURANCE.has(cleanSym) || rawSector === 'Sigorta') {
-    category = 'INSURANCE';
-    displayName = 'Sigortacılık';
-  }
-  // 3. REIT (GYO) DETECTION
-  else if (cleanSym.endsWith('GYO') || cleanSym.endsWith('GMYO') || rawSector === 'Gayrimenkul') {
-    category = 'REIT';
-    displayName = 'Gayrimenkul Yatırım Ortaklığı (GYO)';
-  }
-  // 4. HOLDING & FINANCIAL SERVICES DETECTION
-  else if (KNOWN_HOLDINGS.has(cleanSym) || rawSector === 'Holding') {
-    category = 'HOLDING';
-    displayName = 'Holding & Yatırım';
-  }
-  else if (KNOWN_FINANCIAL_INTERMEDIARY.has(cleanSym) || rawSector === 'Aracı Kurum ve Finans') {
-    category = 'HOLDING'; // Financial holding / intermediary
-    displayName = 'Aracı Kurum & Finansal Hizmetler';
-  }
-  // 5. ENERGY DETECTION
-  else if (KNOWN_ENERGY.has(cleanSym) || rawSector === 'Elektrik' || rawSector === 'Enerji') {
-    category = 'ENERGY';
-    displayName = 'Enerji & Elektrik';
-  }
-  // 6. TELECOM DETECTION
-  else if (KNOWN_TELECOM.has(cleanSym) || rawSector === 'İletişim' || rawSector === 'Haberleşme') {
-    category = 'TELECOM';
-    displayName = 'Telekomünikasyon & İletişim';
-  }
-  // 7. TRANSPORTATION DETECTION
-  else if (KNOWN_TRANSPORTATION.has(cleanSym) || rawSector === 'Ulaştırma') {
-    category = 'TRANSPORTATION';
-    displayName = 'Ulaştırma & Lojistik';
-  }
-  // 8. AUTOMOTIVE DETECTION
-  else if (KNOWN_AUTOMOTIVE.has(cleanSym) || rawSector === 'Otomotiv') {
-    category = 'AUTOMOTIVE';
-    displayName = 'Otomotiv & Yan Sanayi';
-  }
-  // 9. RETAIL DETECTION
-  else if (KNOWN_RETAIL.has(cleanSym) || rawSector === 'Ticaret' || rawSector === 'Gıda Perakendeciliği') {
-    category = 'RETAIL';
-    displayName = 'Perakende & Mağazacılık';
-  }
-  // 10. TECHNOLOGY DETECTION
-  else if (KNOWN_TECH.has(cleanSym) || rawSector === 'Teknoloji' || rawSector === 'Bilişim') {
-    category = 'TECHNOLOGY';
-    displayName = 'Teknoloji & Yazılım';
-  }
-  // 11. HEALTHCARE DETECTION
-  else if (KNOWN_HEALTH.has(cleanSym) || rawSector === 'Sağlık' || rawSector === 'İlaç ve Sağlık') {
-    category = 'HEALTHCARE';
-    displayName = 'Sağlık & İlaç';
-  }
-  // 12. CONSTRUCTION & CEMENT DETECTION
-  else if (KNOWN_CONSTRUCTION.has(cleanSym) || rawSector === 'İnşaat' || rawSector === 'Taş, Toprak, Çimento') {
-    category = 'CONSTRUCTION';
-    displayName = 'İnşaat & Çimento';
-  }
-  // 13. FOOD & BEVERAGE DETECTION
-  else if (KNOWN_FOOD.has(cleanSym) || rawSector === 'Gıda' || rawSector === 'Gıda ve İçecek') {
-    category = 'FOOD';
-    displayName = 'Gıda & İçecek';
-  }
-  // 14. ETF / BORSA YATIRIM FONU DETECTION
-  else if (KNOWN_ETFS.has(cleanSym) || rawSector === 'Borsa Yatırım Fonu' || rawSector.includes('Sertifika')) {
-    category = 'OTHER';
-    displayName = 'Borsa Yatırım Fonu / Sertifika';
-  }
-  // 15. INDUSTRIAL / GENERAL MANUFACTURING
-  else if (rawSector === 'Sınai' || rawSector === 'Metal Ana' || rawSector === 'Madencilik' || rawSector === 'Tekstil' || rawSector === 'Kimya, Plastik ve Tekstil' || rawSector === 'Ana Metal ve Madencilik') {
-    category = 'INDUSTRIAL';
-    displayName = 'Sanayi & Üretim';
-  }
-  else {
-    category = 'OTHER';
-    displayName = rawSector || 'Diğer / Özel Pay';
-  }
+  const category: SectorCategory = isEtf ? 'OTHER' : (canonical?.category || 'INDUSTRIAL');
+  const displayName = isEtf
+    ? 'Borsa Yatırım Fonu / Sertifika'
+    : (canonical?.name || 'Sınai & Üretim');
 
   const isFinancialInstitution = category === 'BANK' || category === 'INSURANCE';
   const isREIT = category === 'REIT';

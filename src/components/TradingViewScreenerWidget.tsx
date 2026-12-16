@@ -75,16 +75,26 @@ interface ColumnDef {
 }
 
 const HEATMAP_TO_SCREENER_SECTOR: Record<string, string> = {
-  "Teknoloji & Yazılım": "Teknoloji Hizmetleri",
-  "Savunma Sanayii": "Elektronik Teknoloji",
-  "Enerji & Yenilenebilir": "Elektrik, Su, Gaz Hizmetleri",
-  "Holdingler & Yatırım": "Finans",
-  "Demir Çelik & Sanayi": "Enerji-Dışı Mineraller",
-  "Perakende & Gıda": "Perakende Satış",
-  "Gayrimenkul (GYO)": "Finans",
-  "Bankacılık & Finans": "Finans",
-  "Otomotiv Sanayi": "Dayanıklı Tüketim Malları",
-  "Havacılık & Ulaştırma": "Taşımacılık"
+  "Teknoloji & Bilişim": "Teknoloji & Bilişim",
+  "Teknoloji & Yazılım": "Teknoloji & Bilişim",
+  "Savunma Sanayii": "Teknoloji & Bilişim",
+  "Enerji & Elektrik": "Enerji & Elektrik",
+  "Enerji & Yenilenebilir": "Enerji & Elektrik",
+  "Holding & Yatırım": "Holding & Yatırım",
+  "Holdingler & Yatırım": "Holding & Yatırım",
+  "Demir-Çelik & Metal": "Demir-Çelik & Metal",
+  "Demir Çelik & Sanayi": "Demir-Çelik & Metal",
+  "Gıda & İçecek": "Gıda & İçecek",
+  "Perakende & Ticaret": "Perakende & Ticaret",
+  "Perakende & Gıda": "Perakende & Ticaret",
+  "GYO & Gayrimenkul": "GYO & Gayrimenkul",
+  "Gayrimenkul (GYO)": "GYO & Gayrimenkul",
+  "Bankacılık": "Bankacılık",
+  "Bankacılık & Finans": "Bankacılık",
+  "Otomotiv & Yan Sanayi": "Otomotiv & Yan Sanayi",
+  "Otomotiv Sanayi": "Otomotiv & Yan Sanayi",
+  "Ulaştırma & Havacılık": "Ulaştırma & Havacılık",
+  "Havacılık & Ulaştırma": "Ulaştırma & Havacılık"
 };
 
 // Önceki tarayıcıdaki birebir 9 Sütun Görünüm Seti

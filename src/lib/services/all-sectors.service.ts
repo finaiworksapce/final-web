@@ -9,8 +9,11 @@
 
 import fs from "fs";
 import path from "path";
-import { sectorMapping } from "@/data/sectorMapping";
-import { SEO_SECTOR_DEFINITIONS } from "@/lib/seo-bilanco-helper";
+import {
+  CANONICAL_SECTORS,
+  getCanonicalSector,
+  isEtfOrCertificate
+} from "@/lib/canonical-sectors";
 import bundledHubSummary from "@/data/bilanco-hub-summary.json";
 
 export interface SectorLeaderStock {
@@ -182,39 +185,9 @@ function loadKurumsalForeignMap(): Map<string, number> {
   return map;
 }
 
-const SECTOR_NAME_TO_SLUG = new Map<string, string>(
-  SEO_SECTOR_DEFINITIONS.map((s) => [s.name.toLocaleLowerCase("tr-TR"), s.slug])
-);
-
 function mapSymbolToSectorSlug(symbol: string): string | null {
-  const raw = (sectorMapping as Record<string, string>)[symbol];
-  if (!raw) return null;
-  const direct = SECTOR_NAME_TO_SLUG.get(raw.toLocaleLowerCase("tr-TR"));
-  if (direct) return direct;
-  const lower = raw.toLocaleLowerCase("tr-TR");
-  if (lower.includes("banka")) return "banka";
-  if (lower.includes("holding")) return "holding";
-  if (lower.includes("elektrik") || lower.includes("enerji") || lower.includes("utilities")) return "elektrik";
-  if (lower.includes("gyo") || lower.includes("yatırım ortaklığı")) return "gayrimenkul-yatirim-ortakligi";
-  if (lower.includes("gayrimenkul")) return "gayrimenkul";
-  if (lower.includes("gıda")) return "gida";
-  if (lower.includes("bilişim")) return "bilisim";
-  if (lower.includes("teknoloji")) return "teknoloji";
-  if (lower.includes("ulaştırma")) return "ulastirma";
-  if (lower.includes("ticaret") || lower.includes("perakende")) return "ticaret";
-  if (lower.includes("tekstil")) return "tekstil";
-  if (lower.includes("inşaat")) return "insaat";
-  if (lower.includes("çimento") || lower.includes("taş")) return "tas-toprak-cimento";
-  if (lower.includes("metal")) return "metal-ana";
-  if (lower.includes("maden")) return "madencilik";
-  if (lower.includes("turizm")) return "turizm";
-  if (lower.includes("iletişim")) return "iletisim";
-  if (lower.includes("spor")) return "spor";
-  if (lower.includes("aracı")) return "araci-kurum-ve-finans";
-  if (lower.includes("finans") || lower.includes("sigorta")) return "finans";
-  if (lower.includes("hizmet")) return "hizmetler";
-  if (lower.includes("sınai") || lower.includes("consumer") || lower.includes("sanayi")) return "sinai";
-  return null;
+  if (isEtfOrCertificate(symbol)) return null;
+  return getCanonicalSector(symbol).slug;
 }
 
 export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
@@ -300,7 +273,7 @@ export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
   }
 
   const bySector = new Map<string, StockEntry[]>();
-  for (const def of SEO_SECTOR_DEFINITIONS) {
+  for (const def of CANONICAL_SECTORS) {
     bySector.set(def.slug, []);
   }
 
@@ -375,11 +348,11 @@ export async function getAllSectorsIntelligence(): Promise<AllSectorsResponse> {
 
   const sectors: SectorAggregateItem[] = [];
 
-  for (const def of SEO_SECTOR_DEFINITIONS) {
+  for (const def of CANONICAL_SECTORS) {
     const entries = bySector.get(def.slug) || [];
     if (entries.length === 0) continue;
 
-    const isFin = def.slug === "banka" || def.slug === "finans" || def.slug === "araci-kurum-ve-finans";
+    const isFin = def.slug === "banka" || def.slug === "sigortacilik" || def.slug === "araci-kurum-ve-finans";
 
     const totalMarketCap = entries.reduce(
       (sum, s) => sum + (s.marketCap && s.marketCap > 0 ? s.marketCap : 0),

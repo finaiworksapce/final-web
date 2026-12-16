@@ -3,6 +3,12 @@ import path from "path";
 import type { BilancoDataset, BilancoRowTuple } from "@/lib/bilanco-service";
 import { SEO_PUBLIC_STOCK_SYMBOLS } from "@/lib/seo-public-stock-symbols";
 import { sectorMapping } from "@/data/sectorMapping";
+import {
+  CANONICAL_SECTORS,
+  getCanonicalSector,
+  getCanonicalSectorByName,
+  getCanonicalSectorBySlug,
+} from "@/lib/canonical-sectors";
 import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
 import halkarzSnapshot from "@/lib/halkarz-real-snapshot.json";
 import type { SymbolCalendarAlert } from "@/lib/seo-bilanco-shared";
@@ -741,45 +747,35 @@ export interface SeoSectorDefinition {
  * BIST'te yeterli derinliğe sahip 22 ana Türkçe sektör sayfası.
  * 1-2 hisseli gürültülü/İngilizce etiketler yerine yüksek değerli sektör kümeleri seçilmiştir.
  */
-export const SEO_SECTOR_DEFINITIONS: readonly SeoSectorDefinition[] = [
-  { slug: "banka", name: "Banka", displayTitle: "Bankacılık Sektörü Hisseleri ve Bilançoları", description: "Borsa İstanbul bankacılık sektörü şirketlerinin son çeyrek faiz gelirleri, net dönem kârları, aktif büyüklükleri ve özkaynak karşılaştırmaları." },
-  { slug: "holding", name: "Holding", displayTitle: "Holding Hisseleri ve Bilançoları", description: "BIST holding şirketlerinin son çeyrek satış gelirleri, konsolide net kârları ve özkaynak büyüklükleri karşılaştırmalı bilanço tablosu." },
-  { slug: "elektrik", name: "Elektrik", displayTitle: "Enerji ve Elektrik Sektörü Hisseleri Bilançoları", description: "Borsa İstanbul elektrik ve enerji şirketlerinin güncel bilanço verileri, gelir büyümesi, net dönem kârı ve özkaynak analizi." },
-  { slug: "sinai", name: "Sınai", displayTitle: "Sınai (Sanayi) Sektörü Hisseleri ve Bilançoları", description: "BIST sınai endeksi üretim ve sanayi şirketlerinin son çeyrek ciro, kârlılık ve özkaynak verileri tek tabloda." },
-  { slug: "bilisim", name: "Bilişim", displayTitle: "Bilişim ve Yazılım Hisseleri Bilançoları", description: "Borsa İstanbul bilişim ve yazılım şirketlerinin son dönem satış gelirleri, yıllık büyüme oranları ve net kâr sonuçları." },
-  { slug: "teknoloji", name: "Teknoloji", displayTitle: "Teknoloji ve Savunma Hisseleri Bilançoları", description: "BIST teknoloji şirketlerinin güncel bilanço, gelir tablosu, net dönem kârı ve özkaynak performansları." },
-  { slug: "gayrimenkul-yatirim-ortakligi", name: "Gayrimenkul Yatırım Ortaklığı", displayTitle: "GYO Hisseleri ve Bilançoları", description: "Borsa İstanbul Gayrimenkul Yatırım Ortaklığı (GYO) şirketlerinin aktif toplamı, özkaynak ve dönem kârı karşılaştırması." },
-  { slug: "gida", name: "Gıda", displayTitle: "Gıda ve İçecek Sektörü Hisseleri Bilançoları", description: "BIST gıda ve içecek şirketlerinin son çeyrek satış büyümesi, net dönem kârı ve bilanço verileri." },
-  { slug: "metal-ana", name: "Metal Ana", displayTitle: "Metal Ana Sanayi (Demir-Çelik) Hisseleri Bilançoları", description: "Borsa İstanbul demir-çelik ve metal ana sanayi şirketlerinin güncel bilanço, ciro ve net kâr sonuçları." },
-  { slug: "ticaret", name: "Ticaret", displayTitle: "Perakende ve Ticaret Hisseleri Bilançoları", description: "BIST perakende ve ticaret şirketlerinin son çeyrek satış gelirleri, kâr marjları ve özkaynak verileri." },
-  { slug: "ulastirma", name: "Ulaştırma", displayTitle: "Ulaştırma ve Havacılık Hisseleri Bilançoları", description: "Borsa İstanbul havacılık, lojistik ve ulaştırma şirketlerinin güncel bilanço ve kârlılık karşılaştırması." },
-  { slug: "finans", name: "Finans", displayTitle: "Finans ve Sigorta Sektörü Hisseleri Bilançoları", description: "BIST finans, sigorta ve faktoring şirketlerinin son dönem kâr, aktif toplamı ve özkaynak verileri." },
-  { slug: "araci-kurum-ve-finans", name: "Aracı Kurum ve Finans", displayTitle: "Aracı Kurum ve Yatırım Ortaklığı Bilançoları", description: "Borsa İstanbul aracı kurum ve yatırım ortaklıklarının son çeyrek gelir, net kâr ve özkaynak tabloları." },
-  { slug: "tekstil", name: "Tekstil", displayTitle: "Tekstil ve Giyim Sektörü Hisseleri Bilançoları", description: "BIST tekstil ve hazır giyim şirketlerinin son dönem ciro, net kâr ve bilanço büyüklükleri." },
-  { slug: "hizmetler", name: "Hizmetler", displayTitle: "Hizmetler Sektörü Hisseleri ve Bilançoları", description: "Borsa İstanbul hizmetler sektörü şirketlerinin güncel bilanço sonuçları ve finansal karşılaştırmaları." },
-  { slug: "insaat", name: "İnşaat", displayTitle: "İnşaat ve Taahhüt Sektörü Hisseleri Bilançoları", description: "BIST inşaat ve taahhüt şirketlerinin son çeyrek hasılat, net kâr ve özkaynak verileri." },
-  { slug: "turizm", name: "Turizm", displayTitle: "Turizm Sektörü Hisseleri ve Bilançoları", description: "Borsa İstanbul turizm ve konaklama şirketlerinin dönemlik bilanço ve kârlılık sonuçları." },
-  { slug: "madencilik", name: "Madencilik", displayTitle: "Madencilik Sektörü Hisseleri ve Bilançoları", description: "BIST madencilik şirketlerinin güncel satış, net kâr ve özkaynak bilanço verileri." },
-  { slug: "tas-toprak-cimento", name: "Taş, Toprak, Çimento", displayTitle: "Çimento ve Taş Toprak Hisseleri Bilançoları", description: "Borsa İstanbul çimento ve taş-toprak şirketlerinin son çeyrek bilanço ve kârlılık karşılaştırmaları." },
-  { slug: "gayrimenkul", name: "Gayrimenkul", displayTitle: "Gayrimenkul Geliştirme Hisseleri Bilançoları", description: "BIST gayrimenkul geliştirme şirketlerinin güncel bilanço, aktif ve özkaynak tabloları." },
-  { slug: "iletisim", name: "İletişim", displayTitle: "İletişim ve Telekomünikasyon Hisseleri Bilançoları", description: "Borsa İstanbul iletişim ve telekomünikasyon şirketlerinin son çeyrek gelir, net kâr ve özkaynak sonuçları." },
-  { slug: "spor", name: "Spor", displayTitle: "Spor Kulüpleri Hisseleri ve Bilançoları", description: "Borsa İstanbul spor kulübü şirketlerinin güncel bilanço, gelir tablosu ve özkaynak verileri." },
-];
-
-const SECTOR_BY_SLUG = new Map<string, SeoSectorDefinition>(
-  SEO_SECTOR_DEFINITIONS.map((s) => [s.slug, s])
-);
-
-const SECTOR_BY_NAME = new Map<string, SeoSectorDefinition>(
-  SEO_SECTOR_DEFINITIONS.map((s) => [s.name.toLocaleLowerCase("tr-TR"), s])
+export const SEO_SECTOR_DEFINITIONS: readonly SeoSectorDefinition[] = CANONICAL_SECTORS.map(
+  (s) => ({
+    slug: s.slug,
+    name: s.name,
+    displayTitle: s.displayTitle,
+    description: s.description,
+  })
 );
 
 export function getSectorDefinitionBySlug(slug: string): SeoSectorDefinition | null {
-  return SECTOR_BY_SLUG.get((slug || "").toLowerCase().trim()) || null;
+  const c = getCanonicalSectorBySlug(slug);
+  if (!c) return null;
+  return {
+    slug: c.slug,
+    name: c.name,
+    displayTitle: c.displayTitle,
+    description: c.description,
+  };
 }
 
 export function getSectorDefinitionByName(sectorName: string): SeoSectorDefinition | null {
-  return SECTOR_BY_NAME.get((sectorName || "").toLocaleLowerCase("tr-TR").trim()) || null;
+  const c = getCanonicalSectorByName(sectorName);
+  if (!c) return null;
+  return {
+    slug: c.slug,
+    name: c.name,
+    displayTitle: c.displayTitle,
+    description: c.description,
+  };
 }
 
 export async function loadSectorBilancoData(slug: string) {
@@ -788,7 +784,8 @@ export async function loadSectorBilancoData(slug: string) {
 
   const allRows = await loadAllBilancoHubRows();
   const rows = allRows
-    .filter((r) => r.sector.toLocaleLowerCase("tr-TR") === def.name.toLocaleLowerCase("tr-TR"))
+    .filter((r) => getCanonicalSector(r.symbol).slug === def.slug)
+    .map((r) => ({ ...r, sector: def.name }))
     .sort((a, b) => (b.netProfit ?? Number.NEGATIVE_INFINITY) - (a.netProfit ?? Number.NEGATIVE_INFINITY));
 
   const profitableCount = rows.filter((r) => r.netProfit !== null && r.netProfit > 0).length;

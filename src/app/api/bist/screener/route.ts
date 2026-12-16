@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCanonicalSector, isEtfOrCertificate } from '@/lib/canonical-sectors';
 
 export interface BistScreenerStockItem {
   symbol: string;
@@ -250,7 +251,9 @@ export async function GET() {
       const symbol = String(d[1] || '').trim().toUpperCase();
       if (!symbol) continue;
 
-      const sector = formatTurkishSectorTitle(d[28], d[27]);
+      const sector = isEtfOrCertificate(symbol)
+        ? 'Borsa Yatırım Fonu / Sertifika'
+        : getCanonicalSector(symbol).name;
       sectorSet.add(sector);
 
       items.push({

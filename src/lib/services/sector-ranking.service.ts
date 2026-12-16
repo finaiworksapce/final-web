@@ -5,8 +5,8 @@
  */
 
 import { SectorCategory } from '@/types/financials';
-import { getSectorCategory, normalizeSymbol } from '@/lib/sector-categorizer';
-import { SECTOR_PEER_MAP } from '@/lib/sector-comparison-engine';
+import { normalizeSymbol } from '@/lib/sector-categorizer';
+import { getAllSymbolsInCanonicalSector, getCanonicalSector } from '@/lib/canonical-sectors';
 
 export interface PeerRankingItem {
   rank: number;
@@ -68,7 +68,7 @@ interface CacheEntry {
   timestamp: number;
   data: Record<string, any>;
 }
-const sectorCache = new Map<SectorCategory, CacheEntry>();
+const sectorCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 function formatVal(val: number | null, unitType: 'multiple' | 'percent' | 'signed_percent'): string {
@@ -87,25 +87,23 @@ function formatVal(val: number | null, unitType: 'multiple' | 'percent' | 'signe
 
 export async function getSectorMetricsAndRankings(rawSymbol: string): Promise<SectorRankingResponse | null> {
   const cleanSymbol = normalizeSymbol(rawSymbol);
-  const sectorInfo = getSectorCategory(cleanSymbol);
-  const sectorCat: SectorCategory = sectorInfo.category || 'TRANSPORTATION';
-  const sectorDisplayName = sectorInfo.displayName || 'Sektör';
+  const canonical = getCanonicalSector(cleanSymbol);
+  const sectorCat: SectorCategory = canonical.category || 'INDUSTRIAL';
+  const sectorDisplayName = canonical.name;
 
-  // 1. Get peer universe for this sector
-  let peers = SECTOR_PEER_MAP[sectorCat] || [];
+  // 1. Get canonical peer universe for this sector
+  let peers = getAllSymbolsInCanonicalSector(canonical.slug);
   if (!peers.includes(cleanSymbol)) {
     peers = [cleanSymbol, ...peers];
   }
-
-  // Fallback defaults if peer map is minimal
-  if (peers.length < 3) {
-    peers = [cleanSymbol, 'THYAO', 'PGSUS', 'TAVHL', 'CLEBI', 'RYSAS'];
+  if (peers.length > 60) {
+    peers = [cleanSymbol, ...peers.filter((p) => p !== cleanSymbol).slice(0, 59)];
   }
 
   // 2. Query TradingView Turkey Screener for all peers in 1 batch request
   let rawPeerRows: any[] = [];
   const now = Date.now();
-  const cached = sectorCache.get(sectorCat);
+  const cached = sectorCache.get(canonical.slug);
 
   if (cached && now - cached.timestamp < CACHE_TTL_MS && cached.data[cleanSymbol]) {
     rawPeerRows = Object.values(cached.data);
@@ -134,7 +132,7 @@ export async function getSectorMetricsAndRankings(rawSymbol: string): Promise<Se
           const sym = String(item.d?.[0] || '').toUpperCase();
           if (sym) dataMap[sym] = item;
         }
-        sectorCache.set(sectorCat, { timestamp: now, data: dataMap });
+        sectorCache.set(canonical.slug, { timestamp: now, data: dataMap });
       }
     } catch (err) {
       console.warn(`[SectorRankingService] Peer batch query failed for ${sectorCat}:`, err);

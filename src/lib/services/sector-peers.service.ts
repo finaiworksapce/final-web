@@ -10,9 +10,11 @@
 import fs from "fs";
 import path from "path";
 import type { SectorCategory } from "@/types/financials";
-import { getSectorCategory, normalizeSymbol } from "@/lib/sector-categorizer";
-import { SECTOR_PEER_MAP } from "@/lib/sector-comparison-engine";
-import { sectorMapping } from "@/data/sectorMapping";
+import { normalizeSymbol } from "@/lib/sector-categorizer";
+import {
+  getAllSymbolsInCanonicalSector,
+  getCanonicalSector
+} from "@/lib/canonical-sectors";
 import type { BilancoDataset } from "@/lib/bilanco-service";
 
 export type SectorMetricKey =
@@ -128,7 +130,7 @@ interface SectorCacheEntry {
   rows: Omit<SectorPeerRow, "isCurrent">[];
 }
 
-const peerUniverseCache = new Map<SectorCategory, SectorCacheEntry>();
+const peerUniverseCache = new Map<string, SectorCacheEntry>();
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 function readLocalBilancoSync(symbol: string): BilancoDataset | null {
@@ -283,7 +285,7 @@ function applyOfficialBilancoToPeer(
   return out;
 }
 
-function collectSectorUniverse(sectorCat: SectorCategory, cleanSymbol: string): string[] {
+function collectSectorUniverse(sectorSlug: string, cleanSymbol: string): string[] {
   const seen = new Set<string>();
   const list: string[] = [];
 
@@ -295,17 +297,9 @@ function collectSectorUniverse(sectorCat: SectorCategory, cleanSymbol: string): 
   };
 
   pushSym(cleanSymbol);
-
-  const curated = SECTOR_PEER_MAP[sectorCat] || [];
-  for (const sym of curated) pushSym(sym);
-
-  // Also include additional BIST stocks in sectorMapping belonging to the same category
-  for (const sym of Object.keys(sectorMapping)) {
+  for (const sym of getAllSymbolsInCanonicalSector(sectorSlug)) {
     if (list.length >= 60) break;
-    if (seen.has(sym)) continue;
-    if (getSectorCategory(sym).category === sectorCat) {
-      pushSym(sym);
-    }
+    pushSym(sym);
   }
 
   return list;
@@ -340,13 +334,13 @@ function filterValidForStats(key: SectorMetricKey, vals: Array<number | null>): 
 
 export async function getSectorPeersAnalysis(rawSymbol: string): Promise<SectorPeersResponse | null> {
   const cleanSymbol = normalizeSymbol(rawSymbol);
-  const sectorInfo = getSectorCategory(cleanSymbol);
-  const sectorCat: SectorCategory = sectorInfo.category || "INDUSTRIAL";
-  const sectorDisplayName = sectorInfo.displayName || "Sektör";
+  const canonical = getCanonicalSector(cleanSymbol);
+  const sectorCat: SectorCategory = canonical.category || "INDUSTRIAL";
+  const sectorDisplayName = canonical.name;
   const isFinancialSector = sectorCat === "BANK" || sectorCat === "INSURANCE";
 
   const now = Date.now();
-  const cached = peerUniverseCache.get(sectorCat);
+  const cached = peerUniverseCache.get(canonical.slug);
   let baseRows: Omit<SectorPeerRow, "isCurrent">[] = [];
 
   if (
@@ -356,7 +350,7 @@ export async function getSectorPeersAnalysis(rawSymbol: string): Promise<SectorP
   ) {
     baseRows = cached.rows;
   } else {
-    const universe = collectSectorUniverse(sectorCat, cleanSymbol);
+    const universe = collectSectorUniverse(canonical.slug, cleanSymbol);
     const tickers = universe.map((s) => `BIST:${s}`);
 
     let rawTvRows: any[] = [];
@@ -438,7 +432,7 @@ export async function getSectorPeersAnalysis(rawSymbol: string): Promise<SectorP
     baseRows = parsed;
 
     if (baseRows.length > 0) {
-      peerUniverseCache.set(sectorCat, { timestamp: now, rows: baseRows });
+      peerUniverseCache.set(canonical.slug, { timestamp: now, rows: baseRows });
     }
   }
 

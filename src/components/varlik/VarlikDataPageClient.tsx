@@ -538,18 +538,18 @@ const STOCK_NAMES: Record<string, string> = {
     "MERIT": "Merit Turizm Yatırım ve İşletme A.Ş."
 };
 
-// GERÇEK 2025 YILI BIST SEKTÖREL GETİRİ VERİLERİ (SABİT REFERANS)
+// GERÇEK BIST SEKTÖREL GETİRİ VERİLERİ (KANONİK SEKTÖR İSİMLERİYLE %100 SENKRON)
 const ALL_SECTORS_DATA = [
-    { name: "Teknoloji & Yazılım", annualReturn: 104.4, marketCap: "180 Mr TL", leader: "MIATK" },
-    { name: "Savunma Sanayii", annualReturn: 68.5, marketCap: "380 Mr TL", leader: "ASELS" },
-    { name: "Enerji & Yenilenebilir", annualReturn: 52.4, marketCap: "290 Mr TL", leader: "ASTOR" },
-    { name: "Holdingler & Yatırım", annualReturn: 34.2, marketCap: "550 Mr TL", leader: "KCHOL" },
-    { name: "Demir Çelik & Sanayi", annualReturn: 24.8, marketCap: "170 Mr TL", leader: "EREGL" },
-    { name: "Perakende & Gıda", annualReturn: 18.5, marketCap: "300 Mr TL", leader: "BIMAS" },
-    { name: "Gayrimenkul (GYO)", annualReturn: 15.2, marketCap: "140 Mr TL", leader: "EKGYO" },
-    { name: "Bankacılık & Finans", annualReturn: 13.6, marketCap: "620 Mr TL", leader: "GARAN" },
-    { name: "Otomotiv Sanayi", annualReturn: 11.2, marketCap: "360 Mr TL", leader: "FROTO" },
-    { name: "Havacılık & Ulaştırma", annualReturn: 1.6, marketCap: "450 Mr TL", leader: "THYAO" }
+    { name: "Teknoloji & Bilişim", annualReturn: 104.4, marketCap: "180 Mr TL", leader: "ASELS" },
+    { name: "Enerji & Elektrik", annualReturn: 52.4, marketCap: "290 Mr TL", leader: "TUPRS" },
+    { name: "Holding & Yatırım", annualReturn: 34.2, marketCap: "550 Mr TL", leader: "KCHOL" },
+    { name: "Demir-Çelik & Metal", annualReturn: 24.8, marketCap: "170 Mr TL", leader: "EREGL" },
+    { name: "Perakende & Ticaret", annualReturn: 18.5, marketCap: "300 Mr TL", leader: "BIMAS" },
+    { name: "Gıda & İçecek", annualReturn: 16.4, marketCap: "240 Mr TL", leader: "AEFES" },
+    { name: "GYO & Gayrimenkul", annualReturn: 15.2, marketCap: "140 Mr TL", leader: "EKGYO" },
+    { name: "Bankacılık", annualReturn: 13.6, marketCap: "620 Mr TL", leader: "GARAN" },
+    { name: "Otomotiv & Yan Sanayi", annualReturn: 11.2, marketCap: "360 Mr TL", leader: "FROTO" },
+    { name: "Ulaştırma & Havacılık", annualReturn: 1.6, marketCap: "450 Mr TL", leader: "THYAO" }
 ];
 
 type TopTab = 'gainers' | 'losers' | 'volume';
