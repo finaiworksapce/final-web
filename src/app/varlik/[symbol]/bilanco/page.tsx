@@ -159,7 +159,7 @@ export default async function StockBilancoPage({ params }: PageProps) {
         name: `${fullName} (${symbol}) Resmi BIST Mali Tabloları (${summary.periodRange})`,
         description: summary.narrativeParagraphs.join(" ") || summary.metaDescription,
         url: pageUrl,
-        license: `${BASE_URL}/legal/terms`,
+        license: "https://www.finai.net.tr/legal/terms",
         isAccessibleForFree: true,
         inLanguage: "tr-TR",
         dateModified: summary.updatedAt,
