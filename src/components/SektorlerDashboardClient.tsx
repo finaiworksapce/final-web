@@ -704,93 +704,110 @@ export default function SektorlerDashboardClient({
             )}
           </div>
 
-          <div className="relative flex-1 pt-2.5">
-            <div
-              className="absolute inset-x-0 top-2.5 bottom-11 flex flex-col justify-between pointer-events-none"
-              aria-hidden="true"
-            >
-              {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
-                const tick = Math.round(annualMaxScale * ratio);
-                return (
-                  <div key={tick} className="border-t border-dashed border-slate-200/80 relative">
-                    <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-400 bg-[#F8FAFC] pr-1 tabular-nums">
-                      %{tick}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="relative grid grid-cols-5 gap-2 sm:gap-4 items-end pl-6 h-[225px]">
-              {top5AnnualSectors.map((sector, idx) => {
-                const ret = sector.perf1Y ?? 0;
-                const isSelected = selectedSectorSlug === sector.slug;
-                const chartHeight = Math.max(
-                  16,
-                  Math.min(100, (Math.max(0, ret) / annualMaxScale) * 100)
-                );
-                const isTopThree = idx < 3;
-                const leaderSymbol = sector.topStocks[0]?.symbol || `${sector.stockCount} hisse`;
-
-                return (
-                  <button
-                    key={sector.slug}
-                    onClick={() => handleSelectAnnualSector(sector.slug)}
-                    aria-pressed={isSelected}
-                    title={`${sector.name}: ${fmtPct(ret, true, 1)} — Lider: ${leaderSymbol}`}
-                    className={cn(
-                      "group h-full min-w-0 flex flex-col justify-end items-center rounded-xl outline-none transition-all duration-200",
-                      isSelected && "bg-blue-50/50"
-                    )}
-                  >
+          {/* GERÇEK KURUMSAL SÜTUN GRAFİĞİ (HİZALI %0 EKSENİ + DİNAMİK ETİKET) */}
+          <div className="flex-1 flex flex-col justify-end pt-6">
+            <div className="relative h-[185px] pl-9 pr-2 border-b border-slate-300/90">
+              {/* Y-Ekseni Kılavuz Çizgileri */}
+              <div
+                className="absolute inset-0 pl-9 pointer-events-none flex flex-col justify-between"
+                aria-hidden="true"
+              >
+                {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
+                  const tick = Math.round(annualMaxScale * ratio);
+                  return (
                     <div
+                      key={tick}
                       className={cn(
-                        "mb-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap",
-                        isSelected
-                          ? "bg-[#071B42] text-white shadow-sm ring-1 ring-blue-500"
-                          : "bg-slate-50 text-[#0E1E38] border border-slate-200/80 group-hover:bg-[#0E1E38] group-hover:text-white"
+                        "relative w-full",
+                        ratio > 0 ? "border-t border-dashed border-slate-200" : ""
                       )}
                     >
-                      {fmtPct(ret, true, 1)}
+                      <span className="absolute -left-9 -top-2 w-8 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+                        %{tick}
+                      </span>
                     </div>
+                  );
+                })}
+              </div>
 
-                    <div className="w-full flex items-end justify-center h-[145px]">
-                      <div className="w-full max-w-[52px] min-w-[24px] h-full bg-slate-100/50 rounded-t-xl relative flex items-end justify-center overflow-hidden">
-                        <motion.div
-                          initial={{ height: 0 }}
-                          animate={{ height: `${chartHeight}%` }}
-                          transition={{
-                            duration: 0.72,
-                            delay: idx * 0.06,
-                            ease: [0.22, 1, 0.36, 1]
-                          }}
-                          className={cn(
-                            "w-full rounded-t-xl transition-all duration-300 relative overflow-hidden",
-                            isSelected
-                              ? "bg-gradient-to-t from-[#020617] via-[#0E2B5D] to-[#2563EB] ring-2 ring-blue-500 shadow-md shadow-blue-900/30"
-                              : isTopThree
-                              ? "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#1D4ED8] group-hover:from-[#030C20] group-hover:to-[#2563EB]"
-                              : "bg-gradient-to-t from-[#0E1E38] via-[#1E3A8A] to-[#3B82F6] group-hover:from-[#071B42] group-hover:to-[#2563EB]"
-                          )}
-                        >
-                          <div className="absolute inset-x-0 top-0 h-[2px] bg-sky-200/90 shadow-xs" />
-                        </motion.div>
-                      </div>
-                    </div>
+              {/* Sütunlar */}
+              <div className="relative z-10 grid grid-cols-5 gap-3 sm:gap-5 h-full items-end">
+                {top5AnnualSectors.map((sector, idx) => {
+                  const ret = sector.perf1Y ?? 0;
+                  const isSelected = selectedSectorSlug === sector.slug;
+                  const barPct = Math.max(
+                    8,
+                    Math.min(96, (Math.max(0, ret) / annualMaxScale) * 100)
+                  );
+                  const isTopThree = idx < 3;
+                  const leaderSymbol = sector.topStocks[0]?.symbol || `${sector.stockCount} hisse`;
 
-                    <div className="w-full pt-1.5 px-0.5 text-center">
-                      <p
+                  return (
+                    <button
+                      key={sector.slug}
+                      onClick={() => handleSelectAnnualSector(sector.slug)}
+                      aria-pressed={isSelected}
+                      title={`${sector.name}: ${fmtPct(ret, true, 1)} — Lider: ${leaderSymbol}`}
+                      className="group h-full flex flex-col justify-end items-center outline-none cursor-pointer"
+                    >
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${barPct}%` }}
+                        transition={{
+                          duration: 0.65,
+                          delay: idx * 0.06,
+                          ease: [0.22, 1, 0.36, 1]
+                        }}
                         className={cn(
-                          "text-[10px] font-medium leading-tight line-clamp-2 min-h-[24px] transition-colors",
-                          isSelected ? "text-blue-700 font-bold" : "text-[#0E1E38]"
+                          "relative w-full max-w-[46px] rounded-t-lg transition-all duration-200 shadow-xs group-hover:shadow-md group-hover:brightness-110",
+                          isSelected
+                            ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#38BDF8] ring-2 ring-blue-500"
+                            : isTopThree
+                            ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#2563EB]"
+                            : "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#3B82F6]"
                         )}
                       >
-                        {sector.name}
-                      </p>
-                      <p className="text-[9px] text-slate-400 mt-0.5 truncate font-medium">
-                        {leaderSymbol}
-                      </p>
-                    </div>
+                        <span
+                          className={cn(
+                            "absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-bold tabular-nums whitespace-nowrap",
+                            isSelected
+                              ? "text-[#040989]"
+                              : "text-[#0E1E38] group-hover:text-[#040989]"
+                          )}
+                        >
+                          {fmtPct(ret, true, 1)}
+                        </span>
+                      </motion.div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* X-Ekseni Etiketleri (%0 Çizgisinin Altında) */}
+            <div className="grid grid-cols-5 gap-3 sm:gap-5 pl-9 pr-2 pt-2">
+              {top5AnnualSectors.map((sector) => {
+                const isSelected = selectedSectorSlug === sector.slug;
+                const leaderSymbol = sector.topStocks[0]?.symbol || `${sector.stockCount} hisse`;
+                return (
+                  <button
+                    key={`lbl-${sector.slug}`}
+                    onClick={() => handleSelectAnnualSector(sector.slug)}
+                    className="text-center min-w-0 group cursor-pointer"
+                  >
+                    <p
+                      className={cn(
+                        "text-[10px] font-semibold leading-tight line-clamp-2 min-h-[24px] transition-colors",
+                        isSelected
+                          ? "text-[#040989] font-bold"
+                          : "text-[#0E1E38] group-hover:text-[#040989]"
+                      )}
+                    >
+                      {sector.name}
+                    </p>
+                    <p className="text-[9px] text-slate-400 truncate mt-0.5 font-medium">
+                      {leaderSymbol}
+                    </p>
                   </button>
                 );
               })}

@@ -841,79 +841,98 @@ export default function AssetsPage({
                         </span>
                     </div>
 
-                    {/* CANLI AYLIK GETİRİ SÜTUN GRAFİĞİ */}
-                    <div className="relative flex-1 pt-3">
-                        <div className="absolute inset-x-0 top-3 bottom-12 flex flex-col justify-between pointer-events-none" aria-hidden="true">
-                            {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
-                                const tick = Math.round(monthlyMaxScale * ratio);
-                                return (
-                                    <div key={tick} className="border-t border-dashed border-slate-200/80 relative">
-                                        <span className="absolute -top-2.5 -left-0.5 text-[8px] font-semibold text-slate-400 bg-[#F8FAFC] pr-1 tabular-nums">%{tick}</span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                        <div className="relative grid grid-cols-5 gap-2 sm:gap-4 items-end pl-6 h-[245px]">
-                        {topMonthlyStocks.length === 0 ? (
-                            Array.from({ length: 5 }).map((_, idx) => (
-                                <div key={`m-skel-${idx}`} className="h-full flex flex-col justify-end items-center animate-pulse">
-                                    <div className="mb-2 h-4 w-12 rounded bg-slate-200" />
-                                    <div className="w-full flex items-end justify-center h-[165px]">
+                    {/* GERÇEK KURUMSAL SÜTUN GRAFİĞİ (HİZALI %0 EKSENİ + DİNAMİK ETİKET) */}
+                    <div className="flex-1 flex flex-col justify-end pt-6">
+                        {/* Çizim Alanı (Plot Area): %0 alt taban çizgisi ile tam hizalı */}
+                        <div className="relative h-[205px] pl-9 pr-2 border-b border-slate-300/90">
+                            {/* Y-Ekseni Kılavuz Çizgileri */}
+                            <div className="absolute inset-0 pl-9 pointer-events-none flex flex-col justify-between" aria-hidden="true">
+                                {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
+                                    const tick = Math.round(monthlyMaxScale * ratio);
+                                    return (
                                         <div
-                                            className="w-full max-w-[52px] rounded-t-xl bg-slate-200/80"
-                                            style={{ height: `${82 - idx * 12}%` }}
-                                        />
-                                    </div>
-                                    <div className="w-full pt-2 flex flex-col items-center gap-1">
-                                        <div className="h-3 w-12 rounded bg-slate-200" />
-                                        <div className="h-2.5 w-16 rounded bg-slate-100" />
-                                    </div>
-                                </div>
-                            ))
-                        ) : (
-                            topMonthlyStocks.map((stock, idx) => {
-                                const chartHeight = Math.max(16, Math.min(100, (Math.max(0, stock.perf1M) / monthlyMaxScale) * 100));
-                                const isTopPerformer = idx < 3;
-
-                                return (
-                                    <Link
-                                        key={stock.symbol}
-                                        href={`/varlik/${stock.symbol}`}
-                                        title={`${stock.symbol} (${stock.name}): +${stock.perf1M.toFixed(1)}% (1A)`}
-                                        className="group h-full min-w-0 flex flex-col justify-end items-center rounded-xl outline-none transition-all duration-200"
-                                    >
-                                        <div className="mb-2 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-all duration-200 whitespace-nowrap bg-white text-[#0E1E38] border border-slate-200/80 group-hover:bg-gradient-to-r group-hover:from-[#02041A] group-hover:to-[#040989] group-hover:text-white group-hover:border-transparent">
-                                            +{stock.perf1M.toFixed(1)}%
+                                            key={tick}
+                                            className={cn(
+                                                "relative w-full",
+                                                ratio > 0 ? "border-t border-dashed border-slate-200" : ""
+                                            )}
+                                        >
+                                            <span className="absolute -left-9 -top-2 w-8 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+                                                %{tick}
+                                            </span>
                                         </div>
-                                        <div className="w-full flex items-end justify-center h-[165px]">
-                                            <div className="w-full max-w-[52px] min-w-[24px] h-full bg-slate-200/45 rounded-t-xl relative flex items-end justify-center overflow-hidden">
+                                    );
+                                })}
+                            </div>
+
+                            {/* Sütunlar */}
+                            <div className="relative z-10 grid grid-cols-5 gap-3 sm:gap-5 h-full items-end">
+                                {topMonthlyStocks.length === 0 ? (
+                                    Array.from({ length: 5 }).map((_, idx) => (
+                                        <div key={`m-skel-${idx}`} className="h-full flex flex-col justify-end items-center animate-pulse">
+                                            <div
+                                                className="w-full max-w-[46px] rounded-t-lg bg-slate-200/80"
+                                                style={{ height: `${80 - idx * 14}%` }}
+                                            />
+                                        </div>
+                                    ))
+                                ) : (
+                                    topMonthlyStocks.map((stock, idx) => {
+                                        const barPct = Math.max(8, Math.min(96, (Math.max(0, stock.perf1M) / monthlyMaxScale) * 100));
+                                        const isTopThree = idx < 3;
+
+                                        return (
+                                            <Link
+                                                key={stock.symbol}
+                                                href={`/varlik/${stock.symbol}`}
+                                                title={`${stock.symbol} (${stock.name}): +%${stock.perf1M.toFixed(1)} (1A)`}
+                                                className="group h-full flex flex-col justify-end items-center outline-none"
+                                            >
                                                 <motion.div
                                                     initial={{ height: 0 }}
-                                                    animate={{ height: `${chartHeight}%` }}
-                                                    transition={{ duration: 0.72, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                                    animate={{ height: `${barPct}%` }}
+                                                    transition={{ duration: 0.65, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
                                                     className={cn(
-                                                        "w-full rounded-t-xl transition-all duration-300 relative overflow-hidden",
-                                                        isTopPerformer
-                                                            ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#1D4ED8] group-hover:brightness-110"
-                                                            : "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#2563EB] group-hover:brightness-110"
+                                                        "relative w-full max-w-[46px] rounded-t-lg transition-all duration-200 shadow-xs group-hover:shadow-md group-hover:brightness-110",
+                                                        isTopThree
+                                                            ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#2563EB]"
+                                                            : "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#3B82F6]"
                                                     )}
                                                 >
-                                                    <div className="absolute inset-x-0 top-0 h-[2px] bg-sky-200/90 shadow-xs" />
+                                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-[#0E1E38] group-hover:text-[#040989] tabular-nums whitespace-nowrap">
+                                                        +%{stock.perf1M.toFixed(1)}
+                                                    </span>
                                                 </motion.div>
-                                            </div>
-                                        </div>
-                                        <div className="w-full pt-2 px-0.5 text-center">
-                                            <p className="text-[11px] font-bold leading-tight text-[#0E1E38] group-hover:text-blue-700 transition-colors truncate">
-                                                {stock.symbol}
-                                            </p>
-                                            <p className="text-[9px] text-slate-400 mt-0.5 truncate font-medium">
-                                                {stock.sector}
-                                            </p>
-                                        </div>
-                                    </Link>
-                                );
-                            })
-                        )}
+                                            </Link>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        </div>
+
+                        {/* X-Ekseni Etiketleri (%0 Çizgisinin Altında) */}
+                        <div className="grid grid-cols-5 gap-3 sm:gap-5 pl-9 pr-2 pt-2.5">
+                            {topMonthlyStocks.length === 0
+                                ? Array.from({ length: 5 }).map((_, idx) => (
+                                      <div key={`x-skel-${idx}`} className="flex flex-col items-center gap-1 animate-pulse">
+                                          <div className="h-3 w-10 rounded bg-slate-200" />
+                                          <div className="h-2.5 w-14 rounded bg-slate-100" />
+                                      </div>
+                                  ))
+                                : topMonthlyStocks.map((stock) => (
+                                      <Link
+                                          key={`lbl-${stock.symbol}`}
+                                          href={`/varlik/${stock.symbol}`}
+                                          className="text-center min-w-0 group"
+                                      >
+                                          <p className="text-xs font-bold text-[#0E1E38] group-hover:text-[#040989] transition-colors truncate">
+                                              {stock.symbol}
+                                          </p>
+                                          <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                              {stock.sector}
+                                          </p>
+                                      </Link>
+                                  ))}
                         </div>
                     </div>
                 </div>

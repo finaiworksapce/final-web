@@ -1211,9 +1211,9 @@ function TradingViewScreenerWidget({
                 {displayedStocks.map((item) => (
                   <tr
                     key={item.symbol}
-                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 group border-b border-slate-200/60 dark:border-[#5B80FF]/20 last:border-b-0"
+                    className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] group border-b border-slate-200/60 dark:border-[#5B80FF]/20 last:border-b-0"
                   >
-                    <td className="py-2.5 pl-2 pr-3.5 sticky left-0 bg-[#F8FAFC] dark:bg-[#02041A] group-hover:bg-[#02041A] transition-colors z-10 min-w-[215px] max-w-[260px] rounded-l-lg">
+                    <td className="py-2.5 pl-2 pr-3.5 sticky left-0 bg-[#F8FAFC] dark:bg-[#02041A] group-hover:bg-[#02041A] z-10 min-w-[215px] max-w-[260px] rounded-l-lg">
                       <Link
                         href={`/varlik/${item.symbol}`}
                         className="flex items-center gap-3 min-w-0"
@@ -1221,7 +1221,7 @@ function TradingViewScreenerWidget({
                         <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 leading-tight">
-                            <span className="font-bold text-xs text-[#0E1E38] dark:text-white group-hover:text-white transition-colors">
+                            <span className="font-bold text-xs text-[#0E1E38] dark:text-white group-hover:text-white">
                               {item.symbol}
                             </span>
                             <span className="text-[10px] font-bold text-[#ba68c8] group-hover:text-sky-300">
@@ -1229,7 +1229,7 @@ function TradingViewScreenerWidget({
                             </span>
                           </div>
                           <span
-                            className="text-[11px] text-slate-500 group-hover:text-blue-200/80 truncate block max-w-[150px] leading-tight mt-0.5 transition-colors"
+                            className="text-[11px] text-slate-500 group-hover:text-blue-200/80 truncate block max-w-[150px] leading-tight mt-0.5"
                             title={item.name}
                           >
                             {item.name}
@@ -1242,7 +1242,7 @@ function TradingViewScreenerWidget({
                       <td
                         key={String(col.key)}
                         className={cn(
-                          "py-2.5 px-3 text-xs text-slate-800 dark:text-[#F5F7FA] group-hover:text-white [&_*]:group-hover:text-white transition-colors",
+                          "py-2.5 px-3 text-xs text-slate-800 dark:text-[#F5F7FA] group-hover:text-white [&_span]:group-hover:text-white [&_a]:group-hover:text-white",
                           col.align === "right" ? "text-right" : "text-left",
                           colIdx === visibleColumns.length - 1 && "rounded-r-lg"
                         )}

@@ -378,7 +378,7 @@ export function DashboardChrome({
               </Link>
             </div>
 
-            <nav className="shrink-0 px-2 md:px-3 py-3 md:py-4 space-y-2 overflow-y-auto scrollbar-none relative z-10 max-h-[calc(100dvh-340px)]">
+            <nav className="flex-1 min-h-0 px-2 md:px-3 py-3 md:py-4 space-y-1.5 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden relative z-10">
               {menuItems.map((item, idx) => {
                 const isActive = item.isActive;
 
@@ -685,7 +685,7 @@ export function DashboardChrome({
                       </div>
 
                       <nav
-                        className="flex-1 py-1 space-y-1 overflow-y-auto scrollbar-none"
+                        className="flex-1 py-1 space-y-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         aria-label="Mobil Ana Menü"
                       >
                         {menuItems.map((item, idx) => {
