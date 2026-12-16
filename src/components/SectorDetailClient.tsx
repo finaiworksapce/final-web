@@ -8,6 +8,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
+  BarChart3,
   ChevronDown,
   ChevronRight,
   Globe,
@@ -17,7 +18,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
-import type { SectorDetailResponse } from "@/lib/services/all-sectors.service";
+import type {
+  SectorDetailResponse,
+  SectorDetailStockItem
+} from "@/lib/services/all-sectors.service";
 
 interface SectorDetailClientProps {
   data: SectorDetailResponse;
@@ -47,6 +51,107 @@ type ValSortKey =
   | "dividendYield"
   | "foreignRatio";
 type BilancoSortKey = "netProfit" | "revenue" | "equity" | "revenueGrowth" | "netIncomeGrowth";
+
+interface TreemapRect {
+  stock: SectorDetailStockItem;
+  x: number; // 0..100 (%)
+  y: number; // 0..100 (%)
+  w: number; // 0..100 (%)
+  h: number; // 0..100 (%)
+}
+
+/**
+ * Squarified Treemap layout (Bruls, Huizing, van Wijk)
+ * Computes exact proportional rectangles (0..100% coordinates) with near-square aspect ratios.
+ */
+function computeSquarifiedTreemap(
+  items: SectorDetailStockItem[],
+  containerAspect = 2.6
+): TreemapRect[] {
+  if (items.length === 0) return [];
+
+  const weights = items.map((s) => Math.max(s.marketCap ?? 0, 1));
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  if (totalWeight <= 0) return [];
+
+  // Normalize values to virtual area = 100 * (100 / containerAspect) so aspect ratios stay square
+  const W = 100 * containerAspect;
+  const H = 100;
+  const totalArea = W * H;
+
+  const nodes = items
+    .map((stock, i) => ({ stock, area: (weights[i] / totalWeight) * totalArea }))
+    .sort((a, b) => b.area - a.area);
+
+  const rects: TreemapRect[] = [];
+
+  const worstAspect = (row: Array<{ area: number }>, side: number): number => {
+    if (row.length === 0 || side <= 0) return Infinity;
+    const sum = row.reduce((acc, r) => acc + r.area, 0);
+    const maxA = Math.max(...row.map((r) => r.area));
+    const minA = Math.min(...row.map((r) => r.area));
+    if (minA <= 0 || sum <= 0) return Infinity;
+    const s2 = side * side;
+    const sum2 = sum * sum;
+    return Math.max((s2 * maxA) / sum2, sum2 / (s2 * minA));
+  };
+
+  let rx = 0;
+  let ry = 0;
+  let rw = W;
+  let rh = H;
+  let remaining = [...nodes];
+
+  while (remaining.length > 0) {
+    const horizontal = rw >= rh;
+    const side = horizontal ? rh : rw;
+    const row: typeof nodes = [remaining[0]];
+    let idx = 1;
+
+    while (idx < remaining.length) {
+      const candidate = [...row, remaining[idx]];
+      if (worstAspect(candidate, side) <= worstAspect(row, side)) {
+        row.push(remaining[idx]);
+        idx++;
+      } else {
+        break;
+      }
+    }
+
+    const rowArea = row.reduce((acc, r) => acc + r.area, 0);
+    const thickness = side > 0 ? rowArea / side : 0;
+
+    let offset = 0;
+    for (const item of row) {
+      const len = thickness > 0 ? item.area / thickness : 0;
+      const x = horizontal ? rx : rx + offset;
+      const y = horizontal ? ry + offset : ry;
+      const w = horizontal ? thickness : len;
+      const h = horizontal ? len : thickness;
+
+      rects.push({
+        stock: item.stock,
+        x: (x / W) * 100,
+        y: (y / H) * 100,
+        w: (w / W) * 100,
+        h: (h / H) * 100
+      });
+      offset += len;
+    }
+
+    if (horizontal) {
+      rx += thickness;
+      rw = Math.max(0, rw - thickness);
+    } else {
+      ry += thickness;
+      rh = Math.max(0, rh - thickness);
+    }
+
+    remaining = remaining.slice(row.length);
+  }
+
+  return rects;
+}
 
 function fmtCompactTL(val: number | null): string {
   if (val === null || !Number.isFinite(val)) return "—";
@@ -98,15 +203,20 @@ function fmtMult(val: number | null): string {
   })}x`;
 }
 
-function heatTileClass(val: number | null): string {
-  if (val === null || !Number.isFinite(val)) return "bg-slate-600 text-white";
-  if (val >= 5) return "bg-emerald-700 text-white";
-  if (val >= 2) return "bg-emerald-600 text-white";
-  if (val > 0.15) return "bg-emerald-500 text-white";
-  if (val <= -5) return "bg-rose-700 text-white";
-  if (val <= -2) return "bg-rose-600 text-white";
-  if (val < -0.15) return "bg-rose-500 text-white";
-  return "bg-slate-600 text-white";
+/**
+ * TradingView-style institutional dark-saturation heatmap colors
+ */
+function treemapTileColor(val: number | null): string {
+  if (val === null || !Number.isFinite(val)) return "#2A2E39";
+  if (val >= 4) return "#089950";
+  if (val >= 2) return "#0F7A43";
+  if (val >= 0.75) return "#145333";
+  if (val > 0.1) return "#1B3B2B";
+  if (val <= -4) return "#B91C2E";
+  if (val <= -2) return "#8F1D2A";
+  if (val <= -0.75) return "#6B1B24";
+  if (val < -0.1) return "#4A1D24";
+  return "#2A2E39";
 }
 
 export default function SectorDetailClient({
@@ -115,8 +225,9 @@ export default function SectorDetailClient({
 }: SectorDetailClientProps) {
   const { sector, stocks, bistAvgPE, bistAvgPB } = data;
 
-  // Heatmap timeframe
+  // Heatmap timeframe & hovered tile
   const [heatTf, setHeatTf] = useState<HeatTimeframe>("change1D");
+  const [hoveredTile, setHoveredTile] = useState<TreemapRect | null>(null);
 
   // 4-tab Sector Leaders card (En Düşük F/K | En Düşük PD/DD | En Yüksek ROE | Yabancı Payı)
   const [leadersTab, setLeadersTab] = useState<LeadersTab>("pe");
@@ -135,9 +246,9 @@ export default function SectorDetailClient({
   const [bilancoSortKey, setBilancoSortKey] = useState<BilancoSortKey>("netProfit");
   const [bilancoSortDir, setBilancoSortDir] = useState<"asc" | "desc">("desc");
 
-  // Heatmap stocks sorted by market cap descending
-  const heatmapStocks = useMemo(() => {
-    return [...stocks].sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
+  // Squarified Treemap rectangles (100% proportional by marketCap)
+  const treemapRects = useMemo(() => {
+    return computeSquarifiedTreemap(stocks, 2.75);
   }, [stocks]);
 
   // 4 Leader lists (Top 5 each)
@@ -269,228 +380,340 @@ export default function SectorDetailClient({
   return (
     <div className="w-full max-w-full px-3 sm:px-5 md:px-6 pt-3 pb-10 min-h-screen bg-[#F8FAFC] space-y-6 overflow-x-hidden">
       {/* ===================================================================== */}
-      {/* 1. BREADCRUMB + LACİVERT GRADYAN SEKTÖR ÖZET & BIST KIYASLAMA BANDI   */}
+      {/* 1. ÜST BAR + %100 GENİŞLİKTE TRADINGVIEW TARZI TREEMAP ISI HARİTASI   */}
       {/* ===================================================================== */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <Link href="/sektorler" className="hover:text-[#0E1E38] font-medium transition-colors">
-              Sektörler
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/sektorler"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0E1E38] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Tümü</span>
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-semibold text-[#0E1E38]">{sector.name}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+            <h1 className="text-base sm:text-lg font-bold text-[#0E1E38] tracking-tight">
+              {sector.name}
+            </h1>
+            <span className="text-xs text-slate-400 font-medium tabular-nums">
+              • {stocks.length} Hisse • BIST Payı {fmtPct(sector.marketCapSharePct, false, 1)}
+            </span>
           </div>
 
-          <Link
-            href="/sektorler"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] hover:text-[#040989] transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Tüm Sektörler</span>
-          </Link>
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70">
+            {(
+              [
+                ["change1D", "1G"],
+                ["perf1W", "1H"],
+                ["perf1M", "1A"],
+                ["perfYTD", "YBB"],
+                ["perf1Y", "1Y"]
+              ] as Array<[HeatTimeframe, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setHeatTf(key)}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer",
+                  heatTf === key
+                    ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-[#0E1E38]"
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* FinAi Menü Lacivert Gradyanlı Özet Bandı */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 p-5 sm:p-6 shadow-lg">
-          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
+        {/* %100 Yatay Genişlikte Kutusuz Squarified Treemap Isı Haritası */}
+        <div
+          className="relative w-full h-[380px] sm:h-[430px] lg:h-[460px] bg-[#0B0E14] overflow-hidden select-none"
+          onMouseLeave={() => setHoveredTile(null)}
+        >
+          {treemapRects.map((rect) => {
+            const st = rect.stock;
+            const val = st[heatTf];
+            const area = rect.w * rect.h;
+            const showLarge = area >= 180 && rect.w >= 11 && rect.h >= 20;
+            const showMedium = !showLarge && area >= 55 && rect.w >= 6.5 && rect.h >= 12;
+            const showSmall = !showLarge && !showMedium && area >= 18 && rect.w >= 4 && rect.h >= 7.5;
+            const showTiny = !showLarge && !showMedium && !showSmall && area >= 7 && rect.w >= 2.5 && rect.h >= 5;
 
-          <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div className="space-y-1.5 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                  {sector.name}
-                </h1>
-                <span className="text-xs font-semibold text-blue-200/85 tabular-nums">
-                  {stocks.length} BIST Hissesi • BIST Payı {fmtPct(sector.marketCapSharePct, false, 1)}
+            return (
+              <Link
+                key={st.symbol}
+                href={`/varlik/${st.symbol}`}
+                onMouseEnter={() => setHoveredTile(rect)}
+                style={{
+                  left: `${rect.x}%`,
+                  top: `${rect.y}%`,
+                  width: `${rect.w}%`,
+                  height: `${rect.h}%`,
+                  backgroundColor: treemapTileColor(val)
+                }}
+                className="absolute border border-[#0B0E14]/90 flex flex-col items-center justify-center text-white overflow-hidden transition-[filter] duration-100 hover:brightness-125 hover:z-20"
+              >
+                {showLarge && (
+                  <div className="flex flex-col items-center justify-center text-center px-2">
+                    <StockLogo
+                      symbol={st.symbol}
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white ring-2 ring-white/25 shadow-md mb-2"
+                    />
+                    <span className="font-bold text-sm sm:text-lg tracking-tight leading-none">
+                      {st.symbol}
+                    </span>
+                    <span className="text-xs sm:text-sm font-semibold tabular-nums mt-1 opacity-95">
+                      {fmtPct(val, true, 2)}
+                    </span>
+                  </div>
+                )}
+
+                {showMedium && (
+                  <div className="flex flex-col items-center justify-center text-center px-1">
+                    <StockLogo
+                      symbol={st.symbol}
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white ring-1 ring-white/25 mb-1"
+                    />
+                    <span className="font-bold text-xs sm:text-sm tracking-tight leading-none">
+                      {st.symbol}
+                    </span>
+                    <span className="text-[11px] font-semibold tabular-nums mt-0.5 opacity-95">
+                      {fmtPct(val, true, 2)}
+                    </span>
+                  </div>
+                )}
+
+                {showSmall && (
+                  <div className="flex flex-col items-center justify-center text-center px-0.5">
+                    <span className="font-bold text-[10px] sm:text-[11px] tracking-tight leading-none">
+                      {st.symbol}
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-medium tabular-nums mt-0.5 opacity-90">
+                      {fmtPct(val, true, 1)}
+                    </span>
+                  </div>
+                )}
+
+                {showTiny && (
+                  <span className="font-bold text-[8px] sm:text-[9px] tracking-tight leading-none truncate max-w-full px-0.5">
+                    {st.symbol}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+
+          {/* Hover Tooltip */}
+          {hoveredTile && (
+            <div
+              className="absolute z-40 pointer-events-none bg-[#02041A]/95 backdrop-blur-md text-white rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/15 min-w-[200px]"
+              style={{
+                left:
+                  hoveredTile.x + hoveredTile.w / 2 > 68
+                    ? `calc(${Math.max(2, hoveredTile.x)}% - 210px)`
+                    : `calc(${Math.min(78, hoveredTile.x + hoveredTile.w)}% + 8px)`,
+                top: `${Math.min(72, Math.max(4, hoveredTile.y + 2))}%`
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 pb-1.5 mb-1.5 border-b border-white/15">
+                <div className="flex items-center gap-2 min-w-0">
+                  <StockLogo
+                    symbol={hoveredTile.stock.symbol}
+                    className="w-5 h-5 rounded-full bg-white shrink-0"
+                  />
+                  <span className="font-bold text-xs text-white">
+                    {hoveredTile.stock.symbol}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "text-xs font-extrabold tabular-nums",
+                    (hoveredTile.stock[heatTf] ?? 0) > 0
+                      ? "text-emerald-400"
+                      : (hoveredTile.stock[heatTf] ?? 0) < 0
+                      ? "text-rose-400"
+                      : "text-slate-300"
+                  )}
+                >
+                  {fmtPct(hoveredTile.stock[heatTf], true, 2)}
                 </span>
               </div>
-              <p className="text-xs text-blue-100/80 leading-relaxed">
-                {sector.description}
+              <p className="text-[10px] text-blue-200/80 truncate max-w-[210px] mb-1.5">
+                {hoveredTile.stock.name}
               </p>
-            </div>
-
-            {/* 6 Canlı KPI + BIST Ortalaması Kıyaslaması */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-3 shrink-0 tabular-nums">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  Piyasa Değeri
-                </p>
-                <p className="text-sm sm:text-base font-extrabold text-white mt-0.5">
-                  {fmtCompactTL(sector.totalMarketCap)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  Hacim: {fmtCompactTL(sector.totalVolumeTL)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  Günlük (1G)
-                </p>
-                <p
-                  className={cn(
-                    "text-sm sm:text-base font-extrabold mt-0.5",
-                    (sector.change1D ?? 0) > 0
-                      ? "text-emerald-400"
-                      : (sector.change1D ?? 0) < 0
-                      ? "text-rose-400"
-                      : "text-white"
-                  )}
-                >
-                  {fmtPct(sector.change1D, true, 2)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  {sector.advancingCount}↑ / {sector.decliningCount}↓
-                </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  1A / 1Y Getiri
-                </p>
-                <p
-                  className={cn(
-                    "text-sm sm:text-base font-extrabold mt-0.5",
-                    (sector.perf1Y ?? 0) > 0
-                      ? "text-emerald-400"
-                      : (sector.perf1Y ?? 0) < 0
-                      ? "text-rose-400"
-                      : "text-white"
-                  )}
-                >
-                  {fmtPct(sector.perf1Y, true, 1)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  1A: {fmtPct(sector.perf1M, true, 1)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  Ort. F/K
-                </p>
-                <p className="text-sm sm:text-base font-extrabold text-white mt-0.5">
-                  {fmtMult(sector.avgPE)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  BIST Ort: {fmtMult(bistAvgPE)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  Ort. PD/DD
-                </p>
-                <p className="text-sm sm:text-base font-extrabold text-white mt-0.5">
-                  {fmtMult(sector.avgPB)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  BIST Ort: {fmtMult(bistAvgPB)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
-                  Ort. ROE
-                </p>
-                <p
-                  className={cn(
-                    "text-sm sm:text-base font-extrabold mt-0.5",
-                    (sector.avgROE ?? 0) > 0
-                      ? "text-emerald-400"
-                      : (sector.avgROE ?? 0) < 0
-                      ? "text-rose-400"
-                      : "text-white"
-                  )}
-                >
-                  {fmtPct(sector.avgROE, false, 1)}
-                </p>
-                <p className="text-[10px] text-blue-200/70">
-                  Kârlı: {sector.profitableCount}/{sector.profitEvaluatedCount}
-                </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] tabular-nums">
+                <span className="text-slate-400">Fiyat:</span>
+                <span className="text-right font-semibold text-white">
+                  {fmtPrice(hoveredTile.stock.price)}
+                </span>
+                <span className="text-slate-400">Piyasa Değeri:</span>
+                <span className="text-right font-semibold text-white">
+                  {fmtCompactTL(hoveredTile.stock.marketCap)}
+                </span>
+                <span className="text-slate-400">Günlük Hacim:</span>
+                <span className="text-right font-semibold text-slate-200">
+                  {fmtCompactTL(hoveredTile.stock.volumeTL)}
+                </span>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. SEKTÖR İÇİ ISI HARİTASI (SOL) + SEKTÖR LİDERLERİ 4 SEKME (SAĞ)     */}
+      {/* 2. %50 - %50: SEKTÖR RASYOLARI (SOL) + SEKTÖR ÖNE ÇIKANLARI (SAĞ)     */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-stretch">
-        {/* SOL (7 KOLON): SEKTÖR İÇİ HİSSE ISI HARİTASI (KUTUSUZ) */}
-        <section className="lg:col-span-7 flex flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/80">
-            <h2 className="text-sm sm:text-base font-bold text-[#0E1E38] tracking-tight">
-              {sector.name} Isı Haritası
-            </h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
+        {/* SOL %50: SEKTÖR RASYOLARI (FİNAİ MENÜ LACİVERT GRADYANI) */}
+        <section className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-5 shadow-lg flex flex-col justify-between min-h-[340px] overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
 
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/60">
-              {(
-                [
-                  ["change1D", "1G"],
-                  ["perf1W", "1H"],
-                  ["perf1M", "1A"],
-                  ["perfYTD", "YBB"],
-                  ["perf1Y", "1Y"]
-                ] as Array<[HeatTimeframe, string]>
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setHeatTf(key)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer",
-                    heatTf === key
-                      ? "bg-gradient-to-r from-[#02041A] to-[#040989] text-white shadow-2xs"
-                      : "text-slate-600 hover:text-[#0E1E38]"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+          <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/15 pb-3">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-sky-300" />
+              <h2 className="text-sm sm:text-base font-semibold text-white tracking-tight">
+                Sektör Rasyoları
+              </h2>
             </div>
+            <span className="text-[11px] font-medium text-blue-200/80 tabular-nums">
+              {sector.advancingCount}↑ / {sector.decliningCount}↓
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 flex-1 content-start">
-            {heatmapStocks.slice(0, 20).map((st, idx) => {
-              const val = st[heatTf];
-              const isBig = idx < 2 && heatmapStocks.length >= 6;
-              return (
-                <Link
-                  key={st.symbol}
-                  href={`/varlik/${st.symbol}`}
-                  title={`${st.symbol} (${st.name}): ${fmtPct(val, true, 2)} • PD: ${fmtCompactTL(st.marketCap)}`}
-                  className={cn(
-                    "rounded-xl p-2.5 flex flex-col justify-between transition-transform duration-150 hover:scale-[1.02] hover:shadow-md min-h-[76px]",
-                    heatTileClass(val),
-                    isBig && "sm:col-span-2 min-h-[88px]"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="font-extrabold text-xs sm:text-sm tracking-tight leading-none">
-                      {st.symbol}
-                    </span>
-                    <span className="text-[10px] opacity-80 tabular-nums leading-none">
-                      {fmtCompactTL(st.marketCap)}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-end justify-between gap-1">
-                    <span className="text-sm sm:text-base font-extrabold tabular-nums leading-none">
-                      {fmtPct(val, true, heatTf === "change1D" ? 2 : 1)}
-                    </span>
-                    <span className="text-[10px] opacity-85 tabular-nums leading-none">
-                      {fmtPrice(st.price)}
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 py-4 tabular-nums flex-1 content-center">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Piyasa Değeri
+              </p>
+              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                {fmtCompactTL(sector.totalMarketCap)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                Hacim: {fmtCompactTL(sector.totalVolumeTL)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Günlük (1G)
+              </p>
+              <p
+                className={cn(
+                  "text-base sm:text-lg font-extrabold mt-0.5",
+                  (sector.change1D ?? 0) > 0
+                    ? "text-emerald-400"
+                    : (sector.change1D ?? 0) < 0
+                    ? "text-rose-400"
+                    : "text-white"
+                )}
+              >
+                {fmtPct(sector.change1D, true, 2)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                1H: {fmtPct(sector.perf1W, true, 1)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                1A / 1Y Getiri
+              </p>
+              <p
+                className={cn(
+                  "text-base sm:text-lg font-extrabold mt-0.5",
+                  (sector.perf1Y ?? 0) > 0
+                    ? "text-emerald-400"
+                    : (sector.perf1Y ?? 0) < 0
+                    ? "text-rose-400"
+                    : "text-white"
+                )}
+              >
+                {fmtPct(sector.perf1Y, true, 1)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                1A: {fmtPct(sector.perf1M, true, 1)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Ort. F/K
+              </p>
+              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                {fmtMult(sector.avgPE)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                BIST Ort: {fmtMult(bistAvgPE)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Ort. PD/DD
+              </p>
+              <p className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                {fmtMult(sector.avgPB)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                BIST Ort: {fmtMult(bistAvgPB)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Ort. ROE
+              </p>
+              <p
+                className={cn(
+                  "text-base sm:text-lg font-extrabold mt-0.5",
+                  (sector.avgROE ?? 0) > 0
+                    ? "text-emerald-400"
+                    : (sector.avgROE ?? 0) < 0
+                    ? "text-rose-400"
+                    : "text-white"
+                )}
+              >
+                {fmtPct(sector.avgROE, false, 1)}
+              </p>
+              <p className="text-[10px] text-blue-200/70">
+                Kârlı: {sector.profitableCount}/{sector.profitEvaluatedCount}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Net Kâr Marjı
+              </p>
+              <p className="text-sm sm:text-base font-bold text-white mt-0.5">
+                {fmtPct(sector.avgNetMargin, false, 1)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Temettü Verimi
+              </p>
+              <p className="text-sm sm:text-base font-bold text-emerald-300 mt-0.5">
+                {fmtPct(sector.avgDividendYield, false, 1)}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/75">
+                Ort. Yabancı Payı
+              </p>
+              <p className="text-sm sm:text-base font-bold text-sky-300 mt-0.5">
+                {fmtPct(sector.avgForeignRatio, false, 1)}
+              </p>
+            </div>
           </div>
         </section>
 
-        {/* SAĞ (5 KOLON): SEKTÖR LİDERLERİ (FİNAİ MENÜ LACİVERT GRADYAN — 4 SEKME) */}
-        <section className="lg:col-span-5 relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between min-h-[340px] overflow-hidden">
+        {/* SAĞ %50: SEKTÖR ÖNE ÇIKANLARI (FİNAİ MENÜ LACİVERT GRADYAN — 4 SEKME) */}
+        <section className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-5 shadow-lg flex flex-col justify-between min-h-[340px] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
 
           <div className="relative z-10 space-y-3 border-b border-white/15 pb-3">
@@ -504,7 +727,7 @@ export default function SectorDetailClient({
               <span className="text-[10px] font-semibold text-blue-200/75">İlk 5</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-5">
               {(
                 [
                   ["pe", "En Düşük F/K"],
@@ -555,7 +778,7 @@ export default function SectorDetailClient({
                       <p className="font-bold text-white group-hover:text-sky-300 leading-tight truncate">
                         {st.symbol}
                       </p>
-                      <p className="text-[10px] text-slate-400 truncate max-w-[170px] mt-0.5">
+                      <p className="text-[10px] text-slate-400 truncate max-w-[200px] mt-0.5">
                         {st.name}
                       </p>
                     </div>
