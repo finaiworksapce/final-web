@@ -3,9 +3,8 @@ import { fetchTefasData, fetchTefasHistory } from '@/lib/tefas';
 import { fetchEkofinFunds } from '@/lib/ekofin';
 import { TEFAS_CATALOG } from '@/lib/asset-catalog';
 
-const yfModule = require('yahoo-finance2');
-const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-const yahooFinance = new YahooFinanceClass({ suppressNotices: ['yahooSurvey'] });
+import YahooFinance from 'yahoo-finance2';
+const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 import { fetchLiveCommoditiesAndCrypto } from '@/lib/commodities-crypto';
 

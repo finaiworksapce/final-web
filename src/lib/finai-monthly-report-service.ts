@@ -335,9 +335,8 @@ async function fetchRealMonthlyStartPrices(symbols: string[], startDateStr: stri
     }
 
     try {
-        const yfModule = require('yahoo-finance2');
-        const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-        const yf = new YahooFinanceClass({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
+        const { default: YahooFinance } = await import('yahoo-finance2');
+        const yf = new YahooFinance({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
 
         const pStart = new Date(startDateStr);
         const pBuffer = new Date(pStart);

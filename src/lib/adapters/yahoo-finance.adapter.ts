@@ -20,10 +20,10 @@ import { getSectorCategory } from '@/lib/sector-categorizer';
 import { calculateNetDebt } from '@/lib/financial-validator';
 import * as crypto from 'crypto';
 
+import YahooFinance from 'yahoo-finance2';
+
 // Initialize Yahoo Finance module safely
-const yfModule = require('yahoo-finance2');
-const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-const yahooFinance = new YahooFinanceClass({ suppressNotices: ['yahooSurvey'] });
+const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 // Request deduplication & in-flight lock map
 const inFlightRequests = new Map<string, Promise<AdapterFinancialStatements>>();

@@ -94,9 +94,8 @@ async function fetchLiveBatchPrices(symbols: string[]): Promise<Record<string, n
         const formattedSymbols = stockSymbols.map(s => s.endsWith('.IS') || s.includes('=') ? s : `${s}.IS`);
         try {
             // Lazy load / instantiate yahoo-finance2 to ensure reliable server-side crumb & cookie handling
-            const yfModule = require('yahoo-finance2');
-            const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-            const yahooFinance = new YahooFinanceClass({ suppressNotices: ['yahooSurvey'] });
+            const { default: YahooFinance } = await import('yahoo-finance2');
+            const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
             const quotesResult = await yahooFinance.quote(formattedSymbols);
             const quotes = Array.isArray(quotesResult) ? quotesResult : (quotesResult ? [quotesResult] : []);

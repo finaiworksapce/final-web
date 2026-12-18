@@ -246,9 +246,8 @@ export function calculateWeekBounds(weekIndex: number = 0): {
  */
 async function fetchRealBist100WeeklyReturn(): Promise<number> {
     try {
-        const yfModule = require('yahoo-finance2');
-        const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-        const yf = new YahooFinanceClass({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
+        const { default: YahooFinance } = await import('yahoo-finance2');
+        const yf = new YahooFinance({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
 
         const today = new Date();
         const past = new Date();
@@ -282,9 +281,8 @@ async function fetchRealWeeklyStartPrices(symbols: string[]): Promise<Record<str
     if (symbols.length === 0) return startPrices;
 
     try {
-        const yfModule = require('yahoo-finance2');
-        const YahooFinanceClass = yfModule.YahooFinance || yfModule.default?.YahooFinance || yfModule.default;
-        const yf = new YahooFinanceClass({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
+        const { default: YahooFinance } = await import('yahoo-finance2');
+        const yf = new YahooFinance({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
 
         const today = new Date();
         const past = new Date();

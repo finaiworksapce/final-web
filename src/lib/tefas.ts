@@ -42,18 +42,7 @@ async function tefasRequest(url: string, payload: any): Promise<any> {
     const postData = new URLSearchParams(payload).toString();
 
     return new Promise((resolve) => {
-        const getLegacySslOption = () => {
-            try {
-                const crypto = require('crypto');
-                return crypto.constants?.SSL_OP_LEGACY_SERVER_CONNECT || 0x4;
-            } catch (e) {
-                try {
-                    return require('constants')?.SSL_OP_LEGACY_SERVER_CONNECT || 0x4;
-                } catch (e2) {
-                    return 0x4;
-                }
-            }
-        };
+        const getLegacySslOption = () => 0x4;
 
         const options = {
             method: 'POST',

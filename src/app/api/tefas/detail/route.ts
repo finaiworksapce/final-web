@@ -18,7 +18,7 @@ async function fetchTefasData(endpoint: string, payload: any, cookieHeader: stri
             // TLS Legacy Options for TEFAS
             ciphers: 'DEFAULT@SECLEVEL=1',
             minVersion: 'TLSv1' as any,
-            secureOptions: (require('constants') as any).SSL_OP_LEGACY_SERVER_CONNECT
+            secureOptions: 0x4
         };
 
         const req = https.request(`https://www.tefas.gov.tr/api/DB/${endpoint}`, options, (res) => {
