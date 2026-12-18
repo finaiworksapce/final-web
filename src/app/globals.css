@@ -551,9 +551,16 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 /* Mobil GPU Optimizasyonu: Masaüstüne dokunmadan yalnızca telefonlarda ağır efektleri hafiflet */
 @media (max-width: 767px) {
-  /* Dev dekoratif bulanık ışık halkaları (blur-[100px]..blur-[199px]) mobilde GPU belleğini tüketmesin */
-  .pointer-events-none[class*="blur-[1"],
-  .pointer-events-none[class*="blur-[2"] {
+  /* Dev dekoratif bulanık ışık halkaları (100px-200px) mobilde GPU belleğini tüketmesin */
+  .pointer-events-none.rounded-full[class*="blur-[100px]"],
+  .pointer-events-none.rounded-full[class*="blur-[110px]"],
+  .pointer-events-none.rounded-full[class*="blur-[120px]"],
+  .pointer-events-none.rounded-full[class*="blur-[130px]"],
+  .pointer-events-none.rounded-full[class*="blur-[140px]"],
+  .pointer-events-none.rounded-full[class*="blur-[150px]"],
+  .pointer-events-none.rounded-full[class*="blur-[160px]"],
+  .pointer-events-none.rounded-full[class*="blur-[180px]"],
+  .pointer-events-none.rounded-full[class*="blur-[200px]"] {
     display: none !important;
   }
 
