@@ -9,7 +9,6 @@ import { useUser } from "@/components/providers/UserProvider";
 
 import { DashboardSummaryCards } from "@/components/DashboardSummaryCards";
 import { DynamicAssetAllocationContainer } from "@/components/dashboard/DynamicAssetAllocationContainer";
-import { FinAiYesterdayReportWidget } from "@/components/FinAiYesterdayReportWidget";
 import { SamplePortfolioWidget } from "@/components/dashboard/SamplePortfolioWidget";
 import { FinAiAkademiWidget } from "@/components/dashboard/FinAiAkademiWidget";
 import { MarketOverviewWidget } from "@/components/dashboard/MarketOverviewWidget";
@@ -223,8 +222,8 @@ export default function DashboardPage() {
                             <div id="finai-widget-allocation" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-3 2xl:col-span-3">
                                 <DynamicAssetAllocationContainer />
                             </div>
-                            <div id="finai-widget-monthly-report" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-4 2xl:col-span-4">
-                                <FinAiYesterdayReportWidget />
+                            <div id="finai-widget-academy" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-4 2xl:col-span-4">
+                                <FinAiAkademiWidget />
                             </div>
                         </div>
                     )}

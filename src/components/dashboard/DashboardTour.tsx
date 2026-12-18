@@ -51,11 +51,11 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         placement: "bottom", // Salih Bey'in talebi: Kartın hemen altına yerleşecek
       },
       {
-        element: "#finai-widget-monthly-report",
-        title: "FinAi Aylık Portföy Raporu",
+        element: "#finai-widget-academy",
+        title: "Finansal Okuryazarlık & Akademi",
         description:
-          "Bu alan, yapay zekanın portföyünü detaylı inceleyerek oluşturduğu aylık performans ve strateji analizidir. Bu rapor aylık olarak hazırlandığından dolayı, ilk kapsamlı analizini portföyünü oluşturduktan 1 ay sonra burada görebileceksin. Her ayın sonunda yatırımlarının genel seyrini ve derinlemesine içgörülerini buradan takip edebilirsin.",
-        placement: "left", // Sol taraftaki ferah alana dengeli yerleşim
+          "Bütçe yönetiminden hisse senedi ve şirket ortaklığına uzanan adım adım interaktif eğitim haritandır. Her hafta yeni bir modülü tamamlayarak finansal okuryazarlığını geliştirebilir ve tasarruflarını bilinçli yatırımlara dönüştürmeyi öğrenebilirsin.",
+        placement: "left",
       },
       {
         element: "#finai-widget-market",

@@ -45,7 +45,7 @@ export function TradingViewMarketOverview({ className = "" }: TradingViewMarketO
             wickUpColor: "#22ab94",
             wickDownColor: "#f7525f",
             colorTheme: isDark ? "dark" : "light",
-            isTransparent: false,
+            isTransparent: true,
             locale: "tr",
             chartOnly: false,
             scalePosition: "right",
