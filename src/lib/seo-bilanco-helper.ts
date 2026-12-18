@@ -264,43 +264,85 @@ function calcYoyPct(latest: number | null, prev: number | null): number | null {
 }
 
 /**
- * Local filesystem öncelikli (build & dev'de 0ms), ardından CDN fallback'li statik bilanço okuyucu.
+ * Çok katmanlı statik JSON okuyucu:
+ * 1) Local filesystem (Node dev/build)
+ * 2) Cloudflare Workers ASSETS binding (0ms, ağ döngüsüz — www / non-www bağımsız)
+ * 3) HTTP CDN fallback (redirect: follow)
+ */
+async function fetchPublicJsonAsset<T>(assetRelativePath: string, revalidateSeconds = 3600): Promise<T | null> {
+  const cleanRel = assetRelativePath.replace(/^\/+/, "");
+
+  // 1. Local filesystem (Next.js build / Node server / dev)
+  try {
+    const fullPath = path.join(process.cwd(), "public", ...cleanRel.split("/"));
+    if (fs.existsSync(fullPath)) {
+      return JSON.parse(fs.readFileSync(fullPath, "utf8")) as T;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  // 2. Cloudflare Workers ASSETS binding (vinext / @cloudflare/vite-plugin)
+  try {
+    const cfMod = (await import("cloudflare:workers")) as {
+      env?: { ASSETS?: { fetch: (input: RequestInfo | URL) => Promise<Response> } };
+    };
+    if (cfMod?.env?.ASSETS) {
+      const assetRes = await cfMod.env.ASSETS.fetch(new Request(`https://assets.local/${cleanRel}`));
+      if (assetRes.ok) {
+        return (await assetRes.json()) as T;
+      }
+    }
+  } catch {
+    // Not running on Cloudflare Workers or asset missing — fallback to HTTP
+  }
+
+  // 3. HTTP CDN fallback (try env URL, non-www, and www)
+  const candidates = Array.from(
+    new Set(
+      [
+        process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, ""),
+        "https://finaiworkspace.com",
+        "https://www.finaiworkspace.com",
+      ].filter((u): u is string => Boolean(u && u.startsWith("http")))
+    )
+  );
+
+  for (const base of candidates) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(`${base}/${cleanRel}`, {
+        redirect: "follow",
+        signal: controller.signal,
+        next: { revalidate: revalidateSeconds },
+      } as RequestInit);
+      clearTimeout(timer);
+      if (res.ok) {
+        return (await res.json()) as T;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Local filesystem + Cloudflare ASSETS öncelikli, ardından CDN fallback'li statik bilanço okuyucu.
  */
 export async function loadStaticBilancoForSeo(rawSymbol: string): Promise<BilancoDataset | null> {
   const symbol = rawSymbol.toUpperCase().replace(".IS", "").trim();
   if (!/^[A-Z0-9]{2,10}$/.test(symbol)) return null;
 
-  // 1. Local filesystem (Next.js build / Node server / dev)
-  try {
-    const segments = ["public", "data", "bilanco", `${path.basename(symbol)}.json`];
-    const fullPath = path.join(process.cwd(), ...segments);
-    if (fs.existsSync(fullPath)) {
-      const parsed = JSON.parse(fs.readFileSync(fullPath, "utf8")) as BilancoDataset;
-      if (parsed && Array.isArray(parsed.donemler) && parsed.donemler.length > 0 && Array.isArray(parsed.kalemler)) {
-        return parsed;
-      }
-    }
-  } catch {
-    // Fallback to CDN below
+  const parsed = await fetchPublicJsonAsset<BilancoDataset>(
+    `data/bilanco/${encodeURIComponent(path.basename(symbol))}.json`,
+    3600
+  );
+  if (parsed && Array.isArray(parsed.donemler) && parsed.donemler.length > 0 && Array.isArray(parsed.kalemler)) {
+    return parsed;
   }
-
-  // 2. Vercel Edge CDN fallback
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
-  try {
-    const res = await fetch(`${siteUrl}/data/bilanco/${encodeURIComponent(symbol)}.json`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(3500)
-    });
-    if (res.ok) {
-      const parsed = (await res.json()) as BilancoDataset;
-      if (parsed && Array.isArray(parsed.donemler) && parsed.donemler.length > 0 && Array.isArray(parsed.kalemler)) {
-        return parsed;
-      }
-    }
-  } catch {
-    // No archive found
-  }
-
   return null;
 }
 
@@ -328,21 +370,10 @@ export async function loadBilancoManifest(): Promise<BilancoManifest | null> {
   const local = loadBilancoManifestSync();
   if (local) return local;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
-  try {
-    const res = await fetch(`${siteUrl}/data/bilanco/_manifest.json`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(4000)
-    });
-    if (res.ok) {
-      const parsed = (await res.json()) as BilancoManifest;
-      if (parsed && Array.isArray(parsed.stocks)) {
-        _cachedManifest = parsed;
-        return parsed;
-      }
-    }
-  } catch {
-    // ignore
+  const parsed = await fetchPublicJsonAsset<BilancoManifest>("data/bilanco/_manifest.json", 3600);
+  if (parsed && Array.isArray(parsed.stocks)) {
+    _cachedManifest = parsed;
+    return parsed;
   }
   return null;
 }
@@ -705,22 +736,11 @@ export async function loadAllBilancoHubRows(): Promise<BilancoHubRow[]> {
     // Fallback to CDN / bundle below
   }
 
-  // 2. Vercel Edge CDN tek istek fallback (public/data/bilanco/hub-summary.json)
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
-  try {
-    const res = await fetch(`${siteUrl}/data/bilanco/hub-summary.json`, {
-      next: { revalidate: 1800 },
-      signal: AbortSignal.timeout(4000),
-    });
-    if (res.ok) {
-      const parsed = (await res.json()) as { rows?: BilancoHubRow[] };
-      if (Array.isArray(parsed?.rows) && parsed.rows.length > 0) {
-        _cachedHubRows = parsed.rows;
-        return applyRuntimeOverrides(_cachedHubRows);
-      }
-    }
-  } catch {
-    // Fallback to bundled JSON below
+  // 2. Cloudflare ASSETS / Edge CDN tek istek fallback (public/data/bilanco/hub-summary.json)
+  const parsedHub = await fetchPublicJsonAsset<{ rows?: BilancoHubRow[] }>("data/bilanco/hub-summary.json", 1800);
+  if (Array.isArray(parsedHub?.rows) && parsedHub.rows.length > 0) {
+    _cachedHubRows = parsedHub.rows;
+    return applyRuntimeOverrides(_cachedHubRows);
   }
 
   // 3. Bundle Fallback (Next.js server bundle içine gömülü 626+ şirket — asla 0 dönmez)

@@ -109,21 +109,45 @@ export default async function StockBilancoPage({ params }: PageProps) {
     permanentRedirect(`/varlik/${symbol}/bilanco`);
   }
 
+  if (isNonCorporateInstrument(symbol)) {
+    permanentRedirect(`/varlik/${symbol}`);
+  }
+
   const [profile, bilancoDataset, calendarAlert] = await Promise.all([
     getCompanyProfile(symbol),
     getCachedBilanco(symbol),
     getSymbolCalendarAlerts(symbol),
   ]);
 
-  if (!bilancoDataset) {
-    permanentRedirect(`/varlik/${symbol}`);
-  }
-
   const fullName = profile?.companyName || STOCK_NAMES[symbol] || symbol;
-  const summary = extractBilancoSeoSummary(bilancoDataset, fullName);
+  const summary = bilancoDataset ? extractBilancoSeoSummary(bilancoDataset, fullName) : null;
 
-  if (!summary) {
-    permanentRedirect(`/varlik/${symbol}`);
+  if (!bilancoDataset || !summary) {
+    // Geçici veri okuma hatasında Google'a 308 kalıcı yönlendirme gönderme;
+    // sayfayı 200 OK ile Financials sekmesinde aç (istemci tarafı bilançoyu doğrudan yükler).
+    const fallbackUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
+    const parentFallbackUrl = `https://finaiworkspace.com/varlik/${symbol}`;
+    const fallbackJsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      url: fallbackUrl,
+      name: `${fullName} (${symbol}) Bilanço, Gelir Tablosu ve Nakit Akışı`,
+      inLanguage: "tr-TR",
+      isPartOf: { "@id": `${parentFallbackUrl}#webpage` },
+    };
+    return (
+      <AdaptiveAppShell hideTopBar>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(fallbackJsonLd).replace(/</g, "\\u003c") }}
+        />
+        <StockDetailClient
+          symbol={symbol}
+          initialTab="financials"
+          calendarAlert={calendarAlert}
+        />
+      </AdaptiveAppShell>
+    );
   }
 
   const pageUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
