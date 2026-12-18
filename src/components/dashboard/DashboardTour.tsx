@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, ArrowRight, ArrowLeft } from "lucide-react";
@@ -26,6 +26,8 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [windowDimensions, setWindowDimensions] = useState({ width: 1440, height: 900 });
   const [isMounted, setIsMounted] = useState(false);
+  const rafScrollRef = useRef<number | null>(null);
+  const isMobile = windowDimensions.width < 768;
 
   useEffect(() => {
     setIsMounted(true);
@@ -148,7 +150,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Hedef elementi bul ve rect hesapla
+  // Hedef elementi bul ve rect hesapla (yalnızca anlamlı değişimde state güncelle)
   const updateTargetRect = useCallback(() => {
     if (!isOpen || steps.length === 0) return;
     const step = steps[currentStepIndex];
@@ -157,57 +159,63 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     const el = document.querySelector(step.element);
     if (el) {
       const rect = el.getBoundingClientRect();
-      setTargetRect(rect);
+      setTargetRect((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.left - rect.left) < 1 &&
+          Math.abs(prev.top - rect.top) < 1 &&
+          Math.abs(prev.width - rect.width) < 1 &&
+          Math.abs(prev.height - rect.height) < 1
+        ) {
+          return prev;
+        }
+        return rect;
+      });
     }
   }, [isOpen, steps, currentStepIndex]);
 
-  // Adım değiştiğinde yumuşak kaydır ve takip et
+  // Adım değiştiğinde kaydır ve gereksiz 60fps re-render olmadan birkaç noktada ölç
   useEffect(() => {
     if (!isOpen || steps.length === 0) return;
     const step = steps[currentStepIndex];
     if (!step) return;
 
-    const syncPosition = () => {
-      const el = document.querySelector(step.element);
-      if (el) {
-        setTargetRect(el.getBoundingClientRect());
-      }
-    };
-
     const el = document.querySelector(step.element);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTargetRect(el.getBoundingClientRect());
+      el.scrollIntoView({ behavior: isMobile ? "auto" : "smooth", block: "center" });
+      updateTargetRect();
     }
 
-    let animationFrameId: number;
-    let startTime = performance.now();
-    const duration = 800; // ms
-
-    const trackElement = (now: number) => {
-      syncPosition();
-      if (now - startTime < duration) {
-        animationFrameId = requestAnimationFrame(trackElement);
-      }
-    };
-
-    animationFrameId = requestAnimationFrame(trackElement);
+    const t1 = window.setTimeout(updateTargetRect, isMobile ? 80 : 180);
+    const t2 = window.setTimeout(updateTargetRect, isMobile ? 260 : 480);
+    const t3 = isMobile ? null : window.setTimeout(updateTargetRect, 780);
 
     return () => {
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-      }
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      if (t3 !== null) window.clearTimeout(t3);
     };
-  }, [isOpen, currentStepIndex, steps]);
+  }, [isOpen, currentStepIndex, steps, isMobile, updateTargetRect]);
 
-  // Scroll ve Resize anında koordinat senkronizasyonu
+  // Scroll ve Resize anında rAF ile kısıtlanmış (throttled) koordinat senkronizasyonu
   useEffect(() => {
     if (!isOpen) return;
-    window.addEventListener("scroll", updateTargetRect, { passive: true });
-    window.addEventListener("resize", updateTargetRect);
+    const scheduleUpdate = () => {
+      if (rafScrollRef.current !== null) return;
+      rafScrollRef.current = requestAnimationFrame(() => {
+        rafScrollRef.current = null;
+        updateTargetRect();
+      });
+    };
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     return () => {
-      window.removeEventListener("scroll", updateTargetRect);
-      window.removeEventListener("resize", updateTargetRect);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      if (rafScrollRef.current !== null) {
+        cancelAnimationFrame(rafScrollRef.current);
+        rafScrollRef.current = null;
+      }
     };
   }, [isOpen, updateTargetRect]);
 
@@ -471,83 +479,104 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
           <AnimatePresence>
             {isOpen && currentStep && (
               <div className="fixed inset-0 z-[99999] pointer-events-auto overflow-hidden">
-                {/* 1. FinAi İmza Gradyanlı SVG Cutout Mask (İlk Açılışta Anında, Sonraki Adımlarda Yumuşak Morf Geçişli) */}
-                <svg
-                  className="fixed inset-0 w-full h-full pointer-events-none"
-                  style={{ width: "100vw", height: "100vh" }}
-                >
-                  <defs>
-                    <mask id="finai-portal-spotlight-mask">
-                      <rect x="0" y="0" width="100%" height="100%" fill="white" />
-                      {targetRect && (
-                        <motion.rect
-                          initial={false}
-                          animate={{
-                            x: targetRect.left - 6,
-                            y: targetRect.top - 6,
-                            width: targetRect.width + 12,
-                            height: targetRect.height + 12,
-                          }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 95,
-                            damping: 18,
-                            mass: 0.9,
-                          }}
-                          rx="24"
-                          fill="black"
-                        />
-                      )}
-                    </mask>
-
-                    {/* Toplam Varlık Değeri ile Birebir Aynı Gradyan */}
-                    <linearGradient id="finaiTourGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#02041A" stopOpacity="0.94" />
-                      <stop offset="45%" stopColor="#040989" stopOpacity="0.88" />
-                      <stop offset="100%" stopColor="#02041A" stopOpacity="0.94" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Arka Plan Gradyan Maskesi */}
-                  <rect
-                    x="0"
-                    y="0"
-                    width="100%"
-                    height="100%"
-                    fill="url(#finaiTourGradient)"
-                    mask="url(#finai-portal-spotlight-mask)"
-                    className="pointer-events-auto cursor-pointer"
-                    onClick={handleBackdropClick}
-                  />
-
-                  {/* Vurgulanan Widget Çevresindeki İnce Işıklı Çerçeve (İlk Açılışta Anında, Sonraki Adımlarda Yumuşak Morf Geçişli) */}
-                  {targetRect && (
-                    <motion.rect
-                      initial={false}
-                      animate={{
-                        x: targetRect.left - 6,
-                        y: targetRect.top - 6,
-                        width: targetRect.width + 12,
-                        height: targetRect.height + 12,
-                      }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 95,
-                        damping: 18,
-                        mass: 0.9,
-                      }}
-                      rx="24"
-                      fill="none"
-                      stroke="#5B80FF"
-                      strokeWidth="2.5"
-                      opacity="0.95"
-                      className="animate-pulse"
+                {/* 1. Spotlight Katmanı: Mobilde ultra hafif box-shadow çerçevesi, masaüstünde SVG gradyan maske */}
+                {isMobile ? (
+                  <>
+                    <div
+                      className="fixed inset-0 pointer-events-auto"
+                      style={{ backgroundColor: targetRect ? "transparent" : "rgba(2, 4, 26, 0.90)" }}
+                      onClick={handleBackdropClick}
                     />
-                  )}
-                </svg>
+                    {targetRect && (
+                      <div
+                        className="fixed top-0 left-0 pointer-events-none rounded-[20px] border-2 border-[#5B80FF] will-change-transform transition-[transform,width,height] duration-200 ease-out"
+                        style={{
+                          transform: `translate3d(${targetRect.left - 6}px, ${targetRect.top - 6}px, 0)`,
+                          width: targetRect.width + 12,
+                          height: targetRect.height + 12,
+                          boxShadow: "0 0 0 9999px rgba(2, 4, 26, 0.90)",
+                        }}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <svg
+                    className="fixed inset-0 w-full h-full pointer-events-none"
+                    style={{ width: "100vw", height: "100vh" }}
+                  >
+                    <defs>
+                      <mask id="finai-portal-spotlight-mask">
+                        <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                        {targetRect && (
+                          <motion.rect
+                            initial={false}
+                            animate={{
+                              x: targetRect.left - 6,
+                              y: targetRect.top - 6,
+                              width: targetRect.width + 12,
+                              height: targetRect.height + 12,
+                            }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 110,
+                              damping: 20,
+                              mass: 0.85,
+                            }}
+                            rx="24"
+                            fill="black"
+                          />
+                        )}
+                      </mask>
 
-                {/* 2. Arka Plan Ambient Işık Halkaları */}
-                <div className="fixed inset-0 pointer-events-none overflow-hidden">
+                      {/* Toplam Varlık Değeri ile Birebir Aynı Gradyan */}
+                      <linearGradient id="finaiTourGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#02041A" stopOpacity="0.94" />
+                        <stop offset="45%" stopColor="#040989" stopOpacity="0.88" />
+                        <stop offset="100%" stopColor="#02041A" stopOpacity="0.94" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Arka Plan Gradyan Maskesi */}
+                    <rect
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height="100%"
+                      fill="url(#finaiTourGradient)"
+                      mask="url(#finai-portal-spotlight-mask)"
+                      className="pointer-events-auto cursor-pointer"
+                      onClick={handleBackdropClick}
+                    />
+
+                    {/* Vurgulanan Widget Çevresindeki İnce Işıklı Çerçeve */}
+                    {targetRect && (
+                      <motion.rect
+                        initial={false}
+                        animate={{
+                          x: targetRect.left - 6,
+                          y: targetRect.top - 6,
+                          width: targetRect.width + 12,
+                          height: targetRect.height + 12,
+                        }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 110,
+                          damping: 20,
+                          mass: 0.85,
+                        }}
+                        rx="24"
+                        fill="none"
+                        stroke="#5B80FF"
+                        strokeWidth="2.5"
+                        opacity="0.95"
+                        className="animate-pulse"
+                      />
+                    )}
+                  </svg>
+                )}
+
+                {/* 2. Arka Plan Ambient Işık Halkaları (Yalnızca masaüstünde — mobilde GPU yükünü sıfırlar) */}
+                <div className="hidden md:block fixed inset-0 pointer-events-none overflow-hidden">
                   <div className="absolute -top-32 -right-32 w-[540px] h-[540px] bg-[#004BFA]/20 rounded-full blur-[140px]" />
                   <div className="absolute -bottom-32 -left-32 w-[540px] h-[540px] bg-[#004BFA]/20 rounded-full blur-[140px]" />
                 </div>
@@ -556,10 +585,10 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`tour-step-${currentStepIndex}`}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: isMobile ? 8 : 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -14, transition: { duration: 0.2 } }}
-                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    exit={{ opacity: 0, y: isMobile ? -8 : -14, transition: { duration: isMobile ? 0.12 : 0.2 } }}
+                    transition={{ duration: isMobile ? 0.18 : 0.35, ease: [0.22, 1, 0.36, 1] }}
                     style={textPositionStyles}
                     onClick={(e) => e.stopPropagation()}
                     className="z-[100000] space-y-4 pointer-events-auto select-none"

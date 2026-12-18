@@ -327,18 +327,9 @@ export default function SamplePortfolioPage() {
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] w-full mx-auto relative overflow-x-hidden font-clash pb-20">
       
-      {/* AI Loop Ambient Işık Efektleri */}
-      <motion.div
-        animate={{
-          scale: [1, 1.25, 1],
-          opacity: [0.25, 0.5, 0.25],
-        }}
-        transition={{
-          duration: 6,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] rounded-full bg-gradient-to-br from-[#004BFA]/20 via-[#D6E4FF]/30 to-transparent blur-[140px] pointer-events-none"
+      {/* AI Loop Ambient Işık Efektleri (Sabit & yalnızca masaüstünde — mobilde sonsuz blur animasyonunu kapatır) */}
+      <div
+        className="hidden md:block absolute top-[-10%] right-[-5%] w-[40%] h-[40%] rounded-full bg-gradient-to-br from-[#004BFA]/20 via-[#D6E4FF]/30 to-transparent blur-[140px] opacity-40 pointer-events-none"
       />
 
       {/* 1. ÜST BAR: Navigasyon & Aksiyonlar */}

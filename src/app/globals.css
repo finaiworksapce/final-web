@@ -549,3 +549,24 @@ img, svg, video, canvas, audio, iframe, embed, object {
   color: #FFFFFF !important;
 }
 
+/* Mobil GPU Optimizasyonu: Masaüstüne dokunmadan yalnızca telefonlarda ağır efektleri hafiflet */
+@media (max-width: 767px) {
+  /* Dev dekoratif bulanık ışık halkaları (blur-[100px]..blur-[199px]) mobilde GPU belleğini tüketmesin */
+  .pointer-events-none[class*="blur-[1"],
+  .pointer-events-none[class*="blur-[2"] {
+    display: none !important;
+  }
+
+  /* Ağır buzlu cam efektlerini mobilde daha akıcı kaydırma için hafiflet */
+  [class*="backdrop-blur-2xl"],
+  [class*="backdrop-blur-3xl"] {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+
+  [class*="backdrop-blur-xl"] {
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+  }
+}
+
