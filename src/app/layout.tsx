@@ -85,7 +85,7 @@ export default function RootLayout({
           </UserProvider>
         </ThemeProvider>
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-ZJLXDB91KV"
+          src="https://www.googletagmanager.com/gtag/js?id=G-VB6S97RHHZ"
           strategy="afterInteractive"
         />
         <Script id="google-analytics" strategy="afterInteractive">
@@ -93,7 +93,7 @@ export default function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'G-ZJLXDB91KV');
+            gtag('config', 'G-VB6S97RHHZ');
           `}
         </Script>
         <Script id="microsoft-clarity" strategy="afterInteractive">
