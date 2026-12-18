@@ -318,11 +318,11 @@ export function DailyAgendaWidget() {
                     </div>
                 ) : filteredItems.length > 0 ? (
                     <div className="divide-y divide-[#D6E4FF]/40 space-y-0.5">
-                        {filteredItems.map((item) => (
+                        {filteredItems.map((item, idx) => (
                             <Link
                                 key={item.id}
                                 href={item.link || '/dashboard/calendar'}
-                                className="flex items-center justify-between gap-2.5 py-2 px-1.5 hover:bg-[#D6E4FF]/20 rounded-xl transition-colors group/item block"
+                                className={`${idx >= 4 ? "hidden md:flex" : "flex"} items-center justify-between gap-2.5 py-2 px-1.5 hover:bg-[#D6E4FF]/20 rounded-xl transition-colors group/item`}
                             >
                                 {/* Sol: Saat + Ülke / Sembol */}
                                 <div className="flex items-center gap-2 shrink-0">

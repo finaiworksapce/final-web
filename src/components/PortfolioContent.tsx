@@ -300,6 +300,7 @@ export default function PortfolioPage() {
     const [halkarzEarnings, setHalkarzEarnings] = useState<HalkarzEarningsItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [mobileSelectedSymbol, setMobileSelectedSymbol] = useState<string | null>(null);
     const [isAllDividendsModalOpen, setIsAllDividendsModalOpen] = useState(false);
     const [allDividendsSearch, setAllDividendsSearch] = useState("");
     const [allEarningsSearch, setAllEarningsSearch] = useState("");
@@ -1815,7 +1816,7 @@ export default function PortfolioPage() {
                     <div className="bg-white/90 backdrop-blur-xl border border-slate-200/70 rounded-3xl shadow-2xl shadow-slate-200/40 overflow-hidden flex flex-col justify-between h-full transition-all">
                         <div>
                             {/* TABLO BAŞLIĞI VE SAĞ ÜSTTE VARLIK EKLE BUTONU (21st.dev Premium Bar) */}
-                            <div className="p-6 border-b border-slate-100/80 flex justify-between items-center bg-gradient-to-r from-slate-50/50 via-white to-slate-50/30 flex-wrap gap-4">
+                            <div className="p-4 md:p-6 border-b border-slate-100/80 flex justify-between items-center bg-gradient-to-r from-slate-50/50 via-white to-slate-50/30 flex-wrap gap-3 md:gap-4">
                                 <div className="flex items-center gap-3">
                                     <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">Portföy Tablosu</h3>
                                     <div className="text-[10px] font-normal text-violet-700 bg-violet-50 border border-violet-200/60 px-3 py-1 rounded-full shadow-xs tracking-wider uppercase">
@@ -1841,7 +1842,79 @@ export default function PortfolioPage() {
                                 </div>
                             </div>
 
-                            <div className="overflow-x-auto">
+                            {/* MOBİL VARLIK KARTLARI (Sadece telefon/dar ekran) */}
+                            <div className="block md:hidden divide-y divide-slate-100">
+                                {orderedAssets.length === 0 ? (
+                                    <div className="py-12 px-4 text-center text-slate-400 font-medium text-sm">
+                                        Henüz eklenmiş bir varlığınız bulunmuyor.
+                                    </div>
+                                ) : (
+                                    orderedAssets.map((group) => {
+                                        const isCash = group.type === 'CASH' || group.symbol === 'NAKİT' || group.symbol === 'TRY_CASH';
+                                        const displaySymbol = group.symbol.replace(/\.IS$/i, '').trim();
+                                        const currentPrice = isCash ? 1 : (prices[group.symbol] || group.avgCost);
+                                        const marketValue = isCash ? (group.totalQuantity * group.avgCost) : (currentPrice * group.totalQuantity);
+                                        const profit = isCash ? 0 : (marketValue - group.totalCost);
+                                        const profitPct = !isCash && group.totalCost > 0 ? (profit / group.totalCost) * 100 : 0;
+                                        const isProfit = profit >= 0;
+
+                                        return (
+                                            <button
+                                                key={group.symbol}
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setMobileSelectedSymbol(group.symbol);
+                                                }}
+                                                className={cn(
+                                                    "w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 transition-colors active:bg-slate-50",
+                                                    isCash ? "bg-violet-50/30" : ""
+                                                )}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                    {isCash ? (
+                                                        <div className="w-10 h-10 rounded-full bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-600 shrink-0 shadow-xs">
+                                                            <Coins className="w-5 h-5" />
+                                                        </div>
+                                                    ) : (
+                                                        <StockLogo symbol={displaySymbol} className="w-10 h-10 ring-1 ring-slate-200/80 shadow-xs shrink-0" />
+                                                    )}
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="text-sm font-medium text-[#0E1E38] tracking-tight truncate">
+                                                                {displaySymbol}
+                                                            </span>
+                                                            {isCash && (
+                                                                <span className="px-2 py-0.5 rounded-full bg-violet-600 text-white text-[9px] uppercase tracking-wider shrink-0">
+                                                                    NAKİT
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[11px] text-slate-400 truncate mt-0.5 font-numbers">
+                                                            {isCash
+                                                                ? "Kullanılabilir Nakit Bakiyesi"
+                                                                : `${group.totalQuantity} adet · Ort. ${formatCurrency(group.avgCost)}`}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="text-right shrink-0">
+                                                    <div className="text-sm font-numbers font-medium text-[#0E1E38] whitespace-nowrap">
+                                                        {formatCurrency(marketValue)}
+                                                    </div>
+                                                    {!isCash && (
+                                                        <div className={cn("text-[11px] font-numbers font-medium whitespace-nowrap mt-0.5", isProfit ? "text-emerald-600" : "text-rose-600")}>
+                                                            {isProfit ? "+" : ""}{formatCurrency(profit)} ({isProfit ? "+" : "-"}%{Math.abs(profitPct).toFixed(2)})
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </button>
+                                        );
+                                    })
+                                )}
+                            </div>
+
+                            <div className="hidden md:block overflow-x-auto">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="text-[10px] text-slate-400 uppercase tracking-widest font-normal border-b border-slate-100 bg-slate-50/60">
@@ -4009,6 +4082,191 @@ export default function PortfolioPage() {
                         </motion.div>
                     </div>
                 )}
+            </AnimatePresence>
+
+            {/* MOBİL VARLIK DETAY & İŞLEM BOTTOM SHEET */}
+            <AnimatePresence>
+                {mobileSelectedSymbol && (() => {
+                    const activeGroup = orderedAssets.find((g) => g.symbol === mobileSelectedSymbol);
+                    if (!activeGroup) return null;
+
+                    const isCash = activeGroup.type === 'CASH' || activeGroup.symbol === 'NAKİT' || activeGroup.symbol === 'TRY_CASH';
+                    const displaySymbol = activeGroup.symbol.replace(/\.IS$/i, '').trim();
+                    const currentPrice = isCash ? 1 : (prices[activeGroup.symbol] || activeGroup.avgCost);
+                    const marketValue = isCash ? (activeGroup.totalQuantity * activeGroup.avgCost) : (currentPrice * activeGroup.totalQuantity);
+                    const profit = isCash ? 0 : (marketValue - activeGroup.totalCost);
+                    const profitPct = !isCash && activeGroup.totalCost > 0 ? (profit / activeGroup.totalCost) * 100 : 0;
+                    const isProfit = profit >= 0;
+
+                    return (
+                        <div className="fixed inset-0 z-[90] md:hidden flex items-end justify-center">
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.18 }}
+                                onClick={() => setMobileSelectedSymbol(null)}
+                                className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"
+                            />
+                            <motion.div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label={`${displaySymbol} İşlemleri`}
+                                initial={{ y: "100%" }}
+                                animate={{ y: 0 }}
+                                exit={{ y: "100%" }}
+                                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                className="relative z-10 w-full bg-white rounded-t-3xl shadow-2xl border-t border-slate-200/80 max-h-[85dvh] flex flex-col pb-[env(safe-area-inset-bottom,0px)] overflow-hidden"
+                            >
+                                <div className="flex justify-center pt-3 pb-1 shrink-0">
+                                    <span className="w-10 h-1 rounded-full bg-slate-300" />
+                                </div>
+
+                                <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 shrink-0 gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        {isCash ? (
+                                            <div className="w-10 h-10 rounded-full bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-600 shrink-0">
+                                                <Coins className="w-5 h-5" />
+                                            </div>
+                                        ) : (
+                                            <StockLogo symbol={displaySymbol} className="w-10 h-10 ring-1 ring-slate-200/80 shrink-0" />
+                                        )}
+                                        <div className="min-w-0">
+                                            <h4 className="text-base font-medium text-[#0E1E38] truncate">{displaySymbol}</h4>
+                                            <p className="text-xs text-slate-400 truncate">
+                                                {isCash ? "Kullanılabilir Nakit Bakiyesi" : (getAssetName(activeGroup.symbol) || "Hisse Senedi")}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setMobileSelectedSymbol(null)}
+                                        aria-label="Kapat"
+                                        className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 active:scale-95"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <div className="p-5 space-y-4 overflow-y-auto">
+                                    <div className={`grid ${isCash ? "grid-cols-1" : "grid-cols-3"} gap-2.5`}>
+                                        {!isCash && (
+                                            <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                                                <span className="text-[10px] text-slate-400 block">Anlık Fiyat</span>
+                                                <span className="text-xs font-numbers font-medium text-[#0E1E38] block truncate mt-0.5">
+                                                    {currentPrice > 0 ? formatCurrency(currentPrice) : "-"}
+                                                </span>
+                                            </div>
+                                        )}
+                                        <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                                            <span className="text-[10px] text-slate-400 block">Toplam Değer</span>
+                                            <span className="text-xs font-numbers font-medium text-[#0E1E38] block truncate mt-0.5">
+                                                {formatCurrency(marketValue)}
+                                            </span>
+                                        </div>
+                                        {!isCash && (
+                                            <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                                                <span className="text-[10px] text-slate-400 block">Kâr / Zarar</span>
+                                                <span className={cn("text-xs font-numbers font-medium block truncate mt-0.5", isProfit ? "text-emerald-600" : "text-rose-600")}>
+                                                    {isProfit ? "+" : "-"}%{Math.abs(profitPct).toFixed(2)}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {isCash ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMobileSelectedSymbol(null);
+                                                setIsCashModalOpen(true);
+                                            }}
+                                            className="w-full py-3.5 px-4 rounded-2xl bg-slate-900 text-white text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.99]"
+                                        >
+                                            <Coins className="w-4 h-4" />
+                                            Nakit İşlemleri
+                                        </button>
+                                    ) : (
+                                        <div className="space-y-2.5">
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMobileSelectedSymbol(null);
+                                                        openBuyModal(activeGroup);
+                                                    }}
+                                                    className="py-3 px-4 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-sm font-medium flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                                                >
+                                                    <Plus className="w-4 h-4" /> AL
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMobileSelectedSymbol(null);
+                                                        openSellModal(activeGroup);
+                                                    }}
+                                                    className="py-3 px-4 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200/80 text-sm font-medium flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                                                >
+                                                    <TrendingDown className="w-4 h-4" /> SAT
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <Link
+                                                    href={`/dashboard/varlik/${displaySymbol}`}
+                                                    onClick={() => setMobileSelectedSymbol(null)}
+                                                    className="py-3 px-3 rounded-2xl bg-violet-50 text-violet-900 border border-violet-200/60 text-xs font-medium flex items-center justify-center gap-1.5"
+                                                >
+                                                    <span>Hisse Detayı</span>
+                                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMobileSelectedSymbol(null);
+                                                        confirmDeleteGroup(activeGroup.symbol, activeGroup.transactions, activeGroup.type);
+                                                    }}
+                                                    className="py-3 px-3 rounded-2xl bg-slate-50 text-rose-600 border border-slate-200/80 text-xs font-medium flex items-center justify-center gap-1.5"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                    <span>Varlığı Sil</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {activeGroup.transactions.length > 0 && (
+                                        <div className="space-y-2 pt-1">
+                                            <span className="text-[10px] text-slate-400 uppercase tracking-widest block">
+                                                İşlem Geçmişi ({activeGroup.transactions.length})
+                                            </span>
+                                            <div className="space-y-1.5">
+                                                {activeGroup.transactions.map((tx) => (
+                                                    <div key={tx.id} className="flex items-center justify-between gap-2 py-2.5 px-3 bg-slate-50 rounded-xl border border-slate-100 text-xs">
+                                                        <span className="text-slate-400">{formatDate(tx.dateAdded)}</span>
+                                                        <div className="flex items-center gap-2 font-numbers">
+                                                            <span className="text-[#0E1E38]">{tx.quantity} adet</span>
+                                                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200/60">
+                                                                {formatCurrency(tx.avgCost)}
+                                                            </span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => confirmDelete(tx.id, activeGroup.symbol, true, activeGroup.type)}
+                                                            aria-label="Bu işlemi sil"
+                                                            className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-lg"
+                                                        >
+                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </motion.div>
+                        </div>
+                    );
+                })()}
             </AnimatePresence>
 
         </div>

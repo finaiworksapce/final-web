@@ -58,7 +58,7 @@ export function LatestNewsWidget({ news }: LatestNewsWidgetProps) {
                             <Link
                                 key={item.id || idx}
                                 href={href}
-                                className="group flex items-start gap-2.5 sm:gap-3 p-2 sm:px-3 sm:py-2 hover:bg-[#D6E4FF]/20 rounded-2xl transition-colors min-w-0"
+                                className={`group ${idx >= 3 ? "hidden md:flex" : "flex"} items-start gap-2.5 sm:gap-3 p-2 sm:px-3 sm:py-2 hover:bg-[#D6E4FF]/20 rounded-2xl transition-colors min-w-0`}
                             >
                                 <NewsThumbnail 
                                     imageUrl={item.imageUrl} 

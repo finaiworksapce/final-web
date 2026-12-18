@@ -262,14 +262,14 @@ body {
 
 /* Universal Responsive Bounds (Tecno Camon 360px to 2500px Ultra-Wide) */
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   max-width: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   max-width: 100%;
   min-width: 320px;

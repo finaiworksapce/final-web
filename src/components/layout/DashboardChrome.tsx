@@ -23,6 +23,8 @@ import {
   GraduationCap,
   Rocket,
   Layers,
+  Search,
+  Menu,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FinancialTicker } from "@/components/FinancialTicker";
@@ -56,6 +58,7 @@ export function DashboardChrome({
     : null;
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isPortfolioExpanded, setIsPortfolioExpanded] = useState(() =>
     pathname.startsWith("/dashboard/portfolio") ||
@@ -88,19 +91,30 @@ export function DashboardChrome({
   };
 
   useEffect(() => {
-    if (isMobileMenuOpen) {
+    if (isMobileMenuOpen || isMobileSearchOpen) {
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, isMobileSearchOpen]);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsMobileSearchOpen(false);
     setIsProfileOpen(false);
   }, [pathname, searchParams]);
+
+  useEffect(() => {
+    function handleOpenMobileSearch() {
+      setIsMobileMenuOpen(false);
+      setIsProfileOpen(false);
+      setIsMobileSearchOpen(true);
+    }
+    window.addEventListener("finai:open-mobile-search", handleOpenMobileSearch);
+    return () => window.removeEventListener("finai:open-mobile-search", handleOpenMobileSearch);
+  }, []);
 
   useEffect(() => {
     if (
@@ -142,6 +156,7 @@ export function DashboardChrome({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setIsMobileMenuOpen(false);
+        setIsMobileSearchOpen(false);
         setIsProfileOpen(false);
         hamburgerRef.current?.focus();
       }
@@ -349,8 +364,8 @@ export function DashboardChrome({
   ];
 
   return (
-    <div className="min-h-screen flex relative selection:bg-blue-500/30 font-sans bg-[#F5F7FA] dark:bg-[#02041A] overflow-x-hidden">
-      <div className="relative z-10 w-full flex mx-auto max-w-[2560px] overflow-x-hidden min-h-screen">
+    <div className="min-h-screen flex relative selection:bg-blue-500/30 font-sans bg-[#F5F7FA] dark:bg-[#02041A] overflow-x-clip">
+      <div className="relative z-10 w-full flex mx-auto max-w-[2560px] overflow-x-clip min-h-screen">
         <div className="flex-1 flex bg-transparent min-w-0">
           <div
             className="hidden md:block w-24 shrink-0 pointer-events-none"
@@ -531,37 +546,46 @@ export function DashboardChrome({
             </div>
           </aside>
 
-          <main className="flex-1 relative flex flex-col min-w-0 bg-transparent overflow-x-hidden">
+          <main className="flex-1 relative flex flex-col min-w-0 bg-transparent overflow-x-clip">
             {!hideTopBar && (
             <header
-              className={`h-12 md:h-16 border-b border-[#D6E4FF]/50 flex items-center justify-between px-2 min-[360px]:px-3 md:px-6 sticky top-0 ${
+              className={`border-b border-[#D6E4FF]/50 px-3 md:px-6 sticky top-0 ${
                 isProfileOpen ? "z-[60]" : "z-40"
-              } bg-white/90 dark:bg-[#050B1E]/90 backdrop-blur-xl flex-shrink-0 relative pt-[env(safe-area-inset-top,0px)] transition-none`}
+              } bg-white/90 dark:bg-[#050B1E]/90 backdrop-blur-xl flex-shrink-0 pt-[env(safe-area-inset-top,0px)] md:pt-0 transition-none`}
             >
-              <div className="flex items-center gap-2.5">
-                <button
-                  ref={hamburgerRef}
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="md:hidden flex flex-col items-center justify-center gap-1.5 w-10 h-10 min-[360px]:w-11 min-[360px]:h-11 min-w-[40px] min-[360px]:min-w-[44px] min-h-[40px] min-[360px]:min-h-[44px] rounded-xl bg-[#02041A] text-white shadow-sm active:scale-95 transition-[transform,background-color] duration-150 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
-                  aria-label="Menüyü aç"
-                  aria-expanded={isMobileMenuOpen}
-                  aria-controls="mobile-nav-drawer"
+              <div className="h-14 md:h-16 w-full flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Link
+                  href="/dashboard"
+                  className="md:hidden flex items-center gap-2 min-w-0"
+                  aria-label="FinAi Ana Sayfa"
                 >
-                  <span className="w-5 h-0.5 bg-white rounded-full block" />
-                  <span className="w-5 h-0.5 bg-white rounded-full block" />
-                  <span className="w-5 h-0.5 bg-white rounded-full block" />
-                </button>
-                <span className="text-[9px] min-[360px]:text-[10px] md:text-[11px] clash-subtitle text-[#040989] dark:text-slate-200 tracking-[0.1em] min-[360px]:tracking-[0.2em] uppercase opacity-80 select-none truncate">
+                  <FinAiLogo showText={false} className="h-7 w-7 shrink-0" />
+                  <span className="text-xs clash-title font-medium text-[#040989] dark:text-[#F5F7FA] tracking-tight truncate">
+                    FinAi
+                  </span>
+                </Link>
+                <span className="hidden md:inline-block text-[11px] clash-subtitle text-[#040989] dark:text-slate-200 tracking-[0.2em] uppercase opacity-80 select-none truncate">
                   FinAi Workspace
                 </span>
               </div>
 
-              <div className="flex items-center space-x-2 md:space-x-4">
-                <div className="hidden sm:block">
+              <div className="flex items-center gap-1 md:gap-4 shrink-0">
+                <div className="hidden md:block">
                   <GlobalSearch className="w-56 lg:w-80" />
                 </div>
 
-                <ThemeToggle />
+                <div className="hidden md:flex">
+                  <ThemeToggle />
+                </div>
+
+                <Link
+                  href="/dashboard/notifications"
+                  aria-label="Bildirimler"
+                  className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#040989] dark:text-[#F5F7FA] active:scale-95 transition-transform"
+                >
+                  <Bell className="w-5 h-5" />
+                </Link>
 
                 <div className="relative" ref={profileRef}>
                   <button
@@ -570,19 +594,21 @@ export function DashboardChrome({
                     aria-expanded={isProfileOpen}
                     aria-controls="profile-dropdown-menu"
                     aria-haspopup="true"
-                    className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-slate-100 flex items-center justify-center text-[#040989] clash-subtitle hover:bg-slate-200 border border-slate-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 focus-visible:ring-offset-2 overflow-hidden"
+                    className="w-11 h-11 md:w-8 md:h-8 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 focus-visible:ring-offset-2"
                   >
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt="Profil"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : userName ? (
-                      userName.charAt(0).toUpperCase()
-                    ) : (
-                      <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                    )}
+                    <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[#040989] clash-subtitle hover:bg-slate-200 border border-slate-200 transition-colors duration-150 overflow-hidden text-xs">
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt="Profil"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : userName ? (
+                        userName.charAt(0).toUpperCase()
+                      ) : (
+                        <User className="w-4 h-4" />
+                      )}
+                    </span>
                   </button>
 
                   {isProfileOpen && (
@@ -625,6 +651,7 @@ export function DashboardChrome({
                   )}
                 </div>
               </div>
+              </div>
             </header>
             )}
 
@@ -649,7 +676,7 @@ export function DashboardChrome({
                     animate={{ x: 0 }}
                     exit={{ x: "-100%" }}
                     transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    className="fixed inset-y-0 left-0 w-[min(320px,86vw)] h-[100dvh] max-h-[100dvh] bg-white text-[#040989] shadow-2xl z-[80] flex flex-col md:hidden border-r border-slate-200/80 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] relative overflow-hidden"
+                    className="fixed inset-y-0 left-0 w-[min(320px,86vw)] h-[100dvh] max-h-[100dvh] bg-white text-[#040989] shadow-2xl z-[80] flex flex-col md:hidden border-r border-slate-200/80 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] overflow-hidden"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-[#040989]/[0.04] via-[#040989]/[0.01] to-transparent pointer-events-none z-0" />
 
@@ -835,11 +862,124 @@ export function DashboardChrome({
               )}
             </AnimatePresence>
 
+            <AnimatePresence>
+              {isMobileSearchOpen && (
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Hisse ve Varlık Arama"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="fixed inset-0 z-[90] md:hidden bg-[#F5F7FA] dark:bg-[#02041A] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
+                >
+                  <div className="flex items-center justify-between px-4 h-14 border-b border-[#D6E4FF]/60 shrink-0">
+                    <span className="text-sm clash-title font-medium text-[#040989] dark:text-[#F5F7FA]">
+                      Hızlı Arama
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileSearchOpen(false)}
+                      aria-label="Aramayı kapat"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#040989] dark:text-[#F5F7FA] active:scale-95"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <div className="p-4 flex-1 overflow-y-auto">
+                    <GlobalSearch
+                      autoFocus
+                      placeholder="Hisse kodu, fon veya şirket ara..."
+                      onSelect={() => setIsMobileSearchOpen(false)}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             {!hideTopBar && <FinancialTicker />}
 
-            <div className="flex-1 bg-transparent p-0 relative min-w-0">
+            <div className="flex-1 bg-transparent p-0 pb-20 md:pb-0 relative min-w-0">
               {children}
             </div>
+
+            <nav
+              aria-label="Alt Mobil Menü"
+              className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#D6E4FF]/80 shadow-[0_-6px_24px_rgba(4,9,137,0.08)] pb-[env(safe-area-inset-bottom,0px)]"
+            >
+              <div className="grid grid-cols-5 items-stretch h-16 px-1">
+                <Link
+                  href="/dashboard"
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl transition-colors ${
+                    pathname === "/dashboard"
+                      ? "text-[#004BFA] dark:text-[#5B80FF]"
+                      : "text-slate-500 dark:text-[#D6E4FF]/70"
+                  }`}
+                >
+                  <Home className="w-5 h-5" />
+                  <span className="text-[10px] leading-none clash-subtitle">Özet</span>
+                </Link>
+
+                <Link
+                  href="/dashboard/portfolio"
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl transition-colors ${
+                    pathname.startsWith("/dashboard/portfolio") ||
+                    pathname.startsWith("/dashboard/report") ||
+                    pathname.startsWith("/ornek-portfoy")
+                      ? "text-[#004BFA] dark:text-[#5B80FF]"
+                      : "text-slate-500 dark:text-[#D6E4FF]/70"
+                  }`}
+                >
+                  <PieChart className="w-5 h-5" />
+                  <span className="text-[10px] leading-none clash-subtitle">Portföy</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setIsMobileSearchOpen(true)}
+                  aria-label="Hisse Ara"
+                  className="flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl text-[#004BFA] dark:text-[#5B80FF] active:scale-95 transition-transform"
+                >
+                  <span className="w-9 h-9 rounded-full bg-[#004BFA] text-white flex items-center justify-center shadow-md shadow-[#004BFA]/30 -mt-1">
+                    <Search className="w-4 h-4" />
+                  </span>
+                  <span className="text-[10px] leading-none clash-subtitle">Ara</span>
+                </button>
+
+                <Link
+                  href="/varlik"
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl transition-colors ${
+                    pathname === "/varlik" ||
+                    (pathname.startsWith("/varlik/") && !pathname.startsWith("/varlik/sektor")) ||
+                    pathname === "/dashboard/data" ||
+                    pathname.startsWith("/dashboard/varlik")
+                      ? "text-[#004BFA] dark:text-[#5B80FF]"
+                      : "text-slate-500 dark:text-[#D6E4FF]/70"
+                  }`}
+                >
+                  <LayoutGrid className="w-5 h-5" />
+                  <span className="text-[10px] leading-none clash-subtitle">Hisseler</span>
+                </Link>
+
+                <button
+                  ref={hamburgerRef}
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  aria-label="Menüyü aç"
+                  aria-expanded={isMobileMenuOpen}
+                  aria-controls="mobile-nav-drawer"
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl transition-colors ${
+                    isMobileMenuOpen
+                      ? "text-[#004BFA] dark:text-[#5B80FF]"
+                      : "text-slate-500 dark:text-[#D6E4FF]/70"
+                  }`}
+                >
+                  <Menu className="w-5 h-5" />
+                  <span className="text-[10px] leading-none clash-subtitle">Menü</span>
+                </button>
+              </div>
+            </nav>
           </main>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 // Dashboard v1.3.1 - Refined Top Section Faithful to Design Reference
 import { AuthComponent } from "@/components/ui/sign-up";
-import { TrendingUp, Activity, Newspaper, Loader2, ArrowRight } from "lucide-react";
+import { TrendingUp, Activity, Newspaper, Loader2, ArrowRight, Plus, Search, Calendar } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUser } from "@/components/providers/UserProvider";
@@ -91,7 +91,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] w-full mx-auto relative overflow-x-hidden font-clash">
+        <div className="flex flex-col min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] w-full mx-auto relative overflow-x-clip font-clash">
             <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-[#D6E4FF]/30 dark:bg-[#004BFA]/10 blur-[120px] pointer-events-none" />
 
             <div className="w-full max-w-[2500px] mx-auto px-2 min-[360px]:px-3 sm:px-6 md:px-8 xl:px-10 py-2 min-[360px]:py-3 lg:py-6 flex flex-col justify-between gap-3.5 sm:gap-5 xl:gap-6 relative z-10 flex-1 min-h-[calc(100vh-3.5rem)] pb-6 md:pb-10">
@@ -101,7 +101,7 @@ export default function DashboardPage() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white/60 backdrop-blur-md"
+                            className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white/60 backdrop-blur-md px-4"
                         >
                             <div className="w-full max-w-md p-8 sm:p-10 rounded-[2.5rem] bg-white border border-slate-100 text-[#040989] shadow-2xl text-center">
                                 <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 sm:mb-8 relative">
@@ -128,6 +128,46 @@ export default function DashboardPage() {
                     {/* 1. ÜST BÖLÜM: KULLANICININ HİÇBİR VARLIĞI YOKSA SADECE ÖRNEK PORTFÖY VE FİNAİ AKADEMİ */}
                     {!hasActiveAssets ? (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 xl:gap-5 items-stretch w-full">
+                            {/* Mobil Hızlı İşlem Butonları */}
+                            <div className="grid md:hidden grid-cols-4 gap-2">
+                                <Link
+                                    href="/dashboard/portfolio"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#004BFA] text-white flex items-center justify-center">
+                                        <Plus className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Varlık Ekle</span>
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => window.dispatchEvent(new CustomEvent("finai:open-mobile-search"))}
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Search className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Hisse Ara</span>
+                                </button>
+                                <Link
+                                    href="/takvim"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Calendar className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Takvim</span>
+                                </Link>
+                                <Link
+                                    href="/haberler"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Newspaper className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Haberler</span>
+                                </Link>
+                            </div>
                             <div id="finai-widget-sample-portfolio" className="flex flex-col min-w-0">
                                 <SamplePortfolioWidget />
                             </div>
@@ -139,6 +179,46 @@ export default function DashboardPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 xl:gap-5 items-stretch w-full">
                             <div id="finai-widget-summary" className="flex flex-col min-w-0 lg:col-span-12 xl:col-span-5 2xl:col-span-5">
                                 <DashboardSummaryCards />
+                            </div>
+                            {/* Mobil Hızlı İşlem Butonları (Bakiye kartının hemen altında) */}
+                            <div className="grid md:hidden grid-cols-4 gap-2">
+                                <Link
+                                    href="/dashboard/portfolio"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#004BFA] text-white flex items-center justify-center">
+                                        <Plus className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Varlık Ekle</span>
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => window.dispatchEvent(new CustomEvent("finai:open-mobile-search"))}
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Search className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Hisse Ara</span>
+                                </button>
+                                <Link
+                                    href="/takvim"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Calendar className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Takvim</span>
+                                </Link>
+                                <Link
+                                    href="/haberler"
+                                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-2xl bg-white border border-[#D6E4FF]/70 shadow-xs text-[#040989] active:scale-95 transition-transform min-h-[68px]"
+                                >
+                                    <span className="w-8 h-8 rounded-xl bg-[#D6E4FF]/60 text-[#040989] flex items-center justify-center">
+                                        <Newspaper className="w-4 h-4" />
+                                    </span>
+                                    <span className="text-[10px] clash-subtitle text-center leading-tight">Haberler</span>
+                                </Link>
                             </div>
                             <div id="finai-widget-allocation" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-3 2xl:col-span-3">
                                 <DynamicAssetAllocationContainer />
