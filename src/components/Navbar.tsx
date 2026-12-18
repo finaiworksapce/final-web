@@ -26,7 +26,7 @@ export default function Navbar() {
         const handleScroll = () => {
             setScrolled(window.scrollY > 20);
         };
-        window.addEventListener("scroll", handleScroll);
+        window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
@@ -39,15 +39,16 @@ export default function Navbar() {
 
     // SADECE Laptop/Desktop üst menüsü için ("Hakkımızda" çıkarılmış, mobil menüde korunuyor)
     const desktopNavItems = [
-        { name: 'Ana Sayfa', url: '/#hero', icon: Home },
-        { name: 'Özellikler', url: '/#features', icon: Compass },
-        { name: 'Merak Ettikleriniz', url: '/#faq', icon: Info },
+        { name: 'Ana Sayfa', shortName: 'Ana Sayfa', url: '/#hero', icon: Home },
+        { name: 'Özellikler', shortName: 'Özellikler', url: '/#features', icon: Compass },
+        { name: 'Hakkımızda', shortName: 'Hakkımızda', url: '/about', icon: Users, mobileOnly: true },
+        { name: 'Merak Ettikleriniz', shortName: 'SSS', url: '/#faq', icon: Info },
     ];
 
     if (isAuthPage) return null;
 
     return (
-        <div className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'py-3 sm:py-4 bg-white/80 backdrop-blur-md' : 'py-4 sm:py-6'}`}>
+        <div className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:py-4 bg-white/80 dark:bg-[#02041A]/85 backdrop-blur-md' : 'pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] sm:py-6'}`}>
             <div className="w-full px-4 sm:px-8 lg:px-12 relative flex items-center justify-between">
                 
                 {/* Sol Taraf - Logo */}
@@ -77,7 +78,7 @@ export default function Navbar() {
                                 <motion.a
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
-                                    className="cursor-pointer px-3 sm:px-4 py-1.5 text-xs sm:text-sm clash-subtitle text-[#0E1E38] hover:bg-[#78B8F5]/15 rounded-full border border-[#78B8F5] transition-all bg-white relative z-50 block whitespace-nowrap shadow-xs"
+                                    className="cursor-pointer px-2.5 sm:px-4 py-1.5 text-xs sm:text-sm clash-subtitle text-[#0E1E38] dark:text-white hover:bg-[#78B8F5]/15 dark:hover:bg-slate-800 rounded-full border border-[#78B8F5] dark:border-slate-600 transition-all bg-white dark:bg-slate-900/90 relative z-50 block whitespace-nowrap shadow-xs"
                                 >
                                     Giriş Yap
                                 </motion.a>
@@ -86,7 +87,7 @@ export default function Navbar() {
                                 <motion.a
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
-                                    className="cursor-pointer px-3 sm:px-4 py-1.5 text-xs sm:text-sm clash-subtitle text-white bg-[#0E1E38] hover:bg-[#102240] rounded-full shadow-sm transition-all relative z-50 hidden min-[400px]:block whitespace-nowrap"
+                                    className="cursor-pointer px-2.5 sm:px-4 py-1.5 text-xs sm:text-sm clash-subtitle text-white bg-[#0E1E38] hover:bg-[#102240] dark:bg-[#004BFA] dark:hover:bg-[#1D4ED8] dark:border dark:border-blue-400/30 rounded-full shadow-sm transition-all relative z-50 block whitespace-nowrap"
                                 >
                                     Kaydol
                                 </motion.a>

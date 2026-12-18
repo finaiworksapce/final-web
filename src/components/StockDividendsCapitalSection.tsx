@@ -199,7 +199,58 @@ export default function StockDividendsCapitalSection({
 
         {dividends.length > 0 ? (
           <>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/70">
+              {visibleDividends.map((item, idx) => (
+                <div
+                  key={`m-${item.tarih}-${idx}`}
+                  className={cn(
+                    "p-3.5 space-y-2",
+                    item.durum === "planlanan" && "bg-amber-50/50 dark:bg-amber-950/20"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#0E1E38] dark:text-white font-numbers">
+                      {item.tarih}
+                    </span>
+                    {item.durum === "planlanan" ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                        Planlanan
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Ödendi
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px] font-numbers">
+                    <div>
+                      <span className="block text-[10px] text-slate-400 font-clash">Hisse Başı</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatShareTL(item.hisseBasiTL)}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400 font-clash">Verim</span>
+                      <span className="text-[#0E1E38] dark:text-slate-200">{formatPct(item.verimPct)}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-slate-400 font-clash">Brüt / Net</span>
+                      <span className="text-slate-700 dark:text-slate-300">{formatPct(item.brutOranPct)} / {formatPct(item.netOranPct)}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/70 text-[11px] font-numbers">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-clash mr-1">Toplam:</span>
+                      <span className="text-[#0E1E38] dark:text-slate-200">{formatCompactTL(item.toplamTemettuTL)}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-400 font-clash mr-1">Dağıtma:</span>
+                      <span className="text-slate-600 dark:text-slate-300">{item.dagitmaOraniPct !== null ? `%${item.dagitmaOraniPct}` : "—"}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs tabular-nums">
                 <thead>
                   <tr className="bg-slate-50/90 dark:bg-[#0F1936] border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
@@ -333,7 +384,63 @@ export default function StockDividendsCapitalSection({
 
         {filteredCapitalEvents.length > 0 ? (
           <>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/70">
+              {visibleCapital.map((item, idx) => (
+                <div
+                  key={`mc-${item.tarih}-${item.tip}-${idx}`}
+                  className={cn(
+                    "p-3.5 space-y-2",
+                    item.durum === "planlanan" && "bg-amber-50/50 dark:bg-amber-950/20"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-[#0E1E38] dark:text-white font-numbers block">
+                        {item.tarih}
+                      </span>
+                      <span className="text-[11px] text-slate-600 dark:text-slate-300 block truncate">
+                        {item.tip}
+                      </span>
+                    </div>
+                    {item.durum === "planlanan" ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+                        Planlanan
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-[#040989] dark:text-blue-300 shrink-0">
+                        Tamamlandı
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px] font-numbers">
+                    <div>
+                      <span className="block text-[10px] text-slate-400 font-clash">Bedelli</span>
+                      <span className={item.bedelliOranPct > 0 ? "font-semibold text-amber-700 dark:text-amber-400" : "text-slate-400"}>
+                        {item.bedelliOranPct > 0 ? formatPct(item.bedelliOranPct) : "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400 font-clash">Bedelsiz İK</span>
+                      <span className={item.bedelsizIcKaynakOranPct > 0 ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-400"}>
+                        {item.bedelsizIcKaynakOranPct > 0 ? formatPct(item.bedelsizIcKaynakOranPct) : "—"}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-slate-400 font-clash">Bedelsiz Tem.</span>
+                      <span className={item.bedelsizTemettuOranPct > 0 ? "font-semibold text-blue-700 dark:text-blue-400" : "text-slate-400"}>
+                        {item.bedelsizTemettuOranPct > 0 ? formatPct(item.bedelsizTemettuOranPct) : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800/70 text-[11px] font-numbers">
+                    <span className="text-[10px] text-slate-400 font-clash">Yeni Sermaye</span>
+                    <span className="font-medium text-[#0E1E38] dark:text-slate-200">{formatCompactTL(item.bolunmeSonrasiSermayeTL)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs tabular-nums">
                 <thead>
                   <tr className="bg-slate-50/90 dark:bg-[#0F1936] border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">

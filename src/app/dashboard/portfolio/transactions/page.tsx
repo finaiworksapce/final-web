@@ -238,7 +238,60 @@ export default function PortfolioTransactionsPage() {
 
             {/* Table */}
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobil İşlem Kartları */}
+                <div className="md:hidden divide-y divide-slate-100">
+                    {loading ? (
+                        <div className="py-12 px-4 text-center text-slate-400 text-sm">
+                            İşlem geçmişi yükleniyor...
+                        </div>
+                    ) : filteredTransactions.length === 0 ? (
+                        <div className="py-12 px-4 text-center text-slate-400 text-sm">
+                            Seçilen filtrelerde herhangi bir finansal işlem kaydı bulunamadı.
+                        </div>
+                    ) : (
+                        filteredTransactions.map((tx) => (
+                            <div key={`m-${tx.id}`} className="p-3.5 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        {getTypeBadge(tx.transaction_type)}
+                                        <span className="text-sm font-medium text-[#0E1E38] truncate">
+                                            {tx.symbol}
+                                        </span>
+                                    </div>
+                                    <span className="text-[11px] text-slate-400 font-numbers shrink-0">
+                                        {formatDate(tx.transaction_date)}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-100 text-[11px] font-numbers">
+                                    <div className="min-w-0">
+                                        <span className="block text-[10px] text-slate-400 font-clash">Miktar / Birim</span>
+                                        <span className="text-slate-700 block truncate">
+                                            {tx.quantity > 0 ? `${tx.quantity.toLocaleString("tr-TR")} · ${formatCurrency(tx.unit_price)}` : "-"}
+                                        </span>
+                                    </div>
+                                    <div className="min-w-0">
+                                        <span className="block text-[10px] text-slate-400 font-clash">Net Tutar</span>
+                                        <span className="text-[#0E1E38] font-medium block truncate">
+                                            {formatCurrency(tx.net_amount)}
+                                        </span>
+                                    </div>
+                                    <div className="min-w-0 text-right">
+                                        <span className="block text-[10px] text-slate-400 font-clash">K/Z</span>
+                                        {tx.realized_pnl !== null ? (
+                                            <span className={cn("font-medium block truncate", tx.realized_pnl >= 0 ? "text-emerald-700" : "text-rose-600")}>
+                                                {tx.realized_pnl >= 0 ? "+" : ""}{formatCurrency(tx.realized_pnl)}
+                                            </span>
+                                        ) : (
+                                            <span className="text-slate-400">-</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-normal text-[#0E1E38]/70 uppercase tracking-wider">

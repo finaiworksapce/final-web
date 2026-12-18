@@ -48,7 +48,7 @@ export function FinancialTicker() {
 
     if (loading && data.length === 0) {
         return (
-            <div className="w-full h-9 min-[360px]:h-10 md:h-12 flex items-center justify-center space-x-3 bg-white border-b border-slate-200/80 text-[#0E1E38]">
+            <div className="hidden md:flex w-full h-12 items-center justify-center space-x-3 bg-white border-b border-slate-200/80 text-[#0E1E38]">
                 <Activity className="w-3.5 h-3.5 text-[#040989] animate-pulse" />
                 <span className="text-xs clash-subtitle font-[325] text-[#0E1E38]/70">Piyasa verileri yükleniyor...</span>
             </div>
@@ -56,7 +56,7 @@ export function FinancialTicker() {
     }
 
     return (
-        <div className="w-full bg-white border-b border-slate-200/80 text-[#0E1E38] relative h-9 min-[360px]:h-10 md:h-12 flex items-center overflow-x-auto scrollbar-none touch-pan-x overscroll-x-contain">
+        <div className="hidden md:flex w-full bg-white border-b border-slate-200/80 text-[#0E1E38] relative h-12 items-center overflow-x-auto scrollbar-none touch-pan-x overscroll-x-contain">
             <div className="flex items-center justify-start md:justify-evenly px-2.5 min-[360px]:px-4 py-1.5 min-[360px]:py-2 min-w-max md:w-full gap-3 min-[360px]:gap-4 md:gap-1.5 min-[360px]:gap-2">
                 {FIXED_SYMBOLS.map((sym, index) => {
                     const quote = data.find(q => 

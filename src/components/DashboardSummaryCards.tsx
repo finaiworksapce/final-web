@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Wallet, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
+import { Wallet, TrendingUp, TrendingDown } from "lucide-react";
 import { useUser } from "@/components/providers/UserProvider";
 
 const formatCurrency = (val: number) => {
@@ -116,19 +116,6 @@ export function DashboardSummaryCards({ layout = "grid", compact = false }: { la
                         <h3 className={`clash-subtitle font-[325] text-[#F5F7FA] tracking-tight ${compact ? 'text-[11px] min-[360px]:text-xs' : 'text-[11px] min-[360px]:text-xs sm:text-[13px]'}`}>
                             Toplam Varlık Değeri
                         </h3>
-                    </div>
-                    <div className="flex md:hidden items-center gap-1.5">
-                        <span className="text-[10px] font-numbers px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[#F5F7FA]">
-                            {effectiveAssets.length} Varlık
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => setIsBalanceHidden((prev) => !prev)}
-                            aria-label={isBalanceHidden ? "Bakiyeyi göster" : "Bakiyeyi gizle"}
-                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 border border-white/15 text-white active:scale-95 transition-transform"
-                        >
-                            {isBalanceHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
                     </div>
                 </div>
 

@@ -283,7 +283,26 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 
 @custom-variant dark (&:where(.dark, .dark *));
-@custom-variant mobile (@media (max-width: 700px));
+@custom-variant mobile (@media (max-width: 767.98px));
+
+/* Sadece mobil: iOS Safari otomatik yakınlaştırma engeli + okunabilir gövde ağırlığı + rehber balonu sınırı */
+@media (max-width: 767.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  :where(p, label, li) {
+    font-weight: 300;
+    font-variation-settings: 'wght' 300;
+  }
+
+  .driver-popover.finai-driver-popover {
+    max-width: calc(100vw - 24px) !important;
+    padding: 18px !important;
+  }
+}
 
 /* ==========================================================================
    FINAI THEME SYSTEM (LIGHT & DARK MODES)

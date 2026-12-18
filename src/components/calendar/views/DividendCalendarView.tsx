@@ -254,7 +254,87 @@ export function DividendCalendarView({
                     </div>
                 ) : (
                     <div className="w-full border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden">
-                        <div className="overflow-x-auto">
+                        {/* Mobile Compact Card View (< md) */}
+                        <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+                            {items.map((item, idx) => {
+                                const isAnnounced = isDividendDateAnnounced(item);
+                                const ts = getItemTimestamp(item, "paymentDate");
+                                const isPaid = isAnnounced && ts > 0 && ts < todayStart;
+                                const cleanSym = normalizeSymbol(item.symbol);
+                                const hasLink = Boolean(cleanSym && cleanSym !== "-");
+                                const formattedAmount =
+                                    item.netAmountFormatted ||
+                                    `${
+                                        item.netAmountPerShare
+                                            ? Number(item.netAmountPerShare).toLocaleString("tr-TR", {
+                                                  minimumFractionDigits: 2,
+                                                  maximumFractionDigits: 4,
+                                              })
+                                            : "0,00"
+                                    } ₺`;
+                                const formattedYield = `%${getItemYield(item).toLocaleString("tr-TR", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                })}`;
+                                const badgeClass = isPaid
+                                    ? "bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                    : !isAnnounced
+                                    ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                                    : "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]";
+
+                                return (
+                                    <div key={`m-${cleanSym}-${item.paymentDate}-${idx}`} className="p-3.5 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                <StockLogo symbol={item.symbol || ""} className="w-8 h-8 shrink-0" />
+                                                <div className="min-w-0">
+                                                    {hasLink ? (
+                                                        <Link
+                                                            href={isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`}
+                                                            className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block truncate"
+                                                        >
+                                                            {cleanSym}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block truncate">
+                                                            {item.symbol || "-"}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                                                        {item.companyName}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${badgeClass}`}>
+                                                {isPaid ? "Ödendi" : !isAnnounced ? "Açıklanmadı" : "Yaklaşan"}
+                                            </span>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/70 text-[11px]">
+                                            <div className="min-w-0">
+                                                <span className="block text-slate-400 text-[10px]">Tarih</span>
+                                                <span className="font-numbers text-[#0E1E38] dark:text-slate-200 block truncate">
+                                                    {isAnnounced ? item.paymentDate : "Açıklanmadı"}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <span className="block text-slate-400 text-[10px]">Net Tutar</span>
+                                                <span className="font-numbers font-medium text-[#0E1E38] dark:text-white block truncate">
+                                                    {formattedAmount}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0 text-right">
+                                                <span className="block text-slate-400 text-[10px]">Verim</span>
+                                                <span className="font-numbers font-medium text-emerald-600 dark:text-emerald-400 block truncate">
+                                                    {formattedYield}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">

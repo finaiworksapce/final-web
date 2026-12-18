@@ -1023,14 +1023,14 @@ export default function DetailedFinancialStatementsTable({
         <table className="w-full text-left border-collapse text-xs">
           <thead className="sticky top-0 z-20">
             <tr className="bg-slate-50 dark:bg-[#0E1833] border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              <th className="py-3 px-4 sticky left-0 z-30 bg-slate-50 dark:bg-[#0E1833] border-r border-slate-200/80 dark:border-slate-700 min-w-[260px] sm:min-w-[340px] text-xs font-semibold text-[#0E1E38] dark:text-white">
+              <th className="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-30 bg-slate-50 dark:bg-[#0E1833] border-r border-slate-200/80 dark:border-slate-700 min-w-[140px] max-w-[155px] sm:min-w-[340px] sm:max-w-none text-[11px] sm:text-xs font-semibold text-[#0E1E38] dark:text-white leading-tight">
                 {activeColumnHeading}
               </th>
               {orderedSelectedPeriods.map((pKey, idx) => (
                 <th
                   key={pKey}
                   className={cn(
-                    "py-3 px-4 text-right whitespace-nowrap tabular-nums min-w-[135px]",
+                    "py-2.5 px-2 sm:py-3 sm:px-4 text-right whitespace-nowrap tabular-nums min-w-[92px] sm:min-w-[135px]",
                     idx === 0 &&
                       "bg-blue-50/60 dark:bg-blue-950/30 text-[#0E1E38] dark:text-blue-200"
                   )}
@@ -1159,12 +1159,12 @@ export default function DetailedFinancialStatementsTable({
                       }
                       onMouseLeave={() => setActiveTooltip(null)}
                       className={cn(
-                        "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors",
+                        "py-2 px-2 sm:py-2.5 sm:px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 transition-colors min-w-[140px] max-w-[155px] sm:min-w-[340px] sm:max-w-none text-[11px] sm:text-xs leading-snug",
                         stickyBgClass,
                         tier === "grand" && "font-bold text-[#0E1E38] dark:text-white",
                         tier === "group" && "font-semibold text-[#0E1E38] dark:text-slate-100",
-                        tier === "sub" && "pl-6 font-normal text-slate-700 dark:text-slate-300",
-                        tier === "detail" && "pl-9 font-normal text-slate-600 dark:text-slate-400"
+                        tier === "sub" && "pl-3.5 sm:pl-6 font-normal text-slate-700 dark:text-slate-300",
+                        tier === "detail" && "pl-5 sm:pl-9 font-normal text-slate-600 dark:text-slate-400"
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">

@@ -62,7 +62,7 @@ export default function HomeClient() {
             ========================================================================= */}
         <section
           id="hero"
-          className="relative pt-32 sm:pt-40 lg:pt-44 pb-20 sm:pb-28 w-full border-b border-slate-200/80"
+          className="relative pt-24 sm:pt-40 lg:pt-44 pb-14 sm:pb-28 w-full border-b border-slate-200/80"
         >
           {/* Gradyan Renk Paleti Arka Plan Işık Efekti */}
           <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-[#004BFA]/10 via-[#5B80FF]/10 to-transparent blur-[140px] rounded-full pointer-events-none -z-0" />
@@ -75,17 +75,12 @@ export default function HomeClient() {
               {/* Sol Kolon: Büyük Başlık, Açıklama ve CTA (7 Kolon) */}
               <div className="lg:col-span-7 space-y-6 sm:space-y-8">
                 
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="space-y-3"
-                >
-                  <h1 className="text-4xl sm:text-5xl md:text-6xl xl:text-[66px] font-normal tracking-tight text-[#0E1E38] leading-[1.08] clash-title">
+                <div className="space-y-3">
+                  <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl md:text-6xl xl:text-[66px] font-normal tracking-tight text-[#0E1E38] leading-[1.08] clash-title">
                     Hiçbir şey bilmeseniz bile,{" "}
                     <span className="text-[#004BFA]">şirketleri günlük hayatın diliyle</span> anlayın.
                   </h1>
-                </motion.div>
+                </div>
 
                 <motion.p
                   initial={{ opacity: 0, y: 15 }}
@@ -127,7 +122,7 @@ export default function HomeClient() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.25 }}
-                className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 sm:gap-10 lg:pl-10 lg:border-l lg:border-slate-200/80 pt-4 lg:pt-2"
+                className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-2 gap-5 sm:gap-10 lg:pl-10 lg:border-l lg:border-slate-200/80 pt-2"
               >
                 <div className="space-y-1">
                   <span className="text-3xl sm:text-4xl lg:text-5xl font-normal text-[#0E1E38] block tracking-tight font-numbers">

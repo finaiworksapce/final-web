@@ -206,7 +206,31 @@ export default function StockOwnershipStructureCard({
 
           {/* SAĞ: KUTUSUZ TAM GENİŞLİK ORTAKLIK LİSTESİ & YABANCI ORANI ÖZETİ */}
           <div className="space-y-6">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-200/70 dark:divide-slate-800/70 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#0B1228]">
+              {slices.map((s) => (
+                <div key={`m-${s.ortak}`} className="p-3.5 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style={{ backgroundColor: s.color }} />
+                      <span className="text-xs font-medium text-[#0E1E38] dark:text-slate-100 leading-snug break-words">
+                        {s.displayName}
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold text-[#0E1E38] dark:text-white font-numbers whitespace-nowrap shrink-0">
+                      %{s.payOraniPct.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${Math.min(100, Math.max(2, s.payOraniPct))}%`, backgroundColor: s.color }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

@@ -10,6 +10,7 @@ import {
   Zap, 
   ShieldCheck, 
   ChevronRight,
+  ChevronDown,
   Newspaper,
   X,
   PieChart,
@@ -69,7 +70,7 @@ const TradingViewSymbolOverview = dynamic(
     loading: () => (
       <div
         aria-label="Hisse grafiği yükleniyor"
-        className="h-[460px] w-full rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 shadow-xl p-6 flex flex-col justify-between animate-pulse"
+        className="h-[340px] md:h-[460px] w-full rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-slate-800 shadow-xl p-4 md:p-6 flex flex-col justify-between animate-pulse"
       >
         <div className="flex items-center justify-between">
           <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
@@ -79,7 +80,7 @@ const TradingViewSymbolOverview = dynamic(
             <div className="h-6 w-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
           </div>
         </div>
-        <div className="h-[340px] w-full rounded-2xl bg-slate-100/80 dark:bg-slate-900/70" />
+        <div className="h-[230px] md:h-[340px] w-full rounded-2xl bg-slate-100/80 dark:bg-slate-900/70" />
       </div>
     ),
   }
@@ -288,6 +289,7 @@ export default function StockDetailClient({
 
   const [activeTimeframe, setActiveTimeframe] = useState("1G");
   const [activeNavTab, setActiveNavTab] = useState<NavTabType>(initialTab);
+  const [isMobileSectionOpen, setIsMobileSectionOpen] = useState(false);
   const [activeFinancialTab, setActiveFinancialTab] = useState<"income" | "balance" | "cashFlow">("income");
   const [statementPeriodType, setStatementPeriodType] = useState<"quarterly" | "annual">("quarterly");
   
@@ -917,78 +919,120 @@ export default function StockDetailClient({
       {/* ========================================================================= */}
       {/* 2. ORTA VE SAĞ İÇERİK ALANI (CLEAN #F8FAFC) */}
       {/* ========================================================================= */}
-      <main className="flex-1 bg-[#F8FAFC] dark:bg-[#02041A] min-h-screen p-4 sm:p-6 md:p-8 space-y-6 text-[#0E1E38] dark:text-[#F5F7FA] max-w-full overflow-hidden">
+      <main className="flex-1 bg-[#F8FAFC] dark:bg-[#02041A] min-h-screen px-4 pb-6 pt-[env(safe-area-inset-top,0px)] sm:px-6 md:p-8 space-y-5 md:space-y-6 text-[#0E1E38] dark:text-[#F5F7FA] max-w-full overflow-x-clip">
         
-        {/* MOBİL MODÜL GEZİNTİ PİLL BARI (YALNIZCA KÜÇÜK EKRANLARDA / md:hidden) */}
-        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-slate-200/80 scrollbar-none max-w-full">
-          <Link 
-            href={isDashboardRoute ? "/dashboard/data" : "/varlik"}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-normal border border-slate-200 shadow-sm shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#0E1E38]" />
-            Geri
-          </Link>
-          {navItems.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeNavTab === tab.id;
-            const mobileClass = cn(
-              "px-3 py-1.5 text-xs font-normal rounded-xl transition-all border whitespace-nowrap flex items-center gap-1.5 shadow-sm shrink-0",
-              isActive
-                ? "bg-[#0E1E38] text-white border-[#78B8F5]"
-                : "bg-white text-slate-600 border-slate-200"
-            );
-            const mobileContent = (
-              <>
-                <Icon className={cn("w-3.5 h-3.5", isActive ? "text-white" : "text-slate-400")} />
-                <span>{tab.label}</span>
-              </>
-            );
-
-            if (!isDashboardRoute && tab.id === "financials" && bilancoSummary && !isBilancoRoute) {
-              return (
-                <Link key={tab.id} href={`/varlik/${symbol}/bilanco`} className={mobileClass}>
-                  {mobileContent}
-                </Link>
-              );
-            }
-            if (!isDashboardRoute && tab.id === "ratios" && !isRakiplerRoute) {
-              return (
-                <Link key={tab.id} href={`/varlik/${symbol}/rakipler`} className={mobileClass}>
-                  {mobileContent}
-                </Link>
-              );
-            }
-            if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
-              return (
-                <Link key={tab.id} href={`/varlik/${symbol}/temettu`} className={mobileClass}>
-                  {mobileContent}
-                </Link>
-              );
-            }
-            if (!isDashboardRoute && tab.id === "ownership" && !isOrtaklikRoute) {
-              return (
-                <Link key={tab.id} href={`/varlik/${symbol}/ortaklik`} className={mobileClass}>
-                  {mobileContent}
-                </Link>
-              );
-            }
-            if (isSubSeoRoute && tab.id === "overview") {
-              return (
-                <Link key={tab.id} href={`/varlik/${symbol}`} className={mobileClass}>
-                  {mobileContent}
-                </Link>
-              );
-            }
+        {/* MOBİL SABİT ÜST ŞERİT + AÇILIR BÖLÜM SEÇİCİ (Yatay kaydırmasız) */}
+        <div className="md:hidden sticky top-0 z-30 -mx-4 px-3 py-2 bg-[#F8FAFC]/95 dark:bg-[#02041A]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800">
+          {(() => {
+            const activeTabObj = navItems.find((t) => t.id === activeNavTab) || navItems[0];
+            const ActiveIcon = activeTabObj.icon;
+            const livePrice = stockData?.currentPrice ?? BIST_REAL_PRICES[symbol]?.current;
             return (
-              <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id)}
-                className={mobileClass}
-              >
-                {mobileContent}
-              </button>
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2 min-h-[44px]">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Link
+                      href={isDashboardRoute ? "/dashboard/data" : "/varlik"}
+                      aria-label="Geri dön"
+                      className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white dark:bg-[#040989] text-[#0E1E38] dark:text-white border border-slate-200/80 dark:border-[#5B80FF]/30 shadow-2xs shrink-0 active:scale-95"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </Link>
+                    <StockLogo symbol={symbol} className="w-7 h-7 shrink-0 ring-1 ring-slate-200/80" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#0E1E38] dark:text-white leading-tight truncate">
+                        {symbol}
+                      </div>
+                      <div className="text-[11px] font-numbers text-slate-500 dark:text-[#D6E4FF] leading-tight truncate">
+                        {livePrice ? `${Number(livePrice).toFixed(2)} ₺` : "--- ₺"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileSectionOpen((prev) => !prev)}
+                    aria-expanded={isMobileSectionOpen}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-[#0E1E38] dark:bg-[#004BFA] text-white text-xs font-medium shadow-sm shrink-0 active:scale-95"
+                  >
+                    <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="max-w-[110px] truncate">{activeTabObj.label}</span>
+                    <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform duration-150", isMobileSectionOpen && "rotate-180")} />
+                  </button>
+                </div>
+
+                {isMobileSectionOpen && (
+                  <div className="mt-2 p-2 rounded-2xl bg-white dark:bg-[#040989] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-xl grid grid-cols-2 gap-1.5">
+                    {navItems.map((tab) => {
+                      const Icon = tab.icon;
+                      const isActive = activeNavTab === tab.id;
+                      const mobileClass = cn(
+                        "px-3 py-2.5 text-xs font-medium rounded-xl transition-all border flex items-center gap-2 min-h-[44px]",
+                        isActive
+                          ? "bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#5B80FF]"
+                          : "bg-slate-50/80 text-slate-700 border-slate-200/70 dark:bg-[#02041A]/50 dark:text-[#F5F7FA] dark:border-[#5B80FF]/20"
+                      );
+                      const mobileContent = (
+                        <>
+                          <Icon className={cn("w-4 h-4 shrink-0", isActive ? "text-white" : "text-[#004BFA] dark:text-[#78B8F5]")} />
+                          <span className="truncate">{tab.label}</span>
+                        </>
+                      );
+
+                      if (!isDashboardRoute && tab.id === "financials" && bilancoSummary && !isBilancoRoute) {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}/bilanco`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      if (!isDashboardRoute && tab.id === "ratios" && !isRakiplerRoute) {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}/rakipler`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      if (!isDashboardRoute && tab.id === "dividends" && !isTemettuRoute) {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}/temettu`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      if (!isDashboardRoute && tab.id === "ownership" && !isOrtaklikRoute) {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}/ortaklik`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      if (isSubSeoRoute && tab.id === "overview") {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setIsMobileSectionOpen(false);
+                            handleTabChange(tab.id);
+                          }}
+                          className={mobileClass}
+                        >
+                          {mobileContent}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
-          })}
+          })()}
         </div>
 
         {/* W7: KOŞULLU YAKLAŞAN BİLANÇO / TEMETTÜ TARİHİ ŞERİDİ (YALNIZCA PUBLIC & VERİSİ VARSA) */}
@@ -1081,7 +1125,7 @@ export default function StockDetailClient({
               <div className="space-y-3 pt-1 text-xs sm:text-[13px] font-normal leading-relaxed text-slate-200">
                 <p>
                   <strong className="text-white font-semibold">{fullName} ({symbol})</strong>, Borsa İstanbul bünyesinde{" "}
-                  <span className="text-blue-300 font-medium">{companyData?.sector || (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul"}</span> sektöründe işlem görmektedir. Şirket payları son seans itibarıyla{" "}
+                  <span className="text-sky-200 font-semibold">{companyData?.sector || (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul"}</span> sektöründe işlem görmektedir. Şirket payları son seans itibarıyla{" "}
                   <strong className="text-white">{stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} TL` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} TL` : "güncel piyasa fiyatı")}</strong> seviyesinden işlem görmüş olup, çeyreklik bilanço kârlılığı, özsermaye büyümesi ve nakit akım tabloları FinAi algoritmaları tarafından düzenli olarak analiz edilmektedir.
                 </p>
                 <p>
@@ -1096,7 +1140,7 @@ export default function StockDetailClient({
                         <button
                           type="button"
                           onClick={() => setIsAboutExpanded(false)}
-                          className="ml-2 font-bold text-blue-200 hover:text-white underline underline-offset-2 transition-colors cursor-pointer inline-flex items-center"
+                          className="ml-2 font-bold text-white hover:text-sky-200 underline underline-offset-2 transition-colors cursor-pointer inline-flex items-center"
                         >
                           (Daha Az Göster)
                         </button>
@@ -1108,7 +1152,7 @@ export default function StockDetailClient({
                       <button
                         type="button"
                         onClick={() => setIsAboutExpanded(true)}
-                        className="ml-2 font-bold text-blue-200 hover:text-white underline underline-offset-2 transition-colors cursor-pointer inline-flex items-center"
+                        className="ml-2 font-bold text-white hover:text-sky-200 underline underline-offset-2 transition-colors cursor-pointer inline-flex items-center"
                       >
                         ... Devamını Oku
                       </button>
@@ -1125,7 +1169,7 @@ export default function StockDetailClient({
                     .slice(0, 3)
                     .map((m) => (
                       <div key={m.key} className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-                        <div className="text-blue-200 text-[11px] mb-0.5 truncate">
+                        <div className="text-sky-100 text-[11px] mb-0.5 leading-tight line-clamp-2" title={`${m.label} (${bilancoSummary.latestPeriodShort})`}>
                           {m.label} ({bilancoSummary.latestPeriodShort})
                         </div>
                         <div className="text-xs sm:text-sm font-semibold text-white tabular-nums">

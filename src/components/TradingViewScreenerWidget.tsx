@@ -1155,7 +1155,75 @@ function TradingViewScreenerWidget({
         </div>
       ) : (
         <div className="w-full flex flex-col min-h-[360px]">
-          <div className="overflow-x-auto">
+          {/* MOBİL HİSSE KARTLARI (Excel tablosu yerine tüm değişkenler tek bakışta) */}
+          <div className="block md:hidden space-y-2.5">
+            {displayedStocks.map((item) => {
+              const priceCol = visibleColumns.find((c) => String(c.key) === "price");
+              const changeCol = visibleColumns.find((c) => String(c.key) === "changePercent");
+              const extraCols = visibleColumns.filter(
+                (c) => String(c.key) !== "price" && String(c.key) !== "changePercent"
+              );
+
+              return (
+                <div
+                  key={item.symbol}
+                  className="rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5"
+                >
+                  <Link
+                    href={`/varlik/${item.symbol}`}
+                    className="flex items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />
+                      <div className="min-w-0 flex-1">
+                        <span className="font-bold text-xs text-[#0E1E38] dark:text-white block truncate leading-tight">
+                          {item.symbol}
+                        </span>
+                        <span className="text-[11px] text-slate-500 truncate block leading-tight mt-0.5">
+                          {item.name}
+                        </span>
+                      </div>
+                    </div>
+
+                    {(priceCol || changeCol) && (
+                      <div className="text-right shrink-0">
+                        {priceCol && (
+                          <div className="text-xs font-semibold text-[#0E1E38] dark:text-white font-numbers">
+                            {priceCol.render(item)}
+                          </div>
+                        )}
+                        {changeCol && (
+                          <div className="text-[11px] font-numbers mt-0.5">
+                            {changeCol.render(item)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </Link>
+
+                  {extraCols.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
+                      {extraCols.map((col) => (
+                        <div
+                          key={String(col.key)}
+                          className="rounded-xl bg-slate-50/90 px-2.5 py-1.5 min-w-0"
+                        >
+                          <span className="text-[10px] text-slate-400 block truncate leading-tight">
+                            {col.label}
+                          </span>
+                          <div className="text-[11px] text-[#0E1E38] dark:text-[#F5F7FA] mt-0.5 truncate [&>*]:truncate [&>*]:max-w-full">
+                            {col.render(item)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="border-b border-slate-200/80 dark:border-[#5B80FF]/30 text-[11px] font-medium text-slate-500 dark:text-slate-300 select-none">
                 <tr>
@@ -1254,8 +1322,9 @@ function TradingViewScreenerWidget({
                 ))}
               </tbody>
             </table>
+          </div>
 
-            {!searchQuery.trim() &&
+          {!searchQuery.trim() &&
               appliedFilterCount === 0 &&
               filteredAndSortedStocks.length > visibleLimit && (
                 <div className="flex justify-center pt-5 pb-2">
@@ -1271,7 +1340,6 @@ function TradingViewScreenerWidget({
                   </button>
                 </div>
               )}
-          </div>
         </div>
       )}
 

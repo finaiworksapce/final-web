@@ -115,11 +115,13 @@ export default function DashboardPage() {
                 </AnimatePresence>
 
                 {/* Header Welcome Area (Zodiak Hierarchy 500/325/225 + 60-30-10) */}
-                <div className="relative z-10 mb-2 flex items-center justify-between gap-4 flex-wrap">
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-                        Hoş Geldiniz, {userName || userEmail?.split('@')[0] || "Salih KAVAKCI"}
+                <div className="relative z-10 mb-1 md:mb-2 flex items-center justify-between gap-2 md:gap-4 flex-nowrap md:flex-wrap min-w-0">
+                    <h1 className="text-base min-[360px]:text-lg sm:text-3xl lg:text-4xl clash-title font-[500] text-[#040989] dark:text-[#F5F7FA] tracking-tight truncate min-w-0 flex-1 md:flex-none">
+                        Hoş Geldiniz, {userName || userEmail?.split('@')[0] || "Yatırımcı"}
                     </h1>
-                    <DashboardTour hasActiveAssets={hasActiveAssets} news={news} />
+                    <div className="shrink-0">
+                        <DashboardTour hasActiveAssets={hasActiveAssets} news={news} />
+                    </div>
                 </div>
 
                 {/* UNIFIED RESPONSIVE LAYOUT (250px to 2500px) */}

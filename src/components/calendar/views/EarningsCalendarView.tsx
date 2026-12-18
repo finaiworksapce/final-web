@@ -236,7 +236,76 @@ export function EarningsCalendarView({
                     </div>
                 ) : (
                     <div className="w-full border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden">
-                        <div className="overflow-x-auto">
+                        {/* Mobile Compact Card View (< md) */}
+                        <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+                            {items.map((item, idx) => {
+                                const now = new Date();
+                                const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                                const ts = getItemTimestamp(item, "earningsDate");
+                                const isAnnounced = ts > 0 ? ts < todayStart : item.daysLeft !== undefined && item.daysLeft < 0;
+                                const isToday = ts > 0 && ts >= todayStart && ts < todayStart + 24 * 60 * 60 * 1000;
+                                const cleanSym = normalizeSymbol(item.symbol);
+                                const hasLink = Boolean(cleanSym && cleanSym !== "-");
+
+                                return (
+                                    <div key={`m-${cleanSym}-${item.earningsDate}-${idx}`} className="p-3.5 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                <StockLogo symbol={item.symbol || ""} className="w-8 h-8 shrink-0" />
+                                                <div className="min-w-0">
+                                                    {hasLink ? (
+                                                        <Link
+                                                            href={isPublic ? `/varlik/${cleanSym}/bilanco` : `/dashboard/varlik/${cleanSym}`}
+                                                            className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block truncate"
+                                                        >
+                                                            {cleanSym}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="font-numbers text-xs font-semibold text-[#0E1E38] dark:text-white block truncate">
+                                                            {item.symbol || "-"}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                                                        {item.companyName}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <span
+                                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
+                                                    isAnnounced
+                                                        ? "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
+                                                        : "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                                                }`}
+                                            >
+                                                {isAnnounced ? "Açıklandı" : "Bekleniyor"}
+                                            </span>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/70 text-[11px]">
+                                            <div className="min-w-0">
+                                                <span className="block text-slate-400 text-[10px]">Dönem</span>
+                                                <span className="font-numbers text-[#0E1E38] dark:text-slate-200 block truncate">
+                                                    {item.period || "2026/3Ç"}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <span className="block text-slate-400 text-[10px]">Tarih</span>
+                                                <span className="font-numbers text-slate-700 dark:text-slate-300 block truncate">
+                                                    {item.earningsDate || "Belirtilmedi"}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0 text-right">
+                                                <span className="block text-slate-400 text-[10px]">Kalan Süre</span>
+                                                <span className="font-numbers text-slate-600 dark:text-slate-400 block truncate">
+                                                    {isToday ? "Bugün" : item.daysLeft !== undefined && item.daysLeft > 0 ? `${item.daysLeft} gün` : isAnnounced ? "Açıklandı" : "Yakında"}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">

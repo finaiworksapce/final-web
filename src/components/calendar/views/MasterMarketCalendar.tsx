@@ -1013,10 +1013,10 @@ export function MasterMarketCalendar({
                     >
                         {/* MONTHLY FULL-WIDTH GRID VIEW */}
                         {viewMode === "monthly" && (
-                            <div className="w-full overflow-x-auto">
+                            <div className="w-full md:overflow-x-auto">
                                 <div
-                                    className={`${
-                                        isDayPanelOpen ? "min-w-[600px]" : "min-w-[760px]"
+                                    className={`w-full ${
+                                        isDayPanelOpen ? "md:min-w-[600px]" : "md:min-w-[760px]"
                                     } border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#050A24]`}
                                 >
                                     {/* Day of week header */}
@@ -1024,7 +1024,7 @@ export function MasterMarketCalendar({
                                         {WEEKDAYS.map((day, idx) => (
                                             <div
                                                 key={day}
-                                                className={`py-2.5 px-2 text-center text-xs sm:text-[13px] font-medium text-[#0E1E38] dark:text-slate-200 ${
+                                                className={`py-2 md:py-2.5 px-0.5 md:px-2 text-center text-[11px] md:text-[13px] font-medium text-[#0E1E38] dark:text-slate-200 ${
                                                     idx >= 5
                                                         ? "bg-[#EEF3FB]/80 dark:bg-slate-900/90"
                                                         : ""
@@ -1034,14 +1034,12 @@ export function MasterMarketCalendar({
                                                         : ""
                                                 }`}
                                             >
-                                                <span className={isDayPanelOpen ? "hidden xl:inline" : ""}>
+                                                <span className={isDayPanelOpen ? "hidden xl:inline" : "hidden md:inline"}>
                                                     {day}
                                                 </span>
-                                                {isDayPanelOpen && (
-                                                    <span className="xl:hidden">
-                                                        {WEEKDAYS_SHORT[idx]}
-                                                    </span>
-                                                )}
+                                                <span className={isDayPanelOpen ? "xl:hidden" : "md:hidden"}>
+                                                    {WEEKDAYS_SHORT[idx]}
+                                                </span>
                                             </div>
                                         ))}
                                     </div>
@@ -1061,7 +1059,7 @@ export function MasterMarketCalendar({
                                                     key={idx}
                                                     type="button"
                                                     onClick={() => handleDayCellClick(cell.date)}
-                                                    className={`min-h-[108px] lg:min-h-[122px] p-2.5 text-left align-top flex flex-col justify-start gap-1.5 transition-colors cursor-pointer relative ${
+                                                    className={`min-h-[54px] md:min-h-[108px] lg:min-h-[122px] p-1 md:p-2.5 text-left align-top flex flex-col items-center md:items-start justify-start gap-1 md:gap-1.5 transition-colors cursor-pointer relative ${
                                                         colIndex > 0
                                                             ? "border-l border-slate-200/70 dark:border-slate-800"
                                                             : ""
@@ -1078,9 +1076,9 @@ export function MasterMarketCalendar({
                                                     }`}
                                                 >
                                                     {/* Day Number */}
-                                                    <div className="flex items-center justify-between w-full">
+                                                    <div className="flex items-center justify-center md:justify-between w-full">
                                                         <span
-                                                            className={`font-numbers text-xs sm:text-[13px] leading-none inline-flex items-center justify-center ${
+                                                            className={`font-numbers text-[11px] md:text-[13px] leading-none inline-flex items-center justify-center ${
                                                                 isTodayCell
                                                                     ? "w-6 h-6 rounded-full bg-[#2563EB] text-white font-semibold"
                                                                     : cell.isCurrentMonth
@@ -1092,9 +1090,21 @@ export function MasterMarketCalendar({
                                                         </span>
                                                     </div>
 
-                                                    {/* Category Event Lines */}
+                                                    {/* Mobil: Kompakt renkli noktalar */}
                                                     {lines.length > 0 && (
-                                                        <div className="w-full space-y-1.5 mt-0.5">
+                                                        <div className="flex md:hidden items-center justify-center flex-wrap gap-1 mt-auto pb-0.5">
+                                                            {lines.slice(0, 4).map((line) => (
+                                                                <span
+                                                                    key={line.category}
+                                                                    className={`w-1.5 h-1.5 rounded-full ${line.barColor}`}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Masaüstü: Category Event Lines */}
+                                                    {lines.length > 0 && (
+                                                        <div className="hidden md:block w-full space-y-1.5 mt-0.5">
                                                             {lines.slice(0, 3).map((line) => (
                                                                 <div
                                                                     key={line.category}

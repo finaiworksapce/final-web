@@ -659,7 +659,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/90 dark:bg-[#0F1936] border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <th className="py-3 px-4 sticky left-0 z-10 bg-slate-50 dark:bg-[#0F1936] min-w-[170px] border-r border-slate-200/60 dark:border-slate-800">
+                <th className="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-slate-50 dark:bg-[#0F1936] min-w-[115px] max-w-[130px] sm:min-w-[170px] sm:max-w-none border-r border-slate-200/60 dark:border-slate-800">
                   Hisse
                 </th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">
@@ -786,7 +786,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                 >
                   <td
                     className={cn(
-                      "py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800",
+                      "py-2 px-2.5 sm:py-2.5 sm:px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 max-w-[130px] sm:max-w-none",
                       peer.isCurrent
                         ? "bg-blue-50 dark:bg-[#102045] border-l-[3px] border-l-[#0E1E38]"
                         : "bg-white dark:bg-[#0B1228]"
@@ -916,7 +916,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
             {/* SABİT SEKTÖR MEDYANI & ORTALAMASI SATIRLARI */}
             <tfoot className="tabular-nums border-t-2 border-slate-200 dark:border-slate-700">
               <tr className="bg-[#0E1E38]/[0.05] dark:bg-blue-950/50 font-semibold text-[#0E1E38] dark:text-blue-200">
-                <td className="py-2.5 px-4 sticky left-0 z-10 bg-[#f1f4f9] dark:bg-[#0E1C3D] border-r border-slate-200/60 dark:border-slate-800">
+                <td className="py-2 px-2.5 sm:py-2.5 sm:px-4 sticky left-0 z-10 bg-[#f1f4f9] dark:bg-[#0E1C3D] border-r border-slate-200/60 dark:border-slate-800 max-w-[130px] sm:max-w-none">
                   Sektör Medyanı
                 </td>
                 <td className="py-2.5 px-3 text-right text-slate-400">—</td>
@@ -949,7 +949,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                 )}
               </tr>
               <tr className="bg-slate-50/70 dark:bg-[#0B1228] text-slate-600 dark:text-slate-400 border-t border-slate-200/70 dark:border-slate-800">
-                <td className="py-2.5 px-4 sticky left-0 z-10 bg-slate-50 dark:bg-[#0B1228] border-r border-slate-200/60 dark:border-slate-800 font-medium">
+                <td className="py-2 px-2.5 sm:py-2.5 sm:px-4 sticky left-0 z-10 bg-slate-50 dark:bg-[#0B1228] border-r border-slate-200/60 dark:border-slate-800 font-medium max-w-[130px] sm:max-w-none">
                   Sektör Ortalaması
                 </td>
                 <td className="py-2.5 px-3 text-right text-slate-400">—</td>

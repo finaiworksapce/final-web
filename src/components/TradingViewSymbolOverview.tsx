@@ -89,8 +89,16 @@ export function TradingViewSymbolOverview({
   const areaSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
 
-  // Dynamic canvas height based on component height prop
-  const chartHeight = typeof height === "number" ? Math.max(280, height - 110) : 340;
+  // Dynamic canvas height based on component height prop (compact on mobile)
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  useEffect(() => {
+    const update = () => setIsMobileViewport(window.innerWidth < 768);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  const desktopChartHeight = typeof height === "number" ? Math.max(280, height - 110) : 340;
+  const chartHeight = isMobileViewport ? 230 : desktopChartHeight;
 
   // Fetch Yahoo Finance data via /api/bist/stock
   const fetchData = useCallback(async (range: string, signal?: AbortSignal) => {
