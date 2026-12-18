@@ -190,7 +190,7 @@ export const AuthComponent = ({ brandName = "FinAi", className, onAuthSuccess }:
     };
 
     return (
-        <div className={cn("flex min-h-screen w-full font-sans tracking-tight items-center justify-center relative overflow-x-hidden p-4 sm:p-8 bg-[#f8fafc]", className)}>
+        <div className={cn("flex min-h-screen w-full font-sans tracking-tight items-center justify-center relative overflow-x-clip p-4 sm:p-8 bg-[#f8fafc]", className)}>
             
             {/* === ULTRA PREMIUM LIGHT MESH BACKGROUND (Stripe / Vercel Style) === */}
             <div className="absolute inset-0 z-0 overflow-hidden">

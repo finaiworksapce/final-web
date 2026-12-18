@@ -344,7 +344,7 @@ export function BudgetRuleBalancer() {
   }
 
   return (
-    <div className="w-full space-y-8 font-clash text-[#0E1E38] select-none overflow-x-hidden">
+    <div className="w-full space-y-8 font-clash text-[#0E1E38] select-none overflow-x-clip">
       {/* ÖNERİ 3: ÖNCEKİ HAFTALARDA DEĞİŞİKLİK ALGILANDIĞINDA CANLI SENKRONİZASYON UYARISI */}
       {hasUpstreamDrift && (
         <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

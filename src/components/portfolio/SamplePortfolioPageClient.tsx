@@ -326,7 +326,7 @@ export default function SamplePortfolioPage() {
   }, [currentTelemetry]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] w-full mx-auto relative overflow-x-hidden font-clash pb-20">
+    <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] w-full mx-auto relative overflow-x-clip font-clash pb-20">
       
       {/* AI Loop Ambient Işık Efektleri (Sabit & yalnızca masaüstünde — mobilde sonsuz blur animasyonunu kapatır) */}
       <div

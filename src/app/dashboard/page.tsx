@@ -47,6 +47,7 @@ export default function DashboardPage() {
     }, [globalNews, news.length]);
 
     useEffect(() => {
+        if (globalNews && globalNews.length > 0) return;
         const fetchNews = async () => {
             try {
                 const url = user?.id ? `/api/news?userId=${user.id}` : `/api/news`;

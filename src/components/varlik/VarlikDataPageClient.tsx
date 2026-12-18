@@ -682,7 +682,9 @@ export default function AssetsPage({
 
     useEffect(() => {
         fetchLivePrices();
-        const interval = setInterval(fetchLivePrices, 60000);
+        const interval = setInterval(() => {
+            if (typeof document === "undefined" || !document.hidden) fetchLivePrices();
+        }, 60000);
 
         if (typeof window !== "undefined") {
             const params = new URLSearchParams(window.location.search);
@@ -819,7 +821,7 @@ export default function AssetsPage({
     };
 
     return (
-        <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] space-y-6 w-full max-w-full overflow-x-hidden">
+        <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] space-y-6 w-full max-w-full overflow-x-clip">
             
             {/* ========================================================================= */}
             {/* 1. BÖLÜM: ÜST YARI — AYLIK EN ÇOK KAZANDIRAN HİSSELER (CANLI) & GÜNÜN ENLERİ */}
@@ -878,31 +880,30 @@ export default function AssetsPage({
                                     ))
                                 ) : (
                                     topMonthlyStocks.map((stock, idx) => {
-                                        const barPct = Math.max(8, Math.min(96, (Math.max(0, stock.perf1M) / monthlyMaxScale) * 100));
+                                        const barPct = Math.max(8, Math.min(92, (Math.max(0, stock.perf1M) / monthlyMaxScale) * 100));
+                                        const barHeightPx = Math.max(16, Math.round((barPct / 100) * 185));
                                         const isTopThree = idx < 3;
 
                                         return (
                                             <Link
                                                 key={stock.symbol}
                                                 href={`/varlik/${stock.symbol}`}
-                                                title={`${stock.symbol} (${stock.name}): +%${stock.perf1M.toFixed(1)} (1A)`}
+                                                title={`${stock.symbol} (${stock.name}): +%${stock.perf1M.toFixed(1).replace(".", ",")} (1A)`}
                                                 className="group h-full flex flex-col justify-end items-center outline-none"
                                             >
-                                                <motion.div
-                                                    initial={{ height: 0 }}
-                                                    animate={{ height: `${barPct}%` }}
-                                                    transition={{ duration: 0.65, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                                <div
+                                                    style={{ height: `${barHeightPx}px` }}
                                                     className={cn(
-                                                        "relative w-full max-w-[46px] rounded-t-lg transition-all duration-200 shadow-xs group-hover:shadow-md group-hover:brightness-110",
+                                                        "relative w-full max-w-[46px] rounded-t-lg transition-[height,filter,box-shadow] duration-300 shadow-xs group-hover:shadow-md group-hover:brightness-110",
                                                         isTopThree
                                                             ? "bg-gradient-to-t from-[#02041A] via-[#040989] to-[#2563EB]"
                                                             : "bg-gradient-to-t from-[#071B42] via-[#0E2B5D] to-[#3B82F6]"
                                                     )}
                                                 >
                                                     <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-[#0E1E38] group-hover:text-[#040989] tabular-nums whitespace-nowrap">
-                                                        +%{stock.perf1M.toFixed(1)}
+                                                        +%{stock.perf1M.toFixed(1).replace(".", ",")}
                                                     </span>
-                                                </motion.div>
+                                                </div>
                                             </Link>
                                         );
                                     })

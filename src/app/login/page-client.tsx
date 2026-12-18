@@ -31,16 +31,34 @@ function LoginContent() {
   const { addToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   
-  const isRegisterTab = searchParams.get('tab') === 'register';
-  const [isLoginMode, setIsLoginMode] = useState(!isRegisterTab);
+  const initialTab = searchParams.get('tab');
+  const [isLoginMode, setIsLoginMode] = useState(initialTab !== 'register');
 
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
-  const [isForgotPasswordMode, setIsForgotPasswordMode] = useState(false);
+  const [isForgotPasswordMode, setIsForgotPasswordMode] = useState(initialTab === 'forgot');
   const [isOtpSuccess, setIsOtpSuccess] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
   const [emailValue, setEmailValue] = useState("");
   const [emailError, setEmailError] = useState("");
+  // Mod değişiminde sayfa başlığını ve URL parametresini senkronize et
+  useEffect(() => {
+    if (isVerifyingOtp) {
+      document.title = "E-posta Doğrulama | FinAI";
+      return;
+    }
+    if (isForgotPasswordMode) {
+      document.title = "Şifremi Unuttum | FinAI";
+      window.history.replaceState(null, "", "/login?tab=forgot");
+    } else if (!isLoginMode) {
+      document.title = "Kayıt Ol | FinAI";
+      window.history.replaceState(null, "", "/login?tab=register");
+    } else {
+      document.title = "Giriş Yap | FinAI";
+      window.history.replaceState(null, "", "/login");
+    }
+  }, [isLoginMode, isForgotPasswordMode, isVerifyingOtp]);
+
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
 
   useEffect(() => {
@@ -351,7 +369,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center bg-background"><div className="animate-pulse flex space-x-4"><div className="rounded-full bg-slate-200 h-10 w-10"></div><div className="flex-1 space-y-6 py-1"><div className="h-2 bg-slate-200 rounded"></div><div className="space-y-3"><div className="grid grid-cols-3 gap-4"><div className="h-2 bg-slate-200 rounded col-span-2"></div><div className="h-2 bg-slate-200 rounded col-span-1"></div></div></div></div></div></div>}>
+    <Suspense fallback={<div className="flex h-dvh items-center justify-center bg-background"><div className="animate-pulse flex space-x-4"><div className="rounded-full bg-slate-200 h-10 w-10"></div><div className="flex-1 space-y-6 py-1"><div className="h-2 bg-slate-200 rounded"></div><div className="space-y-3"><div className="grid grid-cols-3 gap-4"><div className="h-2 bg-slate-200 rounded col-span-2"></div><div className="h-2 bg-slate-200 rounded col-span-1"></div></div></div></div></div></div>}>
       <LoginContent />
     </Suspense>
   );

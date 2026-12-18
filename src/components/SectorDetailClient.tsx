@@ -247,7 +247,9 @@ export default function SectorDetailClient({
         // sessiz geç, mevcut canlı veriyi koru
       }
     };
-    const timer = setInterval(refresh, 60_000);
+    const timer = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) refresh();
+    }, 60_000);
     return () => {
       active = false;
       clearInterval(timer);
@@ -409,7 +411,7 @@ export default function SectorDetailClient({
     searchQuery.trim() ? arr : arr.slice(0, visibleLimit);
 
   return (
-    <div className="w-full max-w-full px-3 sm:px-5 md:px-6 pt-3 pb-10 min-h-screen bg-[#F8FAFC] space-y-6 overflow-x-hidden">
+    <div className="w-full max-w-full px-3 sm:px-5 md:px-6 pt-3 pb-10 min-h-screen bg-[#F8FAFC] space-y-6 overflow-x-clip">
       {/* ===================================================================== */}
       {/* 1. ÜST BAR + %100 GENİŞLİKTE TRADINGVIEW TARZI TREEMAP ISI HARİTASI   */}
       {/* ===================================================================== */}
@@ -475,9 +477,9 @@ export default function SectorDetailClient({
             const st = rect.stock;
             const val = st[heatTf];
             const area = rect.w * rect.h;
-            const showLarge = area >= 180 && rect.w >= 11 && rect.h >= 22;
-            const showMedium = !showLarge && area >= 65 && rect.w >= 7 && rect.h >= 16;
-            const showSmall = !showLarge && !showMedium && area >= 24 && rect.w >= 4.5 && rect.h >= 10;
+            const showLarge = area >= 180 && rect.w >= 11 && rect.h >= 20;
+            const showMedium = !showLarge && area >= 55 && rect.w >= 6.5 && rect.h >= 12;
+            const showSmall = !showLarge && !showMedium && area >= 18 && rect.w >= 4 && rect.h >= 7.5;
             const showTiny = !showLarge && !showMedium && !showSmall && area >= 7 && rect.w >= 2.5 && rect.h >= 5;
 
             return (
@@ -500,7 +502,7 @@ export default function SectorDetailClient({
                   <div className="flex flex-col items-center justify-center text-center px-2">
                     <StockLogo
                       symbol={st.symbol}
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full ring-2 ring-white/25 shadow-md mb-2"
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white ring-2 ring-white/25 shadow-md mb-2"
                     />
                     <span className="font-bold text-sm sm:text-lg tracking-tight leading-none">
                       {st.symbol}
@@ -515,7 +517,7 @@ export default function SectorDetailClient({
                   <div className="flex flex-col items-center justify-center text-center px-1">
                     <StockLogo
                       symbol={st.symbol}
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full ring-1 ring-white/25 mb-1"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white ring-1 ring-white/25 mb-1"
                     />
                     <span className="font-bold text-xs sm:text-sm tracking-tight leading-none">
                       {st.symbol}
@@ -937,38 +939,7 @@ export default function SectorDetailClient({
 
         {/* TAB 1: CANLI FİYAT & GETİRİ */}
         {tableTab === "live" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {displaySlice(sortedLive).map((st) => (
-              <Link
-                key={`ml-${st.symbol}`}
-                href={`/varlik/${st.symbol}`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <StockLogo symbol={st.symbol} className="w-7 h-7 rounded-full shrink-0 bg-white ring-1 ring-slate-200/80" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0E1E38] truncate leading-tight">{st.symbol}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{st.name}</p>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0 font-numbers">
-                    <div className="text-xs font-bold text-[#0E1E38]">{fmtPrice(st.price)}</div>
-                    <div className={cn("text-[11px] font-semibold", st.change1D !== null && st.change1D > 0 ? "text-emerald-600" : st.change1D !== null && st.change1D < 0 ? "text-rose-600" : "text-slate-400")}>
-                      {fmtPct(st.change1D, true, 2)}
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">1H / 1A</span><span className="text-slate-700">{fmtPct(st.perf1W, true, 1)} · {fmtPct(st.perf1M, true, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Hacim</span><span className="text-slate-700">{fmtCompactTL(st.volumeTL)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1 text-right"><span className="block text-[9px] text-slate-400 font-clash">Piyasa Değ.</span><span className="text-[#0E1E38] font-medium">{fmtCompactTL(st.marketCap)}</span></div>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1065,41 +1036,11 @@ export default function SectorDetailClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* TAB 2: DEĞERLEME & ÇARPANLAR */}
         {tableTab === "valuation" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {displaySlice(sortedVal).map((st) => (
-              <Link
-                key={`mv-${st.symbol}`}
-                href={`/varlik/${st.symbol}`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <StockLogo symbol={st.symbol} className="w-7 h-7 rounded-full shrink-0 bg-white ring-1 ring-slate-200/80" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0E1E38] truncate leading-tight">{st.symbol}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{st.name}</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-semibold text-[#0E1E38] font-numbers shrink-0">{fmtCompactTL(st.marketCap)}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">F/K</span><span className="text-slate-700 font-semibold">{fmtMult(st.pe)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">PD/DD</span><span className="text-slate-700 font-semibold">{fmtMult(st.pb)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">FD/FAVÖK</span><span className="text-slate-600">{fmtMult(st.evEbitda)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">ROE</span><span className={cn("font-semibold", st.roe !== null && st.roe > 0 ? "text-emerald-600" : st.roe !== null && st.roe < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(st.roe, false, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Temettü</span><span className="text-[#0E1E38] font-semibold">{fmtPct(st.dividendYield, false, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Yabancı %</span><span className="text-blue-700 font-semibold">{fmtPct(st.foreignRatio, false, 1)}</span></div>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1210,40 +1151,11 @@ export default function SectorDetailClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* TAB 3: RESMİ BİLANÇO */}
         {tableTab === "bilanco" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {displaySlice(sortedBilanco).map((st) => (
-              <Link
-                key={`mb-${st.symbol}`}
-                href={`/varlik/${st.symbol}/bilanco`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <StockLogo symbol={st.symbol} className="w-7 h-7 rounded-full shrink-0 bg-white ring-1 ring-slate-200/80" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0E1E38] truncate leading-tight">{st.symbol}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{st.name}</p>
-                    </div>
-                  </div>
-                  <span className={cn("text-xs font-bold font-numbers shrink-0", st.netProfit !== null && st.netProfit > 0 ? "text-emerald-600" : st.netProfit !== null && st.netProfit < 0 ? "text-rose-600" : "text-slate-400")}>
-                    {fmtCompactTL(st.netProfit)}
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Satış</span><span className="text-slate-700">{fmtCompactTL(st.revenue)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Özkaynak</span><span className="text-[#0E1E38] font-medium">{fmtCompactTL(st.equity)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1 text-right"><span className="block text-[9px] text-slate-400 font-clash">Kâr Büy.</span><span className={cn("font-semibold", st.netIncomeGrowth !== null && st.netIncomeGrowth > 0 ? "text-emerald-600" : st.netIncomeGrowth !== null && st.netIncomeGrowth < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(st.netIncomeGrowth, true, 1)}</span></div>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1351,7 +1263,6 @@ export default function SectorDetailClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* İlk 10 Hisse -> Her Tıkta +20 Hisse Aç */}

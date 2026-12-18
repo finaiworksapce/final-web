@@ -41,14 +41,9 @@ import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import halkarzAboutDb from "@/data/halkarz_about_db.json";
-import StockKeyStatisticsSection from "@/components/StockKeyStatisticsSection";
-import StockSectorPeersSection, { prefetchSectorPeers } from "@/components/StockSectorPeersSection";
-import StockDividendsCapitalSection from "@/components/StockDividendsCapitalSection";
-import StockOwnershipStructureCard from "@/components/StockOwnershipStructureCard";
 import { prefetchKurumsalDataset } from "@/lib/use-kurumsal-dataset";
 import StockLogo from "@/components/StockLogo";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
-import DetailedFinancialStatementsTable from "@/components/DetailedFinancialStatementsTable";
 import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
 import StockBilancoSeoSummary from "@/components/StockBilancoSeoSummary";
 import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
@@ -60,6 +55,35 @@ import {
   type SymbolCalendarAlert,
 } from "@/lib/seo-bilanco-shared";
 import { sectorMapping } from "@/data/sectorMapping";
+
+const TabSectionSkeleton = () => (
+  <div className="h-[320px] w-full rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-slate-800 p-6 animate-pulse flex flex-col gap-4">
+    <div className="h-5 w-44 rounded bg-slate-200 dark:bg-slate-800" />
+    <div className="h-24 w-full rounded-2xl bg-slate-100 dark:bg-slate-900/70" />
+    <div className="h-32 w-full rounded-2xl bg-slate-100 dark:bg-slate-900/70" />
+  </div>
+);
+
+const StockKeyStatisticsSection = dynamic(
+  () => import("@/components/StockKeyStatisticsSection"),
+  { loading: () => <TabSectionSkeleton /> }
+);
+const StockSectorPeersSection = dynamic(
+  () => import("@/components/StockSectorPeersSection"),
+  { loading: () => <TabSectionSkeleton /> }
+);
+const StockDividendsCapitalSection = dynamic(
+  () => import("@/components/StockDividendsCapitalSection"),
+  { loading: () => <TabSectionSkeleton /> }
+);
+const StockOwnershipStructureCard = dynamic(
+  () => import("@/components/StockOwnershipStructureCard"),
+  { loading: () => <TabSectionSkeleton /> }
+);
+const DetailedFinancialStatementsTable = dynamic(
+  () => import("@/components/DetailedFinancialStatementsTable"),
+  { loading: () => <TabSectionSkeleton /> }
+);
 
 // Mobil Core Web Vitals / LCP & INP optimizasyonu: ağır canvas grafik kütüphanesi (lightweight-charts)
 // ilk boyama JS paketinden ayrılıp sabit yükseklikli (CLS=0) iskelet ile yüklenir.
@@ -256,7 +280,7 @@ export default function StockDetailClient({
   const sidebarSlotRef = useRef<HTMLDivElement>(null);
   const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
 
-  // Sol menünün sayfayı aşağı kaydırırken ekranda sabit kalması (overflow-x-hidden ata katmanından bağımsız)
+  // Sol menünün sayfayı aşağı kaydırırken ekranda sabit kalması (overflow-x-clip ata katmanından bağımsız)
   useEffect(() => {
     const updateLeft = () => {
       if (sidebarSlotRef.current) {
@@ -284,7 +308,7 @@ export default function StockDetailClient({
   // Temettü, Ortaklık ve Sektör verilerini arka planda önceden ısıt (sekmelere 0 ms anlık geçiş)
   useEffect(() => {
     prefetchKurumsalDataset(symbol);
-    prefetchSectorPeers(symbol);
+    import("@/components/StockSectorPeersSection").then((m) => m.prefetchSectorPeers(symbol)).catch(() => {});
   }, [symbol]);
 
   const [activeTimeframe, setActiveTimeframe] = useState("1G");
@@ -695,7 +719,7 @@ export default function StockDetailClient({
     fetchNews();
 
     const intervalId = setInterval(() => {
-      fetchStockData(activeTimeframe, true);
+      if (typeof document === "undefined" || !document.hidden) fetchStockData(activeTimeframe, true);
     }, 60000);
 
     return () => {

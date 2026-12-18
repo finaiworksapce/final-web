@@ -579,7 +579,9 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .pointer-events-none.rounded-full[class*="blur-[150px]"],
   .pointer-events-none.rounded-full[class*="blur-[160px]"],
   .pointer-events-none.rounded-full[class*="blur-[180px]"],
-  .pointer-events-none.rounded-full[class*="blur-[200px]"] {
+  .pointer-events-none.rounded-full[class*="blur-[200px]"],
+  .pointer-events-none.rounded-full.blur-3xl,
+  .pointer-events-none.rounded-full.blur-2xl {
     display: none !important;
   }
 
@@ -593,6 +595,11 @@ img, svg, video, canvas, audio, iframe, embed, object {
   [class*="backdrop-blur-xl"] {
     backdrop-filter: blur(6px) !important;
     -webkit-backdrop-filter: blur(6px) !important;
+  }
+
+  [class*="backdrop-blur-md"] {
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
   }
 }
 

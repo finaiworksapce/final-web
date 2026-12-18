@@ -27,7 +27,11 @@ export function FinancialTicker() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const desktopMq = typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)") : null;
+
         async function fetchData() {
+            if (desktopMq && !desktopMq.matches) return;
+            if (typeof document !== "undefined" && document.hidden) return;
             try {
                 const res = await fetch(`/api/finance?symbols=${FIXED_SYMBOLS.join(",")}`);
                 const json = await res.json();

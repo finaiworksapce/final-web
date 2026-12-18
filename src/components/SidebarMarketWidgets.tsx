@@ -34,8 +34,11 @@ function SidebarMarketWidgetsComponent() {
 
     useEffect(() => {
         let isMounted = true;
+        const desktopMq = typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)") : null;
 
         async function fetchMarketData() {
+            if (desktopMq && !desktopMq.matches) return;
+            if (typeof document !== "undefined" && document.hidden) return;
             try {
                 const res = await fetch("/api/finance?symbols=XU100.IS,ALTIN,TRY=X,EURTRY=X,BTC-USD");
                 if (!res.ok) return;

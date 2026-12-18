@@ -160,7 +160,7 @@ export default function OnboardingPageClient() {
   // Tam Ekran Hızlı Varlık Konsolu
   if (isAssetTerminalOpen) {
     return (
-      <div className="w-screen h-screen h-[100dvh] overflow-hidden">
+      <div className="w-screen h-dvh h-[100dvh] overflow-hidden">
         <FullScreenAssetTerminal
           onComplete={handleFinishWithCustomAssets}
           onBack={() => setIsAssetTerminalOpen(false)}
@@ -173,7 +173,7 @@ export default function OnboardingPageClient() {
   const progressRatio = ((currentStepIndex + 1) / (totalQuestions + 1)) * 100;
 
   return (
-    <div className="w-screen h-screen h-[100dvh] bg-[#F5F7FA] text-[#040989] flex flex-col justify-between overflow-hidden select-none">
+    <div className="w-screen h-dvh h-[100dvh] bg-[#F5F7FA] text-[#040989] flex flex-col justify-between overflow-hidden select-none">
       {/* ÜST KOMUTA ÇUBUĞU (Header Bar - Ortalı & Uzatılmış İlerleme Çubuğu) */}
       <header className="h-16 sm:h-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-5 sm:px-8 lg:px-10 flex items-center justify-between shrink-0 z-30 relative">
         {/* Sol: Logo */}

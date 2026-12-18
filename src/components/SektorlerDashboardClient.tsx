@@ -444,7 +444,7 @@ export default function SektorlerDashboardClient({
       : [];
 
   return (
-    <div className="px-3 sm:px-5 md:px-6 pt-3 pb-8 min-h-screen bg-[#F8FAFC] space-y-5 w-full max-w-full overflow-x-hidden">
+    <div className="px-3 sm:px-5 md:px-6 pt-3 pb-8 min-h-screen bg-[#F8FAFC] space-y-5 w-full max-w-full overflow-x-clip">
       {/* ===================================================================== */}
       {/* 1. EN ÜST: BIST PİYASA DEĞERİ SEKTÖR AĞIRLIĞI (KUTUSUZ + ANİMASYONLU) */}
       {/* Kaydırma olmadan alttaki Yıllık Getiriler & Günün Enleri ile sığar    */}
@@ -1040,46 +1040,7 @@ export default function SektorlerDashboardClient({
 
         {/* TAB 1: ÇOKLU ZAMAN DİLİMİ GETİRİ MATRİSİ */}
         {screenerTab === "returns" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {(showAllSectors || searchQuery.trim() || selectedSectorSlug
-              ? sortedReturnRows
-              : sortedReturnRows.slice(0, 20)
-            ).map((sec) => (
-              <Link
-                key={`mr-${sec.slug}`}
-                href={`/varlik/sektor/${sec.slug}`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#0E1E38] truncate">
-                    {sec.name} <span className="text-[10px] font-normal text-slate-400">({sec.stockCount})</span>
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-numbers shrink-0">{fmtCompactTL(sec.totalMarketCap)}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  {(
-                    [
-                      ["1G", sec.change1D, 2],
-                      ["1H", sec.perf1W, 1],
-                      ["1A", sec.perf1M, 1],
-                      ["3A", sec.perf3M, 1],
-                      ["YBB", sec.perfYTD, 1],
-                      ["1Y", sec.perf1Y, 1]
-                    ] as Array<[string, number | null, number]>
-                  ).map(([label, val, dec]) => (
-                    <div key={label} className="rounded-lg bg-slate-50 px-2 py-1 flex items-center justify-between gap-1">
-                      <span className="text-[10px] text-slate-400 font-clash">{label}</span>
-                      <span className={cn("font-semibold", val !== null && val > 0 ? "text-emerald-600" : val !== null && val < 0 ? "text-rose-600" : "text-slate-400")}>
-                        {fmtPct(val, true, dec)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1173,40 +1134,11 @@ export default function SektorlerDashboardClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* TAB 2: DEĞERLEME & ÇARPANLAR */}
         {screenerTab === "valuation" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {(showAllSectors || searchQuery.trim() || selectedSectorSlug
-              ? sortedRatioRows
-              : sortedRatioRows.slice(0, 20)
-            ).map((sec) => (
-              <Link
-                key={`mv-${sec.slug}`}
-                href={`/varlik/sektor/${sec.slug}`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#0E1E38] truncate">
-                    {sec.name} <span className="text-[10px] font-normal text-slate-400">({sec.stockCount})</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-[#0E1E38] font-numbers shrink-0">{fmtCompactTL(sec.totalMarketCap)}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">F/K</span><span className="text-slate-700 font-semibold">{fmtMult(sec.avgPE)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">PD/DD</span><span className="text-slate-700 font-semibold">{fmtMult(sec.avgPB)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">FD/FAVÖK</span><span className="text-slate-600">{fmtMult(sec.avgEvEbitda)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">ROE</span><span className={cn("font-semibold", sec.avgROE !== null && sec.avgROE > 0 ? "text-emerald-600" : sec.avgROE !== null && sec.avgROE < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(sec.avgROE, false, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Net Marj</span><span className={cn(sec.avgNetMargin !== null && sec.avgNetMargin > 0 ? "text-emerald-600" : sec.avgNetMargin !== null && sec.avgNetMargin < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(sec.avgNetMargin, false, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="block text-[9px] text-slate-400 font-clash">Cari Oran</span><span className="text-slate-600">{fmtMult(sec.avgCurrentRatio)}</span></div>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1312,38 +1244,11 @@ export default function SektorlerDashboardClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* TAB 3: BÜYÜME, TEMETTÜ & YABANCI PAYI */}
         {screenerTab === "growth" && (
-          <>
-          <div className="md:hidden space-y-2.5">
-            {(showAllSectors || searchQuery.trim() || selectedSectorSlug
-              ? sortedGrowthRows
-              : sortedGrowthRows.slice(0, 20)
-            ).map((sec) => (
-              <Link
-                key={`mg-${sec.slug}`}
-                href={`/varlik/sektor/${sec.slug}`}
-                className="block rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#0E1E38] truncate">
-                    {sec.name} <span className="text-[10px] font-normal text-slate-400">({sec.stockCount})</span>
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-numbers shrink-0">{fmtCompactTL(sec.totalVolumeTL)}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-numbers">
-                  <div className="rounded-lg bg-slate-50 px-2.5 py-1 flex justify-between"><span className="text-[10px] text-slate-400 font-clash">Ciro Büy.</span><span className={cn("font-semibold", sec.avgRevenueGrowth !== null && sec.avgRevenueGrowth > 0 ? "text-emerald-600" : sec.avgRevenueGrowth !== null && sec.avgRevenueGrowth < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(sec.avgRevenueGrowth, true, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2.5 py-1 flex justify-between"><span className="text-[10px] text-slate-400 font-clash">Net Kâr Büy.</span><span className={cn("font-semibold", sec.avgNetIncomeGrowth !== null && sec.avgNetIncomeGrowth > 0 ? "text-emerald-600" : sec.avgNetIncomeGrowth !== null && sec.avgNetIncomeGrowth < 0 ? "text-rose-600" : "text-slate-400")}>{fmtPct(sec.avgNetIncomeGrowth, true, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2.5 py-1 flex justify-between"><span className="text-[10px] text-slate-400 font-clash">Temettü</span><span className="font-semibold text-[#0E1E38]">{fmtPct(sec.avgDividendYield, false, 1)}</span></div>
-                  <div className="rounded-lg bg-slate-50 px-2.5 py-1 flex justify-between"><span className="text-[10px] text-slate-400 font-clash">Yabancı %</span><span className="font-semibold text-blue-700">{fmtPct(sec.avgForeignRatio, false, 1)}</span></div>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-semibold">
@@ -1437,7 +1342,6 @@ export default function SektorlerDashboardClient({
               </tbody>
             </table>
           </div>
-          </>
         )}
 
         {/* İlk 20 Sektör -> Ortada "Daha Fazlası İçin" Butonu */}

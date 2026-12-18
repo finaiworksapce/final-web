@@ -47,7 +47,7 @@ export default function HomeClient() {
   return (
     <div
       ref={containerRef}
-      className="min-h-screen w-full bg-white text-slate-800 relative font-clash overflow-x-hidden selection:bg-blue-100 selection:text-[#0E1E38]"
+      className="min-h-screen w-full bg-white text-slate-800 relative font-clash overflow-x-clip selection:bg-blue-100 selection:text-[#0E1E38]"
     >
       {/* Sayfa Zemini */}
       <div className="fixed inset-0 pointer-events-none -z-10 bg-white" />

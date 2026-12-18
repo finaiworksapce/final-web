@@ -31,11 +31,12 @@ function countInNext7Days(items: any[], matcher: (item: any, d: Date) => boolean
 }
 
 export const revalidate = 1800;
+export const fetchCache = "force-cache";
 
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "Borsa İstanbul Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Ekonomi | FinAI",
+  title: "Borsa İstanbul Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Ekonomi",
   description:
     "Borsa İstanbul bilanço tarihleri, 2026 temettü ödemeleri, aktif halka arzlar ve kritik ekonomik veri gündemini FinAI Genel Piyasa Takvimi ile tek ekranda takip edin.",
   alternates: { canonical: `${baseUrl}/takvim` },

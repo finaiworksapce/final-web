@@ -24,6 +24,7 @@ import {
 import hubSummaryData from "@/data/bilanco-hub-summary.json";
 
 export const revalidate = 1800;
+export const fetchCache = "force-cache";
 
 const baseUrl = "https://finaiworkspace.com";
 
@@ -75,7 +76,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   ekonomi: {
     slug: "ekonomi",
     tab: "economic",
-    title: "Ekonomik Takvim 2026: TCMB, Fed, Enflasyon ve Makro Veriler | FinAI",
+    title: "Ekonomik Takvim 2026: TCMB, Fed, Enflasyon ve Makro Veriler",
     description:
       "TCMB faiz kararları, TÜİK enflasyon verileri, ABD Fed ve küresel makroekonomik açıklamaları canlı beklenti ve önem derecesiyle takip edin.",
     widgetCategory: "ekonomi",
@@ -83,7 +84,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   temettu: {
     slug: "temettu",
     tab: "dividends",
-    title: "2026 Temettü Takvimi: En Yüksek Temettü Veren BIST Hisseleri | FinAI",
+    title: "2026 Temettü Takvimi: En Yüksek Temettü Veren BIST Hisseleri",
     description:
       "Borsa İstanbul şirketlerinin 2026 temettü dağıtım tarihleri, en yüksek temettü verimi oranları ve hisse başı brüt/net nakit tutarları tek tabloda.",
     widgetCategory: "temettu",
@@ -91,14 +92,14 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   bilanco: {
     slug: "bilanco",
     tab: "earnings",
-    title: "2026 Bilanço Takvimi ve Son Açıklanan BIST Bilançoları | FinAI",
+    title: "2026 Bilanço Takvimi ve Son Açıklanan BIST Bilançoları",
     description:
       "Borsa İstanbul şirketlerinin 2026 çeyreklik bilanço açıklama tarihleri, son açıklanan bilançolar, net kâr/satış artışları ve resmi mali tablo analizleri.",
   },
   "halka-arz": {
     slug: "halka-arz",
     tab: "ipo",
-    title: "2026 Halka Arz Takvimi: Talep Toplama Tarihleri ve Fiyatlar | FinAI",
+    title: "2026 Halka Arz Takvimi: Talep Toplama Tarihleri ve Fiyatlar",
     description:
       "SPK onaylı güncel halka arzlar, talep toplama tarihleri, halka arz fiyatları, lot dağılımı ve borsada işlem başlangıç takvimi.",
     widgetCategory: "halka-arz",
@@ -116,7 +117,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { type } = await params;
   const cfg = TAKVIM_CONFIG[type as TakvimSlug];
-  if (!cfg) return { title: "Takvim | FinAI" };
+  if (!cfg) return { title: "Takvim" };
 
   const canonical = `${baseUrl}/takvim/${cfg.slug}`;
   return {
@@ -124,7 +125,7 @@ export async function generateMetadata({
     description: cfg.description,
     alternates: { canonical },
     openGraph: {
-      title: cfg.title,
+      title: `${cfg.title} | FinAI`,
       description: cfg.description,
       url: canonical,
       siteName: "FinAI",

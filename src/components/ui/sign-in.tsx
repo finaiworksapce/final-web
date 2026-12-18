@@ -118,8 +118,10 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   isLoading = false
 }) => {
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordValue, setPasswordValue] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [formError, setFormError] = useState("");
   
   // LEGAL MODAL STATE
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
@@ -153,8 +155,44 @@ export const SignInPage: React.FC<SignInPageProps> = ({
 
   const handleActionSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setFormError("");
     if (isCheckingEmail) return;
     if (emailError) return;
+
+    const formData = new FormData(e.currentTarget);
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
+
+    if (!isLoginMode) {
+      const firstName = String(formData.get("firstName") || "").trim();
+      const lastName = String(formData.get("lastName") || "").trim();
+      const confirmPassword = String(formData.get("confirmPassword") || "");
+      if (!firstName || !lastName) {
+        setFormError("Lütfen ad ve soyad alanlarını doldurun.");
+        return;
+      }
+      if (!email || !email.includes("@")) {
+        setFormError("Lütfen geçerli bir e-posta adresi girin.");
+        return;
+      }
+      if (password.length < 8) {
+        setFormError("Şifreniz en az 8 karakter olmalıdır.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setFormError("Girdiğiniz şifreler eşleşmiyor.");
+        return;
+      }
+    } else {
+      if (!email || !email.includes("@")) {
+        setFormError("Lütfen geçerli bir e-posta adresi girin.");
+        return;
+      }
+      if (!password) {
+        setFormError("Lütfen şifrenizi girin.");
+        return;
+      }
+    }
     
     if (!isLoginMode && !termsAccepted) {
       setPendingSubmitEvent(e);
@@ -208,12 +246,12 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row font-clash w-full bg-white text-[#0E1E38] selection:bg-blue-100 selection:text-[#0E1E38]">
+    <div className="min-h-dvh flex flex-col lg:flex-row font-clash w-full bg-white text-[#0E1E38] selection:bg-blue-100 selection:text-[#0E1E38]">
       
       {/* =========================================================================
           SOL KOLON: GİRİŞ / KAYIT FORMU (TEMİZ, BEYAZ, BORDERLESS)
           ========================================================================= */}
-      <section className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 min-h-screen">
+      <section className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 min-h-dvh">
         
         {/* Üst Navigasyon / Geri Dön */}
         <div>
@@ -299,7 +337,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                   </label>
                   <CleanInputWrapper>
                     <input
-                      name="otpCode"
+                      name="otpCode" inputMode="numeric" autoComplete="one-time-code"
                       type="text"
                       maxLength={8}
                       required
@@ -334,7 +372,12 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 </div>
               </form>
             ) : (
-              <form key={isLoginMode ? "login" : "register"} className="space-y-4" onSubmit={handleActionSubmit}>
+              <form key={isLoginMode ? "login" : "register"} noValidate className="space-y-4" onSubmit={handleActionSubmit}>
+                {formError && (
+                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                    {formError}
+                  </div>
+                )}
                 
                 {/* Ad & Soyad (Sadece Kayıt Modu) */}
                 {!isLoginMode && (
@@ -412,12 +455,20 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                        aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
+                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </CleanInputWrapper>
+
+                  {/* Şifre Kuralları (Sadece Kayıt - Önceden Bilgi) */}
+                  {!isLoginMode && !passwordValue && (
+                    <p className="text-[11px] text-slate-500 mt-1.5">
+                      En az 8 karakter; büyük harf, rakam ve özel karakter kullanmanız önerilir.
+                    </p>
+                  )}
 
                   {/* Şifre Güç Göstergesi (Sadece Kayıt) */}
                   {!isLoginMode && passwordValue && (
@@ -444,13 +495,23 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                       Şifre Tekrar
                     </label>
                     <CleanInputWrapper>
-                      <input
-                        name="confirmPassword"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        placeholder="••••••••"
-                        className="w-full bg-transparent text-sm p-3.5 sm:p-4 rounded-xl focus:outline-none text-[#0E1E38] placeholder:text-slate-400"
-                      />
+                      <div className="relative">
+                        <input
+                          name="confirmPassword"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          required
+                          placeholder="••••••••"
+                          className="w-full bg-transparent text-sm p-3.5 sm:p-4 pr-11 rounded-xl focus:outline-none text-[#0E1E38] placeholder:text-slate-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          aria-label={showConfirmPassword ? "Şifre tekrarını gizle" : "Şifre tekrarını göster"}
+                          className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
                     </CleanInputWrapper>
                   </div>
                 )}

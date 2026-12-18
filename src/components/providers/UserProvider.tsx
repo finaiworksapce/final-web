@@ -103,17 +103,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (isAuthenticated && globalNews.length === 0) {
             prefetchNews();
-            // Refresh news every 30 mins in background (longer interval to protect quota)
-            const interval = setInterval(prefetchNews, 30 * 60 * 1000);
+            // Refresh news every 30 mins in background (pause when tab is hidden)
+            const interval = setInterval(() => {
+                if (typeof document === "undefined" || !document.hidden) {
+                    prefetchNews();
+                }
+            }, 30 * 60 * 1000);
             return () => clearInterval(interval);
         }
     }, [isAuthenticated, globalNews.length]);
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            prefetchMonthlyReport();
-        }
-    }, [isAuthenticated, user?.id]);
+    // Aylık rapor artık dashboard'da gösterilmediği için her sayfada otomatik ön yükleme yapılmaz.
 
     // Her 60 saniyede bir canlı fiyatları ve portföy istatistiklerini arka planda güncelle
     useEffect(() => {
@@ -135,7 +135,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         refreshDashboardData();
 
         const interval = setInterval(() => {
-            refreshDashboardData();
+            if (typeof document === "undefined" || !document.hidden) {
+                refreshDashboardData();
+            }
         }, 60000);
         return () => clearInterval(interval);
     }, [isAuthenticated]);

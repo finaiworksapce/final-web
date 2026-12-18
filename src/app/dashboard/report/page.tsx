@@ -232,7 +232,7 @@ export default function FinAiReportViewPage() {
     }, [chartData]);
 
     return (
-        <div className="w-full min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/30 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] p-3 sm:p-6 lg:p-8 space-y-6 relative overflow-x-hidden font-clash">
+        <div className="w-full min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/30 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/30 text-[#040989] dark:text-[#F5F7FA] p-3 sm:p-6 lg:p-8 space-y-6 relative overflow-x-clip font-clash">
             
             {/* AMBİANS ARKA PLAN RGB IŞIKLARI (Beyazlığı kıran lüks FinAi atmosferi) */}
             <div className="absolute top-[-5%] left-[-5%] w-[45%] h-[45%] rounded-full bg-[#D6E4FF]/30 dark:bg-[#004BFA]/10 blur-[140px] pointer-events-none" />

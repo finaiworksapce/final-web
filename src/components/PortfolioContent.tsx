@@ -2649,7 +2649,7 @@ export default function PortfolioPage() {
 
             case 'extremes':
                 return (
-                    <div className="bg-white border border-slate-200/80 rounded-[1.75rem] p-4 sm:p-6 lg:p-7 shadow-[0_18px_55px_-28px_rgba(14,30,56,0.24)] w-full overflow-x-hidden">
+                    <div className="bg-white border border-slate-200/80 rounded-[1.75rem] p-4 sm:p-6 lg:p-7 shadow-[0_18px_55px_-28px_rgba(14,30,56,0.24)] w-full overflow-x-clip">
                         {/* ÜST BİLGİ VE ZAMAN PERİYODU SEÇİCİLERİ */}
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-3.5 mb-6 border-b border-slate-200/70 gap-4">
                             <div className="min-w-0">
@@ -2678,7 +2678,7 @@ export default function PortfolioPage() {
                         </div>
 
                         {/* LİSTELEME (TEK VARLIK: SOLDA CETVEL, SAĞDA ANALİZ METNİ + DİĞER HİSSE ÖNERİLERİ) */}
-                        <div className="w-full overflow-x-hidden">
+                        <div className="w-full overflow-x-clip">
                             {extremesEntries.length === 0 ? (
                                 <p className="text-xs sm:text-[13px] font-normal text-slate-500 py-6 text-center leading-relaxed tracking-normal">Analiz verisi yükleniyor...</p>
                             ) : (() => {
