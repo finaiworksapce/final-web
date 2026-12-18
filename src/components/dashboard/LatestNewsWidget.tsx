@@ -22,7 +22,7 @@ export function LatestNewsWidget({ news }: LatestNewsWidgetProps) {
     const newsList = Array.isArray(news) ? news.slice(0, 5) : [];
 
     return (
-        <div className="bg-white rounded-2xl min-[360px]:rounded-3xl p-3 min-[360px]:p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between h-full">
+        <div className="bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between h-full">
             {/* 1. Başlık Alanı */}
             <div className="flex items-center justify-between pb-3 border-b border-[#D6E4FF]/50 shrink-0 mb-3">
                 <div className="flex items-center gap-2">

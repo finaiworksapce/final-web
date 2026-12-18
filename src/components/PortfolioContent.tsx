@@ -17,6 +17,7 @@ import { HalkarzEarningsItem } from "@/app/api/halkarz-earnings/route";
 import { generateDynamicAnalysis } from "@/utils/riskAnalyzer";
 import { sectorMapping, getAssetSector } from "@/data/sectorMapping";
 import PortfolioDistributionTutorial from "@/components/portfolio/distribution/PortfolioDistributionTutorial";
+import { FINAI_PIE_COLORS } from "@/lib/chart-colors";
 
 // Şirket Amblem / Logo Bileşeni (Kendi Depomuzda Saklanan Yerel Resmi Şirket Amblemleri)
 function AssetLogo({ symbol, className = "w-10 h-10" }: { symbol: string; className?: string }) {
@@ -440,19 +441,8 @@ export default function PortfolioPage() {
         mass: 1.1
     }), []);
 
-    // CANLI VE ÇEŞİTLİ RENK PALETİ
-    const VIBRANT_CHART_COLORS = [
-        "#FFB703", // Canlı Sarı
-        "#E63946", // Canlı Kırmızı
-        "#2A9D8F", // Zümrüt Yeşili
-        "#F4A261", // Canlı Turuncu
-        "#9D4EDD", // Parlak Mor
-        "#00B4D8", // Turkuaz Mavi
-        "#F72585", // Canlı Pembe
-        "#4361EE", // Elektrik Mavisi
-        "#38B000", // Fıstık Yeşili
-        "#7209B7"  // Koyu Mor
-    ];
+    // MERKEZİ ANA RENK PALETİ
+    const VIBRANT_CHART_COLORS = [...FINAI_PIE_COLORS];
 
     // Group assets by symbol
     const groupedAssets = useMemo(() => {
@@ -2245,7 +2235,7 @@ export default function PortfolioPage() {
                         'Sağlık': '#ef4444', // Parlak Kırmızı
                         'Nakit': '#0d9488' // Zümrüt / Teal
                     };
-                    const fallbackHex = ['#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#3b82f6', '#84cc16'];
+                    const fallbackHex = [...FINAI_PIE_COLORS];
                     const sectorColorMap: Record<string, string> = {};
                     sortedSectors.forEach((sec, idx) => {
                         sectorColorMap[sec.name] = SECTOR_COLORS_HEX[sec.name] || fallbackHex[idx % fallbackHex.length];

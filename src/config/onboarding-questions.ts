@@ -690,8 +690,8 @@ export function calculateDynamicStrategy(
       name: stockSector1Name,
       shortName: stockSector1Name.split(" ")[0],
       value: stockSector1Weight,
-      color: "#004BFA",
-      glow: "rgba(0, 75, 250, 0.4)",
+      color: "#2563EB",
+      glow: "rgba(37, 99, 235, 0.4)",
       group: 'BIST_HISSE',
       category: 'STOCK',
       medianReturn1Y: -35.98,
@@ -701,8 +701,8 @@ export function calculateDynamicStrategy(
       name: stockSector2Name,
       shortName: stockSector2Name.split(" ")[0],
       value: stockSector2Weight,
-      color: "#5B80FF",
-      glow: "rgba(91, 128, 255, 0.4)",
+      color: "#DC2626",
+      glow: "rgba(220, 38, 38, 0.4)",
       group: 'BIST_HISSE',
       category: 'STOCK',
       medianReturn1Y: -38.48,
@@ -712,8 +712,8 @@ export function calculateDynamicStrategy(
       name: stockSector3Name,
       shortName: stockSector3Name.split(" ")[0],
       value: stockSector3Weight,
-      color: "#818CF8",
-      glow: "rgba(129, 140, 248, 0.4)",
+      color: "#EA580C",
+      glow: "rgba(234, 88, 12, 0.4)",
       group: 'BIST_HISSE',
       category: 'STOCK',
       medianReturn1Y: -26.54,
@@ -723,8 +723,8 @@ export function calculateDynamicStrategy(
       name: fundSlice1Name,
       shortName: fundSlice1Name.split(" ")[0],
       value: fundSlice1Weight,
-      color: "#10B981",
-      glow: "rgba(16, 185, 129, 0.4)",
+      color: "#16A34A",
+      glow: "rgba(22, 163, 74, 0.4)",
       group: 'BYF_FON',
       category: 'FUND',
       medianReturn1Y: 45.59,
@@ -734,8 +734,8 @@ export function calculateDynamicStrategy(
       name: fundSlice2Name,
       shortName: fundSlice2Name.split(" ")[0],
       value: fundSlice2Weight,
-      color: "#059669",
-      glow: "rgba(5, 150, 105, 0.4)",
+      color: "#7C3AED",
+      glow: "rgba(124, 58, 237, 0.4)",
       group: 'BYF_FON',
       category: 'FUND',
       medianReturn1Y: 14.04,
@@ -745,8 +745,8 @@ export function calculateDynamicStrategy(
       name: fundSlice3Name,
       shortName: fundSlice3Name.split(" ")[0],
       value: fundSlice3Weight,
-      color: "#34D399",
-      glow: "rgba(52, 211, 153, 0.4)",
+      color: "#0891B2",
+      glow: "rgba(8, 145, 178, 0.4)",
       group: 'BYF_FON',
       category: 'FUND',
       medianReturn1Y: 28.13,
@@ -756,8 +756,8 @@ export function calculateDynamicStrategy(
       name: goldSliceName,
       shortName: "Altın/Emtia",
       value: gold,
-      color: "#F59E0B",
-      glow: "rgba(245, 158, 11, 0.4)",
+      color: "#EAB308",
+      glow: "rgba(234, 179, 8, 0.4)",
       group: 'EMTIA_LIKIT',
       category: 'GOLD',
       medianReturn1Y: -0.75,
@@ -927,10 +927,10 @@ export const STRATEGY_PROFILES: Record<string, StrategyProfile> = {
     expectedRisk: 'Düşük',
     expectedReturn: '%38 - %50 Yıllık Hedef',
     distribution: [
-      { name: 'BIST TLREF Likit Fonu', percentage: 40, color: '#10B981', type: 'CASH', description: 'Risksiz getiri ve acil likidite havuzu' },
-      { name: 'Kıymetli Madenler (Altın)', percentage: 35, color: '#F59E0B', type: 'GOLD', description: 'Enflasyona karşı reel değer koruma' },
-      { name: 'Defansif Perakende Hisseleri', percentage: 15, color: '#004BFA', type: 'STOCK', description: 'Krizlere dayanıklı temel tüketim şirketleri' },
-      { name: 'Sanayi & İhracat Hisseleri', percentage: 10, color: '#5B80FF', type: 'STOCK', description: 'Güçlü ihracatçı köklü sanayi liderleri' }
+      { name: 'BIST TLREF Likit Fonu', percentage: 40, color: '#16A34A', type: 'CASH', description: 'Risksiz getiri ve acil likidite havuzu' },
+      { name: 'Kıymetli Madenler (Altın)', percentage: 35, color: '#EAB308', type: 'GOLD', description: 'Enflasyona karşı reel değer koruma' },
+      { name: 'Defansif Perakende Hisseleri', percentage: 15, color: '#2563EB', type: 'STOCK', description: 'Krizlere dayanıklı temel tüketim şirketleri' },
+      { name: 'Sanayi & İhracat Hisseleri', percentage: 10, color: '#DC2626', type: 'STOCK', description: 'Güçlü ihracatçı köklü sanayi liderleri' }
     ]
   },
   intermediate: {
@@ -941,9 +941,9 @@ export const STRATEGY_PROFILES: Record<string, StrategyProfile> = {
     expectedRisk: 'Dengeli',
     expectedReturn: '%45 - %68 Yıllık Hedef',
     distribution: [
-      { name: 'BIST Doğrudan Hisseleri', percentage: 40, color: '#004BFA', type: 'STOCK', description: 'Sektör lideri kurumsal hisseler' },
-      { name: 'Borsa Yatırım Fonları (BYF)', percentage: 40, color: '#10B981', type: 'FUND', description: 'Temettü, sanayi ve TLREF fon sepeti' },
-      { name: 'Kıymetli Madenler (Altın)', percentage: 20, color: '#F59E0B', type: 'GOLD', description: 'Küresel dalgalanmalara karşı portföy sigortası' }
+      { name: 'BIST Doğrudan Hisseleri', percentage: 40, color: '#2563EB', type: 'STOCK', description: 'Sektör lideri kurumsal hisseler' },
+      { name: 'Borsa Yatırım Fonları (BYF)', percentage: 40, color: '#7C3AED', type: 'FUND', description: 'Temettü, sanayi ve TLREF fon sepeti' },
+      { name: 'Kıymetli Madenler (Altın)', percentage: 20, color: '#EAB308', type: 'GOLD', description: 'Küresel dalgalanmalara karşı portföy sigortası' }
     ]
   },
   advanced: {
@@ -954,10 +954,10 @@ export const STRATEGY_PROFILES: Record<string, StrategyProfile> = {
     expectedRisk: 'Yüksek',
     expectedReturn: '%55 - %85 Yıllık Hedef',
     distribution: [
-      { name: 'Teknoloji & Bilişim Hisseleri', percentage: 35, color: '#004BFA', type: 'STOCK', description: 'Yüksek büyüme çarpanına sahip teknoloji şirketleri' },
-      { name: 'Sanayi & Savunma Hisseleri', percentage: 25, color: '#5B80FF', type: 'STOCK', description: 'Yüksek katma değerli stratejik ihracat sanayii' },
-      { name: 'Borsa Yatırım Fonları (ZPT/ZTM)', percentage: 30, color: '#10B981', type: 'FUND', description: 'Tematik ve temettü borsa fonları' },
-      { name: 'Kıymetli Madenler (Altın)', percentage: 10, color: '#F59E0B', type: 'GOLD', description: 'Dönemsel emtia dengesi' }
+      { name: 'Teknoloji & Bilişim Hisseleri', percentage: 35, color: '#2563EB', type: 'STOCK', description: 'Yüksek büyüme çarpanına sahip teknoloji şirketleri' },
+      { name: 'Sanayi & Savunma Hisseleri', percentage: 25, color: '#DC2626', type: 'STOCK', description: 'Yüksek katma değerli stratejik ihracat sanayii' },
+      { name: 'Borsa Yatırım Fonları (ZPT/ZTM)', percentage: 30, color: '#7C3AED', type: 'FUND', description: 'Tematik ve temettü borsa fonları' },
+      { name: 'Kıymetli Madenler (Altın)', percentage: 10, color: '#EAB308', type: 'GOLD', description: 'Dönemsel emtia dengesi' }
     ]
   }
 };

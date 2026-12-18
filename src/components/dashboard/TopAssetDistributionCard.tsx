@@ -5,10 +5,7 @@ import { PieChart, ChevronRight, Layers } from "lucide-react";
 import { useUser } from "@/components/providers/UserProvider";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-
-// 60-30-10 Uyumlu Dağılım Paleti
-const DISTRIBUTION_COLORS_LIGHT = ["#040989", "#004BFA", "#5B80FF", "#02041A", "#8AA8FF"];
-const DISTRIBUTION_COLORS_DARK = ["#5B80FF", "#004BFA", "#38BDF8", "#818CF8", "#A5B4FC"];
+import { FINAI_PIE_COLORS, FINAI_PIE_COLORS_DARK, getAssetClassColor, getPieColor } from "@/lib/chart-colors";
 
 const TYPE_NAMES: Record<string, string> = {
     STOCK: "Hisse",
@@ -31,7 +28,7 @@ export function TopAssetDistributionCard() {
     const { myAssets = [], prices = {}, isDataLoaded, isAuthenticated } = useUser();
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
-    const DISTRIBUTION_COLORS = isDark ? DISTRIBUTION_COLORS_DARK : DISTRIBUTION_COLORS_LIGHT;
+    const DISTRIBUTION_COLORS = isDark ? FINAI_PIE_COLORS_DARK : FINAI_PIE_COLORS;
     const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
 
     const sampleAssets = useMemo(() => [
@@ -110,7 +107,9 @@ export function TopAssetDistributionCard() {
                     name: item.name,
                     value: item.value,
                     percentage,
-                    color: DISTRIBUTION_COLORS[index % DISTRIBUTION_COLORS.length]
+                    color: groupByClass
+                        ? getAssetClassColor(item.type, index, isDark)
+                        : getPieColor(index, isDark)
                 });
             } else {
                 otherTotal += item.value;
@@ -123,7 +122,7 @@ export function TopAssetDistributionCard() {
                 name: "Diğer",
                 value: otherTotal,
                 percentage,
-                color: DISTRIBUTION_COLORS[4]
+                color: DISTRIBUTION_COLORS[8]
             });
         }
 
@@ -132,7 +131,7 @@ export function TopAssetDistributionCard() {
             totalValue: total,
             activeCount: activeAssets.length
         };
-    }, [effectiveAssets, effectivePrices]);
+    }, [effectiveAssets, effectivePrices, isDark, DISTRIBUTION_COLORS]);
 
     const hasData = distributionItems.length > 0 && totalValue > 0;
 
@@ -164,7 +163,7 @@ export function TopAssetDistributionCard() {
     };
 
     return (
-        <div className="bg-white rounded-2xl min-[360px]:rounded-3xl p-3 min-[360px]:p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-300 min-h-[250px] h-full flex flex-col justify-between group">
+        <div className="bg-transparent py-2 px-1 transition-all duration-300 min-h-[250px] h-full flex flex-col justify-between group">
             {/* 1. Üst Başlık */}
             <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/50">
                 <div className="flex items-center gap-2">
@@ -234,7 +233,7 @@ export function TopAssetDistributionCard() {
                     </div>
 
                     {/* Dağılım Listesi */}
-                    <div className="flex-1 min-w-0 space-y-2 pl-1">
+                    <div className="flex-1 min-w-0 space-y-2">
                         {distributionItems.map((item) => {
                             const isHovered = hoveredSymbol === item.name;
                             return (

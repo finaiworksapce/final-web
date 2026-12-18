@@ -4,21 +4,14 @@ import React, { useMemo, useState } from "react";
 import { RefreshCw, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useKurumsalDataset } from "@/lib/use-kurumsal-dataset";
+import { FINAI_PIE_COLORS } from "@/lib/chart-colors";
 
 interface StockOwnershipStructureCardProps {
   symbol: string;
   fallbackPaidInCapital?: number | null;
 }
 
-const SLICE_PALETTE = [
-  "#0E1E38", // FinAi Ana Lacivert
-  "#2563EB", // Kurumsal Mavi
-  "#0EA5E9", // Gökyüzü Mavi
-  "#10B981", // Zümrüt
-  "#6366F1", // İndigo
-  "#F59E0B", // Kehribar
-  "#64748B" // Slate
-];
+const SLICE_PALETTE = FINAI_PIE_COLORS;
 
 function formatCompactTL(val: number | null | undefined): string {
   if (val === null || val === undefined || !Number.isFinite(val) || val <= 0) return "—";

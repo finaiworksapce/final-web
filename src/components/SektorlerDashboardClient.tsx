@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { FINAI_PIE_COLORS } from "@/lib/chart-colors";
 import {
   ArrowDown,
   ArrowUp,
@@ -49,16 +50,7 @@ type GrowthSortKey =
   | "avgForeignRatio"
   | "totalVolumeTL";
 
-const WEIGHT_COLORS = [
-  "#0E1E38",
-  "#1D4ED8",
-  "#0284C7",
-  "#0D9488",
-  "#4F46E5",
-  "#D97706",
-  "#475569",
-  "#94A3B8"
-];
+const WEIGHT_COLORS = FINAI_PIE_COLORS;
 
 function fmtCompactTL(val: number | null): string {
   if (val === null || !Number.isFinite(val)) return "—";
@@ -572,7 +564,7 @@ export default function SektorlerDashboardClient({
               const innerRow = (
                 <div
                   className={cn(
-                    "flex items-center justify-between py-1.5 px-2 -mx-2 rounded-lg border-b border-slate-200/70 transition-all duration-200",
+                    "flex items-center justify-between gap-3 py-1.5 px-2 -mx-2 rounded-lg border-b border-slate-200/70 transition-all duration-200",
                     isHovered && "bg-white shadow-xs border-transparent",
                     isDimmed && "opacity-55"
                   )}

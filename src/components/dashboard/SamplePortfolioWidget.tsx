@@ -6,16 +6,14 @@ import { useUser } from "@/components/providers/UserProvider";
 import { STRATEGY_PROFILES, calculateDynamicStrategy } from "@/config/onboarding-questions";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-
-const DISTRIBUTION_COLORS_LIGHT = ["#040989", "#004BFA", "#5B80FF", "#02041A", "#8AA8FF"];
-const DISTRIBUTION_COLORS_DARK = ["#5B80FF", "#004BFA", "#38BDF8", "#818CF8", "#A5B4FC"];
+import { FINAI_PIE_COLORS, FINAI_PIE_COLORS_DARK } from "@/lib/chart-colors";
 
 export function SamplePortfolioWidget() {
   const router = useRouter();
   const { recommendedStrategy, financialLiteracyLevel, userMetadata } = useUser();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const DISTRIBUTION_COLORS = isDark ? DISTRIBUTION_COLORS_DARK : DISTRIBUTION_COLORS_LIGHT;
+  const DISTRIBUTION_COLORS = isDark ? FINAI_PIE_COLORS_DARK : FINAI_PIE_COLORS;
 
   const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
 
@@ -54,7 +52,7 @@ export function SamplePortfolioWidget() {
   return (
     <div
       onClick={handleWidgetClick}
-      className="cursor-pointer bg-white dark:bg-[#040989]/40 rounded-2xl min-[360px]:rounded-3xl p-3 min-[360px]:p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-300 min-h-[250px] h-full flex flex-col justify-between group border border-[#D6E4FF]/60 dark:border-white/10 font-clash"
+      className="cursor-pointer bg-transparent py-2 px-1 transition-all duration-300 min-h-[250px] h-full flex flex-col justify-between group font-clash"
     >
       {/* 1. Üst Başlık (Varlık Dağılımı Widget'ı ile Birebir Aynı) */}
       <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/50 dark:border-white/10">

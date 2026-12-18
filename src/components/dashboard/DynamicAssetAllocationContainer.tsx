@@ -28,10 +28,10 @@ export function DynamicAssetAllocationContainer() {
 
   if (!isDataLoaded) {
     return (
-      <div className="bg-white border border-slate-200/70 rounded-2xl sm:rounded-3xl p-4 sm:p-5 min-h-[250px] flex flex-col justify-between animate-pulse">
-        <div className="h-5 w-28 bg-slate-100 rounded-lg" />
+      <div className="bg-transparent py-2 px-1 min-h-[250px] flex flex-col justify-between animate-pulse">
+        <div className="h-5 w-28 bg-slate-200/70 rounded-lg" />
         <div className="flex items-center justify-center my-auto">
-          <div className="w-28 h-28 rounded-full border-8 border-slate-100" />
+          <div className="w-28 h-28 rounded-full border-8 border-slate-200/70" />
         </div>
       </div>
     );

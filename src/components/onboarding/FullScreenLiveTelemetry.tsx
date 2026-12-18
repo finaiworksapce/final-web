@@ -22,10 +22,10 @@ export function FullScreenLiveTelemetry({ telemetry }: FullScreenLiveTelemetryPr
     if (!sourceSlices || sourceSlices.length === 0) {
       const isIslamic = telemetry.isIslamic;
       sourceSlices = [
-        { name: isIslamic ? "Katılım Sanayi Hisseleri" : "Sanayi & İhracat Hisseleri", shortName: "Sanayi", value: Math.round(distribution.stock * 0.55), color: "#004BFA", glow: "rgba(0, 75, 250, 0.5)" },
-        { name: isIslamic ? "Katılım Teknoloji Hisseleri" : "Teknoloji & Bilişim Hisseleri", shortName: "Teknoloji", value: distribution.stock - Math.round(distribution.stock * 0.55), color: "#8B5CF6", glow: "rgba(139, 92, 246, 0.5)" },
-        { name: isIslamic ? "Darphane Altın Sertifikası" : "Kıymetli Madenler (Altın)", shortName: "Altın", value: distribution.gold, color: "#F59E0B", glow: "rgba(245, 158, 11, 0.5)" },
-        { name: isIslamic ? "Kira Sertifikası Katılım Fonu" : "Kira Sertifikası Fonu", shortName: isIslamic ? "Katılım Fonu" : "Kira Fonu", value: distribution.cash, color: isIslamic ? "#059669" : "#60A5FA", glow: isIslamic ? "rgba(5, 150, 105, 0.5)" : "rgba(96, 165, 250, 0.5)" },
+        { name: isIslamic ? "Katılım Sanayi Hisseleri" : "Sanayi & İhracat Hisseleri", shortName: "Sanayi", value: Math.round(distribution.stock * 0.55), color: "#2563EB", glow: "rgba(37, 99, 235, 0.45)" },
+        { name: isIslamic ? "Katılım Teknoloji Hisseleri" : "Teknoloji & Bilişim Hisseleri", shortName: "Teknoloji", value: distribution.stock - Math.round(distribution.stock * 0.55), color: "#DC2626", glow: "rgba(220, 38, 38, 0.45)" },
+        { name: isIslamic ? "Darphane Altın Sertifikası" : "Kıymetli Madenler (Altın)", shortName: "Altın", value: distribution.gold, color: "#EAB308", glow: "rgba(234, 179, 8, 0.45)" },
+        { name: isIslamic ? "Kira Sertifikası Katılım Fonu" : "Kira Sertifikası Fonu", shortName: isIslamic ? "Katılım Fonu" : "Kira Fonu", value: distribution.cash, color: "#16A34A", glow: "rgba(22, 163, 74, 0.45)" },
       ];
     }
 

@@ -39,9 +39,10 @@ import {
   StrategySlice
 } from "@/config/onboarding-questions";
 import { useTheme } from "next-themes";
+import { FINAI_PIE_COLORS, FINAI_PIE_COLORS_DARK } from "@/lib/chart-colors";
 
-const DISTRIBUTION_COLORS_LIGHT = ["#004BFA", "#2563EB", "#3B82F6", "#10B981", "#059669", "#34D399", "#F59E0B", "#D97706"];
-const DISTRIBUTION_COLORS_DARK = ["#5B80FF", "#38BDF8", "#818CF8", "#34D399", "#10B981", "#6EE7B7", "#FBBF24", "#F59E0B"];
+const DISTRIBUTION_COLORS_LIGHT = FINAI_PIE_COLORS;
+const DISTRIBUTION_COLORS_DARK = FINAI_PIE_COLORS_DARK;
 
 const TOP_SECTOR_ASSETS: Record<string, { symbol: string; name: string; tag: string }[]> = {
   "Sanayi & Savunma Hisseleri": [
@@ -224,7 +225,7 @@ export default function SamplePortfolioPage() {
         name: slice.name,
         shortName: slice.shortName,
         percentage: slice.value,
-        color: slice.color || DISTRIBUTION_COLORS[idx % DISTRIBUTION_COLORS.length],
+        color: DISTRIBUTION_COLORS[idx % DISTRIBUTION_COLORS.length],
         category: slice.category,
         group: slice.group,
         medianReturn1Y: slice.medianReturn1Y,
