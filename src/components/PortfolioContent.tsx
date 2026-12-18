@@ -5,7 +5,7 @@ import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, PieChart, Info, Brain, 
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
-import { PortfolioService, Asset, HistoryRange } from "@/lib/portfolio-service";
+import { PortfolioService, Asset } from "@/lib/portfolio-service";
 import { supabase } from "@/lib/supabase";
 import { BIST_CATALOG, TEFAS_CATALOG } from "@/lib/asset-catalog";
 import { useUser } from "@/components/providers/UserProvider";
@@ -297,6 +297,7 @@ export default function PortfolioPage() {
     });
 
     const [earningsDates, setEarningsDates] = useState<Record<string, number>>({});
+    const [dailyChanges, setDailyChanges] = useState<Record<string, number>>({});
     const [halkarzDividends, setHalkarzDividends] = useState<HalkarzDividendItem[]>([]);
     const [halkarzEarnings, setHalkarzEarnings] = useState<HalkarzEarningsItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -368,11 +369,6 @@ export default function PortfolioPage() {
     // Ref for Search Dropdown Outside Click
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // Üst Hero Portföy Eğrisi (Konsept A) State'leri
-    const [heroCurveRange, setHeroCurveRange] = useState<'1W' | '1M' | '3M' | '1Y'>('1M');
-    const [heroHistory, setHeroHistory] = useState<{ snapshot_date: string; total_value: number }[]>([]);
-    const [hoveredHeroPointIdx, setHoveredHeroPointIdx] = useState<number | null>(null);
-
     // Korelasyon Çift Grafik Historical Data State'leri
     const [corrAsset1, setCorrAsset1] = useState<string>('');
     const [corrAsset2, setCorrAsset2] = useState<string>('');
@@ -386,6 +382,8 @@ export default function PortfolioPage() {
     // UI states
     const [expandedSymbol, setExpandedSymbol] = useState<string | null>(null);
     const [realizedPnlTotal, setRealizedPnlTotal] = useState<number>(0);
+    const [tableSortKey, setTableSortKey] = useState<'none' | 'symbol' | 'cost' | 'price' | 'value' | 'profit'>('none');
+    const [tableSortDir, setTableSortDir] = useState<'desc' | 'asc'>('desc');
 
     // Analysis Modal State
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; loading: boolean; content: string; title: string }>({
@@ -476,12 +474,42 @@ export default function PortfolioPage() {
         }));
     }, [assets]);
 
-    // NAKİT her zaman en üstte, sonrasında diğer hisseler
+    // NAKİT her zaman en üstte, sonrasında diğer hisseler (seçili sütuna göre sıralanabilir)
+    const toggleTableSort = (key: 'symbol' | 'cost' | 'price' | 'value' | 'profit') => {
+        if (tableSortKey === key) {
+            if (tableSortDir === 'desc') setTableSortDir('asc');
+            else {
+                setTableSortKey('none');
+                setTableSortDir('desc');
+            }
+        } else {
+            setTableSortKey(key);
+            setTableSortDir(key === 'symbol' ? 'asc' : 'desc');
+        }
+    };
+
     const orderedAssets = useMemo(() => {
         const cashItems = groupedAssets.filter(a => a.type === 'CASH' || a.symbol === 'NAKİT' || a.symbol === 'TRY_CASH');
-        const stockItems = groupedAssets.filter(a => a.type !== 'CASH' && a.symbol !== 'NAKİT' && a.symbol !== 'TRY_CASH');
+        const stockItems = [...groupedAssets.filter(a => a.type !== 'CASH' && a.symbol !== 'NAKİT' && a.symbol !== 'TRY_CASH')];
+
+        if (tableSortKey !== 'none') {
+            const dir = tableSortDir === 'asc' ? 1 : -1;
+            stockItems.sort((a, b) => {
+                const pA = prices[a.symbol] || a.avgCost;
+                const pB = prices[b.symbol] || b.avgCost;
+                const vA = pA * a.totalQuantity;
+                const vB = pB * b.totalQuantity;
+                if (tableSortKey === 'symbol') return a.symbol.localeCompare(b.symbol, 'tr-TR') * dir;
+                if (tableSortKey === 'cost') return (a.totalCost - b.totalCost) * dir;
+                if (tableSortKey === 'price') return (pA - pB) * dir;
+                if (tableSortKey === 'value') return (vA - vB) * dir;
+                if (tableSortKey === 'profit') return ((vA - a.totalCost) - (vB - b.totalCost)) * dir;
+                return 0;
+            });
+        }
+
         return [...cashItems, ...stockItems];
-    }, [groupedAssets]);
+    }, [groupedAssets, prices, tableSortKey, tableSortDir]);
 
     // Widget Definitions (Final Simplified Layout)
     const widgetDefinitions = useMemo(() => [
@@ -665,31 +693,6 @@ export default function PortfolioPage() {
 
 
 
-    // Üst Hero Portföy Eğrisi için gerçek portfolio_history verisi
-    useEffect(() => {
-        if (!isAuthenticated) {
-            setHeroHistory([]);
-            return;
-        }
-        let isMounted = true;
-        PortfolioService.getHistory(heroCurveRange as HistoryRange)
-            .then((rows) => {
-                if (!isMounted) return;
-                const mapped = (rows || [])
-                    .map((r: any) => ({
-                        snapshot_date: String(r.snapshot_date || ''),
-                        total_value: Number(r.total_value) || 0,
-                    }))
-                    .filter((r) => r.snapshot_date && r.total_value > 0);
-                setHeroHistory(mapped);
-                setHoveredHeroPointIdx(null);
-            })
-            .catch(() => {
-                if (isMounted) setHeroHistory([]);
-            });
-        return () => { isMounted = false; };
-    }, [heroCurveRange, isAuthenticated]);
-
     useEffect(() => {
         if (!groupedAssets || groupedAssets.length === 0) return;
         const sym1 = corrAsset1 || groupedAssets[0]?.symbol || 'THYAO';
@@ -701,8 +704,8 @@ export default function PortfolioPage() {
         const tfParam = corrTimeframe.toLowerCase();
 
         Promise.all([
-            fetch(`/api/finance/history?symbol=${encodeURIComponent(sym1)}&range=${tfParam}`).then(r => r.ok ? r.json() : null),
-            fetch(`/api/finance/history?symbol=${encodeURIComponent(sym2)}&range=${tfParam}`).then(r => r.ok ? r.json() : null)
+            fetch(`/api/finance/history?symbol=${encodeURIComponent(sym1)}&range=${tfParam}`).then(r => r.ok ? r.json() as Promise<any> : null),
+            fetch(`/api/finance/history?symbol=${encodeURIComponent(sym2)}&range=${tfParam}`).then(r => r.ok ? r.json() as Promise<any> : null)
         ]).then(([d1, d2]) => {
             if (!isMounted) return;
             if (d1?.points) setCorrData1(d1.points);
@@ -996,7 +999,7 @@ export default function PortfolioPage() {
             // Fetch HalkArz Dividends
             try {
                 const divRes = await fetch('/api/halkarz-dividends');
-                const divJson = await divRes.json();
+                const divJson: any = await divRes.json();
                 if (divJson.success && Array.isArray(divJson.data)) {
                     setHalkarzDividends(divJson.data);
                 }
@@ -1007,7 +1010,7 @@ export default function PortfolioPage() {
             // Fetch HalkArz Earnings / Balance Sheet Calendar
             try {
                 const earnRes = await fetch('/api/halkarz-earnings');
-                const earnJson = await earnRes.json();
+                const earnJson: any = await earnRes.json();
                 if (earnJson.success && Array.isArray(earnJson.data)) {
                     setHalkarzEarnings(earnJson.data);
                 }
@@ -1019,10 +1022,11 @@ export default function PortfolioPage() {
                 const uniqueSymbols = Array.from(new Set(storedAssets.map(a => a.symbol))).join(',');
                 try {
                     const res = await fetch(`/api/finance?symbols=${uniqueSymbols}`);
-                    const json = await res.json();
+                    const json: any = await res.json();
 
                     if (json.results) {
                         const priceMap: Record<string, number> = {};
+                        const changesMap: Record<string, number> = {};
                         const extremesMap: Record<string, {low: number, high: number, current: number, target?: number, rating?: string}> = {};
                         const earningsMap: Record<string, number> = {};
 
@@ -1033,6 +1037,19 @@ export default function PortfolioPage() {
                                 if (symbol.endsWith('.IS')) { priceMap[symbol.replace('.IS', '')] = r.regularMarketPrice; }
 
                                 const baseSymbol = symbol.replace('.IS', '');
+                                let unitChange: number | null = null;
+                                if (typeof r.regularMarketChange === 'number' && !isNaN(r.regularMarketChange)) {
+                                    unitChange = r.regularMarketChange;
+                                } else if (typeof r.regularMarketPreviousClose === 'number' && r.regularMarketPreviousClose > 0) {
+                                    unitChange = r.regularMarketPrice - r.regularMarketPreviousClose;
+                                } else if (typeof r.regularMarketChangePercent === 'number' && !isNaN(r.regularMarketChangePercent)) {
+                                    const prev = r.regularMarketPrice / (1 + r.regularMarketChangePercent / 100);
+                                    unitChange = r.regularMarketPrice - prev;
+                                }
+                                if (unitChange !== null) {
+                                    changesMap[symbol] = unitChange;
+                                    changesMap[baseSymbol] = unitChange;
+                                }
                                 
                                 const low = r.fiftyTwoWeekLow || r.threeMonthLow;
                                 const high = r.fiftyTwoWeekHigh || r.threeMonthHigh;
@@ -1055,6 +1072,7 @@ export default function PortfolioPage() {
                         });
 
                         setPrices(priceMap);
+                        setDailyChanges(changesMap);
                         setPriceExtremes(extremesMap);
                         setEarningsDates(earningsMap);
 
@@ -1169,7 +1187,7 @@ export default function PortfolioPage() {
             setIsSearching(true);
             try {
                 const res = await fetch(`/api/search?q=${searchQuery}`);
-                const data = await res.json();
+                const data: any = await res.json();
                 if (data.results) {
                     // Search API sonuçlarından da TEFAS fonlarını filtrele
                     const cleanResults = data.results.filter((r: any) => !TEFAS_CODES.has((r.symbol || '').toLowerCase()));
@@ -1496,7 +1514,7 @@ export default function PortfolioPage() {
                 body: JSON.stringify({ symbol, type }),
                 headers: { "Content-Type": "application/json" }
             });
-            const data = await res.json();
+            const data: any = await res.json();
             setAnalysisModal(prev => ({ ...prev, loading: false, content: data.analysis }));
         } catch (error) {
             console.error(error);
@@ -1509,87 +1527,48 @@ export default function PortfolioPage() {
     const totalProfit = totalValue - totalCostValue;
     const profitRatio = totalCostValue > 0 ? (totalProfit / totalCostValue) * 100 : 0;
     const dailyProfit = assets.reduce((acc, asset) => {
-        if (asset.type === 'CASH' || asset.symbol === 'NAKİT') return acc;
-        const p = prices[asset.symbol] || asset.avgCost;
-        return acc + (asset.quantity * (p * 0.012));
+        if (asset.type === 'CASH' || asset.symbol === 'NAKİT' || asset.symbol === 'TRY_CASH') return acc;
+        const sym = asset.symbol.toUpperCase();
+        const baseSym = sym.replace(/\.IS$/, '');
+        const unitChange = dailyChanges[sym] ?? dailyChanges[baseSym] ?? 0;
+        return acc + (asset.quantity * unitChange);
     }, 0);
     const dailyProfitRatio = totalValue > 0 ? (dailyProfit / totalValue) * 100 : 0;
 
-    // Konsept A: Portföy Eğrisi & Periyot Değişim Hesabı
-    const heroCurveData = useMemo(() => {
-        const rangeLabels: Record<'1W' | '1M' | '3M' | '1Y', string> = {
-            '1W': 'son 1 hafta',
-            '1M': 'son 1 ay',
-            '3M': 'son 3 ay',
-            '1Y': 'son 1 yıl',
-        };
-        const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-        const pts: { label: string; value: number }[] = heroHistory.map((row) => ({
-            label: new Date(row.snapshot_date + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
-            value: row.total_value,
-        }));
+    // Üst Hero: Maliyet vs. Büyüme Oran Çubuğu Metrikleri
+    const heroBreakdown = useMemo(() => {
+        const safeCash = Math.max(0, cashBalance);
+        const investedValue = Math.max(0, totalValue - safeCash);
+        const investedCost = Math.max(0, totalCostValue - safeCash);
+        const netGain = investedValue - investedCost;
+        const isPositive = netGain >= 0;
 
-        if (pts.length > 0 && totalValue > 0 && heroHistory[heroHistory.length - 1]?.snapshot_date !== todayStr) {
-            pts.push({ label: 'Bugün', value: totalValue });
-        }
+        // Çubuk toplamı: Kârdayken totalValue (= maliyet + kâr + nakit), zarardayken maliyet + nakit
+        const base = isPositive
+            ? Math.max(0, totalValue)
+            : Math.max(0, investedCost + safeCash);
 
-        const hasRealHistory = pts.length >= 2;
-        const chartPts = hasRealHistory
-            ? pts
-            : totalValue > 0
-                ? [
-                    { label: 'Maliyet', value: totalCostValue > 0 ? totalCostValue : totalValue },
-                    { label: 'Bugün', value: totalValue },
-                ]
-                : [];
+        const costPct = base > 0 ? Math.min(100, (isPositive ? investedCost : investedValue) / base * 100) : 0;
+        const gainOrLossPct = base > 0 ? Math.min(100 - costPct, Math.abs(netGain) / base * 100) : 0;
+        const cashPct = base > 0 ? Math.max(0, Math.min(100 - costPct - gainOrLossPct, (safeCash / base) * 100)) : 0;
 
-        const firstVal = hasRealHistory ? chartPts[0].value : totalCostValue;
-        const lastVal = hasRealHistory ? chartPts[chartPts.length - 1].value : totalValue;
-        const delta = lastVal - firstVal;
-        const deltaPct = firstVal > 0 ? (delta / firstVal) * 100 : 0;
-
-        const W = 600;
-        const H = 88;
-        const padTop = 12;
-        const padBottom = 12;
-
-        const coords = chartPts.map((pt, idx) => {
-            const values = chartPts.map((p) => p.value);
-            const minV = Math.min(...values);
-            const maxV = Math.max(...values);
-            const span = maxV - minV;
-            const x = chartPts.length > 1 ? (idx / (chartPts.length - 1)) * W : W / 2;
-            const y = span > 0
-                ? padTop + ((maxV - pt.value) / span) * (H - padTop - padBottom)
-                : H / 2;
-            return { x, y, label: pt.label, value: pt.value };
-        });
-
-        let linePath = '';
-        let areaPath = '';
-        if (coords.length >= 2) {
-            linePath = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
-            for (let i = 1; i < coords.length; i++) {
-                const prev = coords[i - 1];
-                const curr = coords[i];
-                const midX = ((prev.x + curr.x) / 2).toFixed(1);
-                linePath += ` C ${midX},${prev.y.toFixed(1)} ${midX},${curr.y.toFixed(1)} ${curr.x.toFixed(1)},${curr.y.toFixed(1)}`;
-            }
-            areaPath = `${linePath} L ${W},${H} L 0,${H} Z`;
-        }
+        const nonCashCount = groupedAssets.filter(
+            (g) => g.type !== 'CASH' && g.symbol !== 'NAKİT' && g.symbol !== 'TRY_CASH' && g.totalQuantity > 0
+        ).length;
 
         return {
-            hasRealHistory,
-            coords,
-            linePath,
-            areaPath,
-            delta,
-            deltaPct,
-            periodLabel: hasRealHistory ? rangeLabels[heroCurveRange] : 'toplam net getiri',
+            investedCost,
+            netGain,
+            isPositive,
+            costPct,
+            gainOrLossPct,
+            cashPct,
+            safeCash,
+            nonCashCount,
         };
-    }, [heroHistory, heroCurveRange, totalValue, totalCostValue]);
+    }, [totalValue, totalCostValue, cashBalance, groupedAssets]);
 
-    // Konsept A: Öne Çıkanlar (Gerçek maliyet vs anlık fiyat getirisi)
+    // Üst Hero: Öne Çıkanlar (Gerçek maliyet vs anlık fiyat getirisi)
     const heroMovers = useMemo(() => {
         const ranked = groupedAssets
             .filter((g) => g.type !== 'CASH' && g.symbol !== 'NAKİT' && g.symbol !== 'TRY_CASH' && g.totalQuantity > 0 && g.avgCost > 0)
@@ -1928,13 +1907,6 @@ export default function PortfolioPage() {
 
                                 <div className="flex items-center gap-2.5">
                                     <button
-                                        onClick={(e) => { e.stopPropagation(); setIsCashModalOpen(true); }}
-                                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 font-bold rounded-2xl text-xs border border-emerald-500/20 shadow-xs transition-all active:scale-[0.98]"
-                                    >
-                                        <Coins className="w-4 h-4 text-emerald-600" />
-                                        Nakit İşlemleri
-                                    </button>
-                                    <button
                                         onClick={(e) => { e.stopPropagation(); setIsModalOpen(true); }}
                                         className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-normal rounded-2xl text-xs shadow-lg shadow-slate-900/15 transition-all active:scale-[0.98]"
                                     >
@@ -2020,11 +1992,31 @@ export default function PortfolioPage() {
                                 <table className="w-full text-left border-separate border-spacing-0">
                                     <thead>
                                         <tr className="text-[10px] text-slate-400 uppercase tracking-widest font-normal">
-                                            <th className="py-3.5 pl-2 pr-4 border-b border-slate-200/80">Varlık</th>
-                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Maliyet / Adet</th>
-                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Anlık</th>
-                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Bakiye</th>
-                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Kâr/Zarar</th>
+                                            {([
+                                                ['symbol', 'Varlık', 'pl-2 pr-4'],
+                                                ['cost', 'Maliyet / Adet', 'px-4'],
+                                                ['price', 'Anlık', 'px-4'],
+                                                ['value', 'Bakiye', 'px-4'],
+                                                ['profit', 'Kâr/Zarar', 'px-4'],
+                                            ] as const).map(([key, label, pad]) => {
+                                                const active = tableSortKey === key;
+                                                return (
+                                                    <th key={key} className={cn("py-3.5 border-b border-slate-200/80", pad)}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => { e.stopPropagation(); toggleTableSort(key); }}
+                                                            className={cn(
+                                                                "inline-flex items-center gap-1 uppercase tracking-widest transition-colors cursor-pointer",
+                                                                active ? "text-[#040989] font-semibold" : "text-slate-400 hover:text-[#0E1E38]"
+                                                            )}
+                                                        >
+                                                            <span>{label}</span>
+                                                            <ArrowUpDown className={cn("w-3 h-3 transition-opacity", active ? "opacity-100 text-[#040989]" : "opacity-45")} />
+                                                            {active && <span className="text-[9px] leading-none">{tableSortDir === 'asc' ? '↑' : '↓'}</span>}
+                                                        </button>
+                                                    </th>
+                                                );
+                                            })}
                                             <th className="py-3.5 pl-4 pr-2 border-b border-slate-200/80 text-right">İşlem</th>
                                         </tr>
                                     </thead>
@@ -2140,21 +2132,21 @@ export default function PortfolioPage() {
                                                                             <>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); openBuyModal(group); }}
-                                                                                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white font-normal text-xs border border-emerald-200/80 group-hover:bg-emerald-500/20 group-hover:text-emerald-200 group-hover:border-emerald-400/40 group-hover:hover:bg-emerald-500 group-hover:hover:text-white transition-all active:scale-95 flex items-center gap-1 shadow-xs"
+                                                                                    className="px-1.5 py-1 bg-transparent text-emerald-600 hover:text-emerald-700 group-hover:text-emerald-300 group-hover:hover:text-emerald-200 font-semibold text-xs hover:underline underline-offset-4 transition-colors inline-flex items-center gap-0.5 cursor-pointer"
                                                                                     title={`${displaySymbol} varlık alımı yap`}
                                                                                 >
                                                                                     <Plus className="w-3.5 h-3.5" /> AL
                                                                                 </button>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); openSellModal(group); }}
-                                                                                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-normal text-xs border border-rose-200/80 group-hover:bg-rose-500/20 group-hover:text-rose-200 group-hover:border-rose-400/40 group-hover:hover:bg-rose-500 group-hover:hover:text-white transition-all active:scale-95 flex items-center gap-1 shadow-xs"
+                                                                                    className="px-1.5 py-1 bg-transparent text-rose-600 hover:text-rose-700 group-hover:text-rose-300 group-hover:hover:text-rose-200 font-semibold text-xs hover:underline underline-offset-4 transition-colors inline-flex items-center gap-0.5 cursor-pointer"
                                                                                     title={`${displaySymbol} varlık satışı yap (Nakit Bakiyesine Aktarılır)`}
                                                                                 >
                                                                                     <TrendingDown className="w-3.5 h-3.5" /> SAT
                                                                                 </button>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); confirmDeleteGroup(group.symbol, group.transactions, group.type); }} 
-                                                                                    className="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-600 group-hover:text-slate-300 group-hover:hover:text-rose-300 group-hover:hover:bg-white/10 rounded-xl transition-all"
+                                                                                    className="p-1 bg-transparent text-slate-400 hover:text-rose-600 group-hover:text-slate-300 group-hover:hover:text-rose-300 transition-colors cursor-pointer"
                                                                                     title={`${displaySymbol} varlığını sil (pozisyon kaydını kaldır)`}
                                                                                 >
                                                                                     <Trash2 className="w-4 h-4" />
@@ -2593,8 +2585,8 @@ export default function PortfolioPage() {
                                         </>
                                     )}
 
-                                    {/* LEJANT KARTLARI (VARLIKLAR - SEKTÖRE GÖRE GRUPLU VE SEKTÖR RENGİNDE) */}
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs pb-2">
+                                    {/* LEJANT LİSTESİ (KUTUSUZ, SADE 2 SÜTUNLU) */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1 text-xs pb-1">
                                         {[...sortedAssets]
                                             .sort((a, b) => {
                                                 const sA = getAssetSector(a.symbol);
@@ -2607,7 +2599,6 @@ export default function PortfolioPage() {
                                                 const weight = (group.marketVal / chartTotalValue) * 100;
                                                 const assetSector = getAssetSector(group.symbol);
                                                 
-                                                // Sektör modunda sektörün canlı rengi, Donut modunda varlığın kendi renk kimliği
                                                 const hexColor = distributionView === 'sector'
                                                     ? (sectorColorMap[assetSector] || SECTOR_COLORS_HEX[assetSector] || fallbackHex[idx % fallbackHex.length])
                                                     : symbolColorMap[group.symbol];
@@ -2615,23 +2606,35 @@ export default function PortfolioPage() {
                                                 const isHovered = distributionView === 'sector'
                                                     ? (hoveredSlice === group.symbol || hoveredSlice === `sector_${assetSector}`)
                                                     : (hoveredSlice === group.symbol);
+                                                const isDimmed = hoveredSlice !== null && !isHovered;
                                                 
                                                 return (
                                                     <div 
                                                         key={group.symbol} 
                                                         onMouseEnter={() => setHoveredSlice(group.symbol)}
                                                         onMouseLeave={() => setHoveredSlice(null)}
-                                                        style={{ backgroundColor: isHovered ? hexColor : '', borderColor: isHovered ? hexColor : '' }}
-                                                        className={cn("flex items-center justify-between p-2.5 rounded-xl border transition-[transform,box-shadow] duration-200 cursor-pointer relative overflow-hidden", isHovered ? "shadow-lg scale-[1.05] z-10 text-white" : "bg-slate-50/70 border-slate-100 shadow-sm")}
+                                                        className={cn(
+                                                            "flex items-center justify-between gap-2 py-2 border-b border-slate-100/90 transition-opacity duration-150 cursor-pointer min-w-0",
+                                                            isDimmed ? "opacity-40" : "opacity-100"
+                                                        )}
                                                     >
-                                                        <div className="flex flex-col gap-0.5">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <div className={cn("w-2.5 h-2.5 rounded-full shrink-0 shadow-sm transition-transform", isHovered ? "border-2 border-white bg-white" : "")} style={{ backgroundColor: isHovered ? '#fff' : hexColor, transform: isHovered ? 'scale(1.2)' : 'scale(1)' }} />
-                                                                <span className={cn("font-bold text-xs transition-colors", isHovered ? "text-white" : "text-[#0E1E38]")}>{group.symbol}</span>
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <div
+                                                                className={cn("w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-150", isHovered ? "scale-125" : "scale-100")}
+                                                                style={{ backgroundColor: hexColor }}
+                                                            />
+                                                            <div className="flex flex-col min-w-0">
+                                                                <span className={cn("text-xs leading-tight truncate transition-colors", isHovered ? "font-semibold text-[#040989]" : "font-medium text-[#0E1E38]")}>
+                                                                    {group.symbol}
+                                                                </span>
+                                                                <span className="text-[10px] text-slate-400 truncate leading-tight mt-0.5" title={assetSector}>
+                                                                    {assetSector}
+                                                                </span>
                                                             </div>
-                                                            <span className={cn("text-[9px] font-medium transition-colors ml-4", isHovered ? "text-white/80" : "text-slate-400")}>{assetSector}</span>
                                                         </div>
-                                                        <span className={cn("font-normal text-xs transition-colors", isHovered ? "text-white" : "text-slate-600")}>%{weight.toFixed(1)}</span>
+                                                        <span className={cn("text-xs font-numbers tabular-nums shrink-0 transition-colors", isHovered ? "font-semibold text-[#040989]" : "font-normal text-slate-600")}>
+                                                            %{weight.toFixed(1)}
+                                                        </span>
                                                     </div>
                                                 );
                                             })}
@@ -2728,18 +2731,21 @@ export default function PortfolioPage() {
 
                                 return (
                                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch w-full">
-                                        {/* SOL TARAF (7/12): HİSSE BİLGİSİ, METRİKLER VE PROFESYONEL FİYAT ÇUBUĞU */}
-                                        <div className="lg:col-span-7 flex flex-col justify-between gap-4 min-w-0 h-full rounded-2xl border border-slate-100 bg-slate-50/45 p-4 sm:p-5">
+                                        {/* SOL TARAF (7/12): LACİVERT GRADYAN HİSSE BİLGİSİ, METRİKLER VE FİYAT ÇUBUĞU */}
+                                        <div className="lg:col-span-7 flex flex-col justify-between gap-4 min-w-0 h-full rounded-2xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-[#5B80FF]/25 p-5 sm:p-6 shadow-lg shadow-[#0E1E38]/15 relative overflow-hidden">
+                                            <div className="absolute -top-14 -right-14 w-48 h-48 rounded-full bg-[#004BFA]/15 blur-3xl pointer-events-none" />
+                                            <div className="absolute -bottom-14 -left-14 w-40 h-40 rounded-full bg-[#5B80FF]/10 blur-2xl pointer-events-none" />
+
                                             {/* Üst Satır: Hisse Başlığı ve Yalın Metrikler */}
-                                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                                                 <div className="flex items-center gap-3 min-w-0">
-                                                    <StockLogo symbol={sym} className="w-10 h-10 shrink-0" />
+                                                    <StockLogo symbol={sym} className="w-10 h-10 shrink-0 rounded-full bg-white ring-1 ring-white/25" />
                                                     <div className="min-w-0">
-                                                        <span className="text-[#0E1E38] font-normal text-lg sm:text-xl block leading-tight tracking-tight">
+                                                        <span className="text-white font-normal text-lg sm:text-xl block leading-tight tracking-tight">
                                                             {sym}
                                                         </span>
-                                                        <span className="text-xs font-normal text-slate-600 truncate block max-w-[200px] sm:max-w-[260px] tracking-normal">
-                                                            {getAssetName(sym) || "Hisse Senedi"}
+                                                        <span className="text-xs font-normal text-[#D6E4FF]/75 truncate block max-w-[200px] sm:max-w-[260px] tracking-normal">
+                                                            {getAssetName(sym) || (getAssetSector(sym) !== "Diğer" ? getAssetSector(sym) : "Hisse Senedi")}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -2747,17 +2753,17 @@ export default function PortfolioPage() {
                                                 {/* Yalın Fiyat & Maliyet Özeti */}
                                                 <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:gap-x-6">
                                                     <div>
-                                                        <span className="text-[10px] font-semibold text-slate-500 tracking-wide uppercase block">
+                                                        <span className="text-[10px] font-semibold text-[#D6E4FF]/65 tracking-wide uppercase block">
                                                             Canlı Fiyat
                                                         </span>
                                                         <span
                                                             className={cn(
-                                                                "text-sm sm:text-base font-normal leading-tight tracking-tight block mt-0.5",
+                                                                "text-sm sm:text-base font-normal font-numbers leading-tight tracking-tight block mt-0.5",
                                                                 hasCost
                                                                     ? isProfit
-                                                                        ? "text-emerald-600"
-                                                                        : "text-rose-600"
-                                                                    : "text-[#0E1E38]"
+                                                                        ? "text-emerald-400"
+                                                                        : "text-rose-400"
+                                                                    : "text-white"
                                                             )}
                                                         >
                                                             {currFmt}
@@ -2765,29 +2771,29 @@ export default function PortfolioPage() {
                                                     </div>
 
                                                     <div>
-                                                        <span className="text-[10px] font-semibold text-slate-500 tracking-wide uppercase block">
+                                                        <span className="text-[10px] font-semibold text-[#D6E4FF]/65 tracking-wide uppercase block">
                                                             Ortalama Maliyet
                                                         </span>
-                                                        <span className="text-sm sm:text-base font-normal text-[#0E1E38] leading-tight tracking-tight block mt-0.5">
+                                                        <span className="text-sm sm:text-base font-normal font-numbers text-white leading-tight tracking-tight block mt-0.5">
                                                             {costFmt}
                                                         </span>
                                                     </div>
 
                                                     {hasCost && (
                                                         <div>
-                                                            <span className="text-[10px] font-semibold text-slate-500 tracking-wide uppercase block">
+                                                            <span className="text-[10px] font-semibold text-[#D6E4FF]/65 tracking-wide uppercase block">
                                                                 {isProfit ? "Net Getiri Farkı" : "Maliyet Farkı"}
                                                             </span>
                                                             <div className="flex items-baseline gap-1 mt-0.5">
                                                                 <span
                                                                     className={cn(
-                                                                        "text-sm sm:text-base font-normal leading-tight tracking-tight",
-                                                                        isProfit ? "text-emerald-600" : "text-rose-600"
+                                                                        "text-sm sm:text-base font-normal font-numbers leading-tight tracking-tight",
+                                                                        isProfit ? "text-emerald-400" : "text-rose-400"
                                                                     )}
                                                                 >
                                                                     {isProfit ? "+" : "-"}%{absPctStr}
                                                                 </span>
-                                                                <span className="text-[11px] font-normal text-slate-600 tracking-normal">
+                                                                <span className="text-[11px] font-normal font-numbers text-[#D6E4FF]/75 tracking-normal">
                                                                     ({priceDiff >= 0 ? "+" : "-"}{formatCurrency(Math.abs(priceDiff))})
                                                                 </span>
                                                             </div>
@@ -2796,31 +2802,34 @@ export default function PortfolioPage() {
                                                 </div>
                                             </div>
 
-                                            {/* Profesyonel Fiyat Çubuğu (Dikeyde Ortalanmış, Noktasız, Kurumsal Renkli, Kutusuz Yazılı) */}
-                                            <div className="relative pt-[44px] pb-[44px] px-1 select-none w-full my-auto">
-                                                {/* Kurumsal Gri Zemin Çubuğu (Noktasız) */}
-                                                <div className="h-2.5 bg-slate-200/90 rounded-full w-full relative" />
+                                            {/* Profesyonel Fiyat Çubuğu (Dikeyde Ortalanmış, Lacivert Zemin Uyumlu) */}
+                                            <div className="relative z-10 pt-[44px] pb-[44px] px-1 select-none w-full my-auto">
+                                                {/* Zemin Çubuğu */}
+                                                <div className="h-2.5 bg-white/15 rounded-full w-full relative" />
 
                                                 {/* Sol Uç: Dip Fiyatı Çentiği ve Değeri */}
                                                 <div className="absolute left-1 top-[44px] -translate-y-1/2 flex flex-col items-start z-10 pointer-events-none">
-                                                    <div className="w-[2px] h-4 bg-slate-400 rounded-full" />
+                                                    <div className="w-[2px] h-4 bg-white/40 rounded-full" />
                                                 </div>
-                                                <span className="absolute left-1 top-[58px] text-[11px] font-semibold text-slate-500 tracking-normal whitespace-nowrap pointer-events-none">
+                                                <span className="absolute left-1 top-[58px] text-[11px] font-semibold font-numbers text-[#D6E4FF]/75 tracking-normal whitespace-nowrap pointer-events-none">
                                                     {lowFmt}
                                                 </span>
 
                                                 {/* Sağ Uç: En Yüksek Zirve Fiyatı Çentiği ve Değeri */}
                                                 <div className="absolute right-1 top-[44px] -translate-y-1/2 flex flex-col items-end z-10 pointer-events-none">
-                                                    <div className="w-[2px] h-4 bg-slate-400 rounded-full" />
+                                                    <div className="w-[2px] h-4 bg-white/40 rounded-full" />
                                                 </div>
-                                                <span className="absolute right-1 top-[58px] text-[11px] font-semibold text-slate-500 tracking-normal whitespace-nowrap pointer-events-none">
+                                                <span className="absolute right-1 top-[58px] text-[11px] font-semibold font-numbers text-[#D6E4FF]/75 tracking-normal whitespace-nowrap pointer-events-none">
                                                     {highFmt}
                                                 </span>
 
-                                                {/* Anlık Fiyat ile Maliyet Arasındaki Kurumsal Dolgu */}
+                                                {/* Anlık Fiyat ile Maliyet Arasındaki Dolgu */}
                                                 {hasCost && costPos !== null && (
                                                     <div
-                                                        className="absolute top-[44px] h-2.5 rounded-full z-10 transition-all duration-500 bg-[#0E1E38]"
+                                                        className={cn(
+                                                            "absolute top-[44px] h-2.5 rounded-full z-10 transition-all duration-500 bg-gradient-to-r",
+                                                            isProfit ? "from-[#5B80FF] to-emerald-400" : "from-rose-400 to-[#5B80FF]"
+                                                        )}
                                                         style={{
                                                             left: `${regionLeft}%`,
                                                             width: `${regionWidth}%`,
@@ -2828,17 +2837,17 @@ export default function PortfolioPage() {
                                                     />
                                                 )}
 
-                                                {/* 1) CANLI FİYAT İŞARETÇİSİ (ÜSTTE - KUTUSUZ YAZI) */}
+                                                {/* 1) CANLI FİYAT İŞARETÇİSİ (ÜSTTE) */}
                                                 <div
                                                     className="absolute top-[49px] -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none"
                                                     style={{ left: `${pos}%` }}
                                                 >
-                                                    <div className="w-4 h-4 rounded-full bg-white border-[3px] border-[#0E1E38] shadow-xs" />
+                                                    <div className="w-4 h-4 rounded-full bg-white border-[3px] border-[#5B80FF] shadow-xs" />
                                                 </div>
 
                                                 {/* Canlı Fiyat Dikey Bağlantı Çizgisi */}
                                                 <div
-                                                    className="absolute top-[22px] h-[20px] w-[1.5px] bg-[#0E1E38] -translate-x-1/2 z-20 pointer-events-none"
+                                                    className="absolute top-[22px] h-[20px] w-[1.5px] bg-white/75 -translate-x-1/2 z-20 pointer-events-none"
                                                     style={{ left: `${pos}%` }}
                                                 />
 
@@ -2850,27 +2859,24 @@ export default function PortfolioPage() {
                                                         transform: pos < 14 ? 'translateX(0%)' : pos > 86 ? 'translateX(-100%)' : 'translateX(-50%)'
                                                     }}
                                                 >
-                                                    <span className="text-xs font-bold text-[#0E1E38] tracking-normal whitespace-nowrap">
+                                                    <span className="text-xs font-semibold font-numbers text-white tracking-normal whitespace-nowrap">
                                                         Canlı: {currFmt}
                                                     </span>
                                                 </div>
 
-                                                {/* 2) MALİYET İŞARETÇİSİ (ALTTA - KUTUSUZ YAZI) */}
+                                                {/* 2) MALİYET İŞARETÇİSİ (ALTTA) */}
                                                 {hasCost && costPos !== null && (
                                                     <>
-                                                        {/* Çubuk Üzerindeki Dikey İşaretçi */}
                                                         <div
-                                                            className="absolute top-[49px] -translate-x-1/2 -translate-y-1/2 w-2.5 h-5 rounded-full bg-white border-[2.5px] border-slate-700 shadow-xs z-30 pointer-events-none"
+                                                            className="absolute top-[49px] -translate-x-1/2 -translate-y-1/2 w-2.5 h-5 rounded-full bg-[#02041A] border-[2.5px] border-[#D6E4FF] shadow-xs z-30 pointer-events-none"
                                                             style={{ left: `${costPos}%` }}
                                                         />
 
-                                                        {/* Aşağı İnen Bağlantı Çizgisi */}
                                                         <div
-                                                            className="absolute top-[59px] h-[14px] w-[1.5px] bg-slate-700 -translate-x-1/2 z-20 pointer-events-none"
+                                                            className="absolute top-[59px] h-[14px] w-[1.5px] bg-[#D6E4FF]/60 -translate-x-1/2 z-20 pointer-events-none"
                                                             style={{ left: `${costPos}%` }}
                                                         />
 
-                                                        {/* Sizin Maliyetiniz Kutusuz Metni */}
                                                         <div
                                                             className="absolute top-[75px] z-30 pointer-events-none"
                                                             style={{
@@ -2878,8 +2884,9 @@ export default function PortfolioPage() {
                                                                 transform: costPos < 18 ? 'translateX(0%)' : costPos > 82 ? 'translateX(-100%)' : 'translateX(-50%)'
                                                             }}
                                                         >
-                                                            <span className="text-xs font-bold text-slate-800 tracking-normal whitespace-nowrap">
+                                                            <span className="text-xs font-medium font-numbers text-[#D6E4FF] tracking-normal whitespace-nowrap">
                                                                 Sizin Maliyetiniz: {costFmt}
+                                                                {rawCostPos !== null && (rawCostPos < 0 || rawCostPos > 100) ? ' (dönem dışı)' : ''}
                                                             </span>
                                                         </div>
                                                     </>
@@ -3322,210 +3329,180 @@ export default function PortfolioPage() {
                 )}
             </div>
 
-            {/* ÜST BÖLÜM: KONSEPT A — PORTFÖY EĞRİSİ & ÖNE ÇIKANLAR + NAKİT */}
-            {(() => {
-                const activePt =
-                    hoveredHeroPointIdx !== null && heroCurveData.hasRealHistory
-                        ? heroCurveData.coords[hoveredHeroPointIdx]
-                        : null;
-                const displayedTotal = activePt ? activePt.value : totalValue;
-                const isCurvePositive = heroCurveData.delta >= 0;
-                const lastCoord = heroCurveData.coords[heroCurveData.coords.length - 1];
+            {/* ÜST BÖLÜM: LACİVERT HERO (MALİYET vs BÜYÜME ORAN ÇUBUĞU) & ÖNE ÇIKANLAR + YEŞİL NAKİT */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch">
+                {/* SOL 7/12: LACİVERT HERO + MALİYET/BÜYÜME ORAN BARI */}
+                <div className="lg:col-span-7 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden flex flex-col justify-between gap-6 min-h-[210px] shadow-xl shadow-[#0E1E38]/15 border border-[#5B80FF]/20">
+                    <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#004BFA]/20 blur-3xl pointer-events-none" />
+                    <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#5B80FF]/10 blur-3xl pointer-events-none" />
 
-                return (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch">
-                        {/* SOL 7/12: LACİVERT HERO + PORTFÖY EĞRİSİ */}
-                        <div className="lg:col-span-7 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px] shadow-xl shadow-[#0E1E38]/15 border border-[#5B80FF]/20">
-                            <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#004BFA]/20 blur-3xl pointer-events-none" />
-                            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#5B80FF]/10 blur-3xl pointer-events-none" />
-
-                            <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
-                                <div className="min-w-0">
-                                    <span className="text-xs text-[#D6E4FF]/70 block">
-                                        {activePt ? `Portföy Değeri · ${activePt.label}` : 'Toplam Portföy'}
-                                    </span>
-                                    <div className="text-2xl sm:text-3xl lg:text-[2.25rem] font-normal font-numbers tracking-tight tabular-nums mt-1 leading-none truncate">
-                                        {formatCurrency(displayedTotal)}
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-xs tabular-nums">
-                                        <span className={cn("font-medium font-numbers", isCurvePositive ? "text-emerald-400" : "text-rose-400")}>
-                                            {isCurvePositive ? '+' : ''}{formatCurrency(heroCurveData.delta)} ({isCurvePositive ? '+' : '-'}%{Math.abs(heroCurveData.deltaPct).toFixed(2)})
-                                        </span>
-                                        <span className="text-[#D6E4FF]/60">{heroCurveData.periodLabel}</span>
-                                    </div>
-                                </div>
-
-                                {/* Periyot Seçici (Kutusuz Alt Çizgili) */}
-                                <div role="group" aria-label="Portföy eğrisi dönemi" className="flex items-center gap-3.5 text-xs border-b border-white/15 shrink-0">
-                                    {([
-                                        ['1W', '1H'],
-                                        ['1M', '1A'],
-                                        ['3M', '3A'],
-                                        ['1Y', '1Y'],
-                                    ] as const).map(([key, label]) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            onClick={() => setHeroCurveRange(key)}
-                                            className={cn(
-                                                "pb-1.5 -mb-px border-b-2 transition-colors cursor-pointer",
-                                                heroCurveRange === key
-                                                    ? "text-white font-semibold border-[#5B80FF]"
-                                                    : "text-[#D6E4FF]/60 border-transparent hover:text-white font-medium"
-                                            )}
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
+                    {/* Üst: Toplam Portföy Değeri & Getiri */}
+                    <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <span className="text-xs text-[#D6E4FF]/70 block">Toplam Portföy</span>
+                            <div className="text-2xl sm:text-3xl lg:text-[2.35rem] font-normal font-numbers tracking-tight tabular-nums mt-1.5 leading-none truncate">
+                                {formatCurrency(totalValue)}
                             </div>
-
-                            {/* Mini SVG Portföy Eğrisi */}
-                            <div
-                                className="relative z-10 mt-4 h-20 w-full select-none"
-                                onMouseLeave={() => setHoveredHeroPointIdx(null)}
-                            >
-                                {heroCurveData.linePath ? (
-                                    <svg
-                                        viewBox="0 0 600 88"
-                                        className="w-full h-full overflow-visible"
-                                        preserveAspectRatio="none"
-                                        onMouseMove={(e) => {
-                                            if (!heroCurveData.hasRealHistory || heroCurveData.coords.length < 2) return;
-                                            const rect = e.currentTarget.getBoundingClientRect();
-                                            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
-                                            const idx = Math.round(ratio * (heroCurveData.coords.length - 1));
-                                            setHoveredHeroPointIdx(idx);
-                                        }}
-                                    >
-                                        <defs>
-                                            <linearGradient id="heroCurveFill" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={isCurvePositive ? '#5B80FF' : '#FB7185'} stopOpacity={heroCurveData.hasRealHistory ? '0.38' : '0.16'} />
-                                                <stop offset="100%" stopColor={isCurvePositive ? '#5B80FF' : '#FB7185'} stopOpacity="0" />
-                                            </linearGradient>
-                                        </defs>
-                                        <path d={heroCurveData.areaPath} fill="url(#heroCurveFill)" />
-                                        <path
-                                            d={heroCurveData.linePath}
-                                            fill="none"
-                                            stroke={isCurvePositive ? '#7FA0FF' : '#FDA4AF'}
-                                            strokeWidth={heroCurveData.hasRealHistory ? '2.4' : '1.8'}
-                                            strokeDasharray={heroCurveData.hasRealHistory ? undefined : '5 5'}
-                                            strokeLinecap="round"
-                                            vectorEffect="non-scaling-stroke"
-                                        />
-                                        {(activePt || lastCoord) && (
-                                            <circle
-                                                cx={(activePt || lastCoord).x}
-                                                cy={(activePt || lastCoord).y}
-                                                r="4"
-                                                fill="#FFFFFF"
-                                                stroke={isCurvePositive ? '#004BFA' : '#E11D48'}
-                                                strokeWidth="2.5"
-                                                vectorEffect="non-scaling-stroke"
-                                            />
-                                        )}
-                                    </svg>
-                                ) : (
-                                    <div className="h-full flex items-end text-[11px] text-[#D6E4FF]/55">
-                                        Varlık ekledikçe portföy eğriniz burada oluşur.
-                                    </div>
-                                )}
-                                {!heroCurveData.hasRealHistory && heroCurveData.linePath && (
-                                    <span className="absolute right-0 bottom-0 text-[10px] text-[#D6E4FF]/50 pointer-events-none">
-                                        Günlük geçmiş biriktikçe eğri detaylanır
-                                    </span>
-                                )}
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-xs tabular-nums">
+                                <span className={cn("font-medium font-numbers", totalProfit >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                                    {totalProfit >= 0 ? '+' : ''}{formatCurrency(totalProfit)} ({totalProfit >= 0 ? '+' : '-'}%{Math.abs(profitRatio).toFixed(2)})
+                                </span>
+                                <span className="text-[#D6E4FF]/60">toplam net getiri</span>
                             </div>
                         </div>
 
-                        {/* SAĞ 5/12: KUTUSUZ ÖNE ÇIKANLAR + NAKİT YATIR/ÇEK */}
-                        <div className="lg:col-span-5 flex flex-col justify-between gap-5 py-1 min-w-0">
-                            {/* Öne Çıkanlar */}
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 gap-2">
-                                    <span className="font-medium text-slate-400 uppercase tracking-wider">Öne Çıkanlar</span>
-                                    <span className={cn("font-medium font-numbers tabular-nums", totalProfit >= 0 ? "text-emerald-600" : "text-rose-600")}>
-                                        Toplam {totalProfit >= 0 ? '+' : '-'}%{Math.abs(profitRatio).toFixed(2)}
-                                    </span>
-                                </div>
+                        <span className="text-xs text-[#D6E4FF]/65 tabular-nums shrink-0">
+                            {heroBreakdown.nonCashCount} aktif varlık
+                        </span>
+                    </div>
 
-                                {heroMovers.leader ? (
-                                    <div className="divide-y divide-slate-100">
-                                        <Link
-                                            href={`/dashboard/varlik/${heroMovers.leader.displaySymbol}`}
-                                            className="flex items-center justify-between py-2.5 group hover:opacity-80 transition-opacity gap-3"
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <StockLogo symbol={heroMovers.leader.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
-                                                <div className="min-w-0">
-                                                    <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.leader.displaySymbol}</span>
-                                                    <span className="text-[11px] text-slate-400 block truncate">En çok kazandıran</span>
-                                                </div>
-                                            </div>
-                                            <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.leader.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
-                                                {heroMovers.leader.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.leader.pct).toFixed(2)}
-                                            </span>
-                                        </Link>
+                    {/* Alt: Maliyet vs. Büyüme Oran Çubuğu & 3'lü Metrik Şeridi */}
+                    <div className="relative z-10 space-y-3.5">
+                        <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden flex gap-0.5">
+                            {heroBreakdown.costPct > 0 && (
+                                <div
+                                    className="h-full bg-[#5B80FF] transition-all duration-500 first:rounded-l-full last:rounded-r-full"
+                                    style={{ width: `${heroBreakdown.costPct}%` }}
+                                    title={`Yatırılan Ana Para: ${formatCurrency(heroBreakdown.investedCost)}`}
+                                />
+                            )}
+                            {heroBreakdown.gainOrLossPct > 0 && (
+                                <div
+                                    className={cn(
+                                        "h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full",
+                                        heroBreakdown.isPositive ? "bg-emerald-400" : "bg-rose-400/80"
+                                    )}
+                                    style={{ width: `${heroBreakdown.gainOrLossPct}%` }}
+                                    title={`${heroBreakdown.isPositive ? 'Net Kâr' : 'Net Zarar'}: ${formatCurrency(Math.abs(heroBreakdown.netGain))}`}
+                                />
+                            )}
+                            {heroBreakdown.cashPct > 0 && (
+                                <div
+                                    className="h-full bg-white/45 transition-all duration-500 first:rounded-l-full last:rounded-r-full"
+                                    style={{ width: `${heroBreakdown.cashPct}%` }}
+                                    title={`Nakit: ${formatCurrency(heroBreakdown.safeCash)}`}
+                                />
+                            )}
+                        </div>
 
-                                        {heroMovers.laggard && (
-                                            <Link
-                                                href={`/dashboard/varlik/${heroMovers.laggard.displaySymbol}`}
-                                                className="flex items-center justify-between py-2.5 group hover:opacity-80 transition-opacity gap-3"
-                                            >
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    <StockLogo symbol={heroMovers.laggard.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
-                                                    <div className="min-w-0">
-                                                        <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.laggard.displaySymbol}</span>
-                                                        <span className="text-[11px] text-slate-400 block truncate">En zayıf performans</span>
-                                                    </div>
-                                                </div>
-                                                <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.laggard.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
-                                                    {heroMovers.laggard.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.laggard.pct).toFixed(2)}
-                                                </span>
-                                            </Link>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <p className="text-xs text-slate-400 py-5">Varlık eklediğinizde en iyi ve en zayıf performanslar burada görünür.</p>
-                                )}
+                        <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-1 border-t border-white/10 text-xs tabular-nums">
+                            <div className="min-w-0">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#D6E4FF]/65 truncate">
+                                    <span className="w-2 h-2 rounded-full bg-[#5B80FF] shrink-0" />
+                                    <span className="truncate">Ana Para</span>
+                                </span>
+                                <span className="block text-sm font-normal font-numbers text-white truncate mt-0.5">
+                                    {formatCurrency(heroBreakdown.investedCost)}
+                                </span>
                             </div>
 
-                            {/* Nakit Bakiyesi & Yatır / Çek */}
-                            <div className="pt-3.5 border-t border-slate-200/80 flex items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                    <span className="text-xs text-slate-400 block">Kullanılabilir Nakit</span>
-                                    <span className="text-xl font-normal font-numbers text-[#0E1E38] tabular-nums block truncate mt-0.5">
-                                        {formatCurrency(Math.max(0, cashBalance))}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setCashActionType('DEPOSIT');
-                                            setIsCashModalOpen(true);
-                                        }}
-                                        className="px-3.5 py-2 rounded-xl text-xs font-medium bg-[#040989] text-white hover:bg-[#040989]/90 transition-colors cursor-pointer active:scale-[0.98]"
-                                    >
-                                        + Yatır
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setCashActionType('WITHDRAWAL');
-                                            setIsCashModalOpen(true);
-                                        }}
-                                        className="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 text-[#0E1E38] hover:bg-slate-50 transition-colors cursor-pointer active:scale-[0.98]"
-                                    >
-                                        Çek
-                                    </button>
-                                </div>
+                            <div className="min-w-0">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#D6E4FF]/65 truncate">
+                                    <span className={cn("w-2 h-2 rounded-full shrink-0", heroBreakdown.isPositive ? "bg-emerald-400" : "bg-rose-400")} />
+                                    <span className="truncate">{heroBreakdown.isPositive ? 'Net Kâr' : 'Net Zarar'}</span>
+                                </span>
+                                <span className={cn("block text-sm font-normal font-numbers truncate mt-0.5", heroBreakdown.isPositive ? "text-emerald-300" : "text-rose-300")}>
+                                    {heroBreakdown.isPositive ? '+' : ''}{formatCurrency(heroBreakdown.netGain)}
+                                </span>
+                            </div>
+
+                            <div className="min-w-0">
+                                <span className="text-[11px] text-[#D6E4FF]/65 block truncate">
+                                    Gerçekleşmiş K/Z
+                                </span>
+                                <span className={cn("block text-sm font-normal font-numbers truncate mt-0.5", realizedPnlTotal > 0 ? "text-emerald-300" : realizedPnlTotal < 0 ? "text-rose-300" : "text-white/85")}>
+                                    {realizedPnlTotal > 0 ? '+' : ''}{formatCurrency(realizedPnlTotal)}
+                                </span>
                             </div>
                         </div>
                     </div>
-                );
-            })()}
+                </div>
+
+                {/* SAĞ 5/12: KUTUSUZ ÖNE ÇIKANLAR + YEŞİL NAKİT KARTI */}
+                <div className="lg:col-span-5 flex flex-col justify-between gap-4 min-w-0">
+                    {/* Öne Çıkanlar */}
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 gap-2">
+                            <span className="font-medium text-slate-400 uppercase tracking-wider">Öne Çıkanlar</span>
+                            <span className={cn("font-medium font-numbers tabular-nums", totalProfit >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                Toplam {totalProfit >= 0 ? '+' : '-'}%{Math.abs(profitRatio).toFixed(2)}
+                            </span>
+                        </div>
+
+                        {heroMovers.leader ? (
+                            <div className="divide-y divide-slate-100">
+                                <Link
+                                    href={`/dashboard/varlik/${heroMovers.leader.displaySymbol}`}
+                                    className="flex items-center justify-between py-2 group hover:opacity-80 transition-opacity gap-3"
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <StockLogo symbol={heroMovers.leader.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
+                                        <div className="min-w-0">
+                                            <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.leader.displaySymbol}</span>
+                                            <span className="text-[11px] text-slate-400 block truncate">En çok kazandıran</span>
+                                        </div>
+                                    </div>
+                                    <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.leader.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                        {heroMovers.leader.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.leader.pct).toFixed(2)}
+                                    </span>
+                                </Link>
+
+                                {heroMovers.laggard && (
+                                    <Link
+                                        href={`/dashboard/varlik/${heroMovers.laggard.displaySymbol}`}
+                                        className="flex items-center justify-between py-2 group hover:opacity-80 transition-opacity gap-3"
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <StockLogo symbol={heroMovers.laggard.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
+                                            <div className="min-w-0">
+                                                <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.laggard.displaySymbol}</span>
+                                                <span className="text-[11px] text-slate-400 block truncate">En zayıf performans</span>
+                                            </div>
+                                        </div>
+                                        <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.laggard.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                            {heroMovers.laggard.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.laggard.pct).toFixed(2)}
+                                        </span>
+                                    </Link>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-slate-400 py-4">Varlık eklediğinizde en iyi ve en zayıf performanslar burada görünür.</p>
+                        )}
+                    </div>
+
+                    {/* Yeşil Kullanılabilir Nakit & Yatır / Çek */}
+                    <div className="rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] text-white px-4 py-3.5 sm:px-5 sm:py-4 shadow-md shadow-emerald-900/15 border border-emerald-400/20 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <span className="text-xs text-emerald-100/80 block">Kullanılabilir Nakit</span>
+                            <span className="text-xl font-normal font-numbers text-white tabular-nums block truncate mt-0.5">
+                                {formatCurrency(Math.max(0, cashBalance))}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setCashActionType('DEPOSIT');
+                                    setIsCashModalOpen(true);
+                                }}
+                                className="px-3.5 py-2 rounded-xl text-xs font-medium bg-white text-emerald-900 hover:bg-emerald-50 transition-colors cursor-pointer active:scale-[0.98]"
+                            >
+                                + Yatır
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setCashActionType('WITHDRAWAL');
+                                    setIsCashModalOpen(true);
+                                }}
+                                className="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 text-white border border-white/25 hover:bg-white/20 transition-colors cursor-pointer active:scale-[0.98]"
+                            >
+                                Çek
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
 
             {/* UNIFIED DIRECT CLICK FOCUS MODE LAYOUT */}
