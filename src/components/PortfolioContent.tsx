@@ -5,7 +5,7 @@ import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, PieChart, Info, Brain, 
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
-import { PortfolioService, Asset } from "@/lib/portfolio-service";
+import { PortfolioService, Asset, HistoryRange } from "@/lib/portfolio-service";
 import { supabase } from "@/lib/supabase";
 import { BIST_CATALOG, TEFAS_CATALOG } from "@/lib/asset-catalog";
 import { useUser } from "@/components/providers/UserProvider";
@@ -368,6 +368,11 @@ export default function PortfolioPage() {
     // Ref for Search Dropdown Outside Click
     const dropdownRef = useRef<HTMLDivElement>(null);
 
+    // Üst Hero Portföy Eğrisi (Konsept A) State'leri
+    const [heroCurveRange, setHeroCurveRange] = useState<'1W' | '1M' | '3M' | '1Y'>('1M');
+    const [heroHistory, setHeroHistory] = useState<{ snapshot_date: string; total_value: number }[]>([]);
+    const [hoveredHeroPointIdx, setHoveredHeroPointIdx] = useState<number | null>(null);
+
     // Korelasyon Çift Grafik Historical Data State'leri
     const [corrAsset1, setCorrAsset1] = useState<string>('');
     const [corrAsset2, setCorrAsset2] = useState<string>('');
@@ -659,6 +664,31 @@ export default function PortfolioPage() {
     }, [focusedWidget, widgetDefinitions]);
 
 
+
+    // Üst Hero Portföy Eğrisi için gerçek portfolio_history verisi
+    useEffect(() => {
+        if (!isAuthenticated) {
+            setHeroHistory([]);
+            return;
+        }
+        let isMounted = true;
+        PortfolioService.getHistory(heroCurveRange as HistoryRange)
+            .then((rows) => {
+                if (!isMounted) return;
+                const mapped = (rows || [])
+                    .map((r: any) => ({
+                        snapshot_date: String(r.snapshot_date || ''),
+                        total_value: Number(r.total_value) || 0,
+                    }))
+                    .filter((r) => r.snapshot_date && r.total_value > 0);
+                setHeroHistory(mapped);
+                setHoveredHeroPointIdx(null);
+            })
+            .catch(() => {
+                if (isMounted) setHeroHistory([]);
+            });
+        return () => { isMounted = false; };
+    }, [heroCurveRange, isAuthenticated]);
 
     useEffect(() => {
         if (!groupedAssets || groupedAssets.length === 0) return;
@@ -1485,6 +1515,98 @@ export default function PortfolioPage() {
     }, 0);
     const dailyProfitRatio = totalValue > 0 ? (dailyProfit / totalValue) * 100 : 0;
 
+    // Konsept A: Portföy Eğrisi & Periyot Değişim Hesabı
+    const heroCurveData = useMemo(() => {
+        const rangeLabels: Record<'1W' | '1M' | '3M' | '1Y', string> = {
+            '1W': 'son 1 hafta',
+            '1M': 'son 1 ay',
+            '3M': 'son 3 ay',
+            '1Y': 'son 1 yıl',
+        };
+        const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+        const pts: { label: string; value: number }[] = heroHistory.map((row) => ({
+            label: new Date(row.snapshot_date + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
+            value: row.total_value,
+        }));
+
+        if (pts.length > 0 && totalValue > 0 && heroHistory[heroHistory.length - 1]?.snapshot_date !== todayStr) {
+            pts.push({ label: 'Bugün', value: totalValue });
+        }
+
+        const hasRealHistory = pts.length >= 2;
+        const chartPts = hasRealHistory
+            ? pts
+            : totalValue > 0
+                ? [
+                    { label: 'Maliyet', value: totalCostValue > 0 ? totalCostValue : totalValue },
+                    { label: 'Bugün', value: totalValue },
+                ]
+                : [];
+
+        const firstVal = hasRealHistory ? chartPts[0].value : totalCostValue;
+        const lastVal = hasRealHistory ? chartPts[chartPts.length - 1].value : totalValue;
+        const delta = lastVal - firstVal;
+        const deltaPct = firstVal > 0 ? (delta / firstVal) * 100 : 0;
+
+        const W = 600;
+        const H = 88;
+        const padTop = 12;
+        const padBottom = 12;
+
+        const coords = chartPts.map((pt, idx) => {
+            const values = chartPts.map((p) => p.value);
+            const minV = Math.min(...values);
+            const maxV = Math.max(...values);
+            const span = maxV - minV;
+            const x = chartPts.length > 1 ? (idx / (chartPts.length - 1)) * W : W / 2;
+            const y = span > 0
+                ? padTop + ((maxV - pt.value) / span) * (H - padTop - padBottom)
+                : H / 2;
+            return { x, y, label: pt.label, value: pt.value };
+        });
+
+        let linePath = '';
+        let areaPath = '';
+        if (coords.length >= 2) {
+            linePath = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+            for (let i = 1; i < coords.length; i++) {
+                const prev = coords[i - 1];
+                const curr = coords[i];
+                const midX = ((prev.x + curr.x) / 2).toFixed(1);
+                linePath += ` C ${midX},${prev.y.toFixed(1)} ${midX},${curr.y.toFixed(1)} ${curr.x.toFixed(1)},${curr.y.toFixed(1)}`;
+            }
+            areaPath = `${linePath} L ${W},${H} L 0,${H} Z`;
+        }
+
+        return {
+            hasRealHistory,
+            coords,
+            linePath,
+            areaPath,
+            delta,
+            deltaPct,
+            periodLabel: hasRealHistory ? rangeLabels[heroCurveRange] : 'toplam net getiri',
+        };
+    }, [heroHistory, heroCurveRange, totalValue, totalCostValue]);
+
+    // Konsept A: Öne Çıkanlar (Gerçek maliyet vs anlık fiyat getirisi)
+    const heroMovers = useMemo(() => {
+        const ranked = groupedAssets
+            .filter((g) => g.type !== 'CASH' && g.symbol !== 'NAKİT' && g.symbol !== 'TRY_CASH' && g.totalQuantity > 0 && g.avgCost > 0)
+            .map((g) => {
+                const currentPrice = prices[g.symbol] || g.avgCost;
+                const pct = ((currentPrice - g.avgCost) / g.avgCost) * 100;
+                const displaySymbol = g.symbol.replace(/\.IS$/i, '').trim();
+                return { symbol: g.symbol, displaySymbol, pct, currentPrice };
+            })
+            .sort((a, b) => b.pct - a.pct);
+
+        return {
+            leader: ranked.length > 0 ? ranked[0] : null,
+            laggard: ranked.length > 1 ? ranked[ranked.length - 1] : null,
+        };
+    }, [groupedAssets, prices]);
+
     // Filtered lists for truncated views vs full views
     const isTableFullyShown = focusedWidget === 'table';
     const displayedAssets = isTableFullyShown ? groupedAssets : groupedAssets.slice(0, 5);
@@ -1502,6 +1624,7 @@ export default function PortfolioPage() {
 
     // Shared Container for Main Grid Widgets
     const renderWidgetCard = (id: string, isFocused: boolean = false) => {
+        const isFrameless = id === 'table' || id === 'distribution';
         return (
             <div
                 key={id}
@@ -1509,9 +1632,12 @@ export default function PortfolioPage() {
                     if (!isFocused) setFocusedWidget(id);
                 }}
                 className={cn(
-                    "w-full transition-all duration-300 rounded-3xl flex flex-col overflow-hidden",
-                    !isFocused && "cursor-pointer hover:border-blue-300 hover:shadow-2xl active:scale-[0.99]",
-                    isFocused && "ring-2 ring-[#0E1E38]/20 shadow-2xl"
+                    "w-full transition-all duration-300 flex flex-col",
+                    isFrameless ? "overflow-visible bg-transparent" : "rounded-3xl overflow-hidden",
+                    id === 'table' || id === 'agenda' ? "h-full" : "",
+                    !isFocused && !isFrameless && "cursor-pointer hover:shadow-2xl",
+                    !isFocused && isFrameless && "cursor-default",
+                    isFocused && "ring-2 ring-[#0E1E38]/20 shadow-2xl rounded-3xl"
                 )}
             >
                 {renderWidgetContent(id, isFocused)}
@@ -1608,112 +1734,98 @@ export default function PortfolioPage() {
             case 'agenda': {
                 const visibleAgendaEvents = isFocused ? allPortfolioAgendaEvents : portfolioAgendaEvents;
                 return (
-                    <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-[#0E1E38]/5 space-y-4 flex flex-col justify-between h-full">
-                        <div>
+                    <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-[#5B80FF]/25 rounded-3xl p-5 sm:p-6 shadow-xl shadow-[#0E1E38]/20 space-y-3 flex flex-col justify-between h-full relative overflow-hidden">
+                        {/* Ambient Glow */}
+                        <div className="absolute -top-16 -right-16 w-44 h-44 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
+                        <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-[#5B80FF]/10 rounded-full blur-2xl pointer-events-none" />
+
+                        <div className="relative z-10 flex flex-col min-h-0 flex-1">
                             {/* PORTFÖY GÜNDEMİ BAŞLIĞI VE ALT BAŞLIK */}
-                            <div className="flex justify-between items-center border-b border-slate-100 pb-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-2xl bg-[#0E1E38]/5 border border-[#0E1E38]/10 text-[#0E1E38] flex items-center justify-center">
-                                        <Newspaper className="w-5 h-5 text-[#0E1E38]" />
+                            <div className="flex justify-between items-center border-b border-white/10 pb-3.5 shrink-0">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                                        <Newspaper className="w-4 h-4 text-white" />
                                     </div>
-                                    <div>
-                                        <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">Portföy Gündemi</h3>
-                                        <p className="text-xs font-normal text-slate-500 leading-relaxed tracking-normal">
+                                    <div className="min-w-0">
+                                        <h3 className="text-base sm:text-lg font-normal text-white tracking-tight truncate">Portföy Gündemi</h3>
+                                        <p className="text-[11px] font-normal text-[#D6E4FF]/75 leading-snug truncate">
                                             {isFocused ? 'Bugün ve yaklaşan tüm gelişmeler' : 'Bugün ve yaklaşan gelişmeler'}
                                         </p>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-bold text-[#0E1E38] bg-blue-50 border border-blue-200/50 px-2.5 py-1 rounded-full">
+                                <span className="text-[10px] font-semibold text-[#D6E4FF] bg-white/10 border border-white/15 px-2.5 py-1 rounded-full shrink-0 ml-2">
                                     {visibleAgendaEvents.length} OLAY
                                 </span>
                             </div>
 
-                            {/* OLAY LİSTESİ VEYA BOŞ DURUM */}
-                            <div className="mt-4 space-y-3">
+                            {/* OLAY LİSTESİ VEYA BOŞ DURUM (KUTUSUZ) */}
+                            <div className="mt-2 divide-y divide-white/10 overflow-y-auto pr-0.5 max-h-[260px]">
                                 {visibleAgendaEvents.length === 0 ? (
-                                    <div className="py-10 px-5 text-center bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-[#5B80FF]/30 rounded-2xl sm:rounded-3xl shadow-lg shadow-black/20 relative overflow-hidden group">
-                                        {/* Ambient Glow */}
-                                        <div className="absolute -top-12 -right-12 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-                                        <div className="absolute -bottom-12 -left-12 w-32 h-32 bg-blue-400/15 rounded-full blur-2xl pointer-events-none" />
-
-                                        <div className="relative z-10">
-                                            <p className="text-[#F5F7FA] font-medium text-sm sm:text-[15px] mb-1.5 tracking-tight">Yaklaşan önemli bir portföy gelişmesi bulunmuyor.</p>
-                                            <span className="text-[11px] sm:text-xs text-[#D6E4FF] font-normal block leading-relaxed">Portföyünüzdeki şirketlere ait bilanço, temettü veya resmi haberler açıklandıkça burada listelenir.</span>
-                                        </div>
+                                    <div className="py-7 px-2 text-center">
+                                        <p className="text-[#F5F7FA] font-medium text-sm mb-1 tracking-tight">Yaklaşan önemli bir portföy gelişmesi bulunmuyor.</p>
+                                        <span className="text-[11px] text-[#D6E4FF]/75 font-normal block leading-relaxed">Portföyünüzdeki şirketlere ait bilanço, temettü veya resmi haberler açıklandıkça burada listelenir.</span>
                                     </div>
                                 ) : (
                                     visibleAgendaEvents.map((item) => (
                                         item.isToday ? (
-                                            /* BUGÜNKÜ HAREKETLİLİK: 2X ALAN (DİKKAT ÇEKİCİ KART) */
+                                            /* BUGÜNKÜ HAREKETLİLİK (KUTUSUZ, VURGULU) */
                                             <div
                                                 key={item.id}
-                                                className="min-h-[144px] p-5 rounded-2xl border-2 border-[#0E1E38]/30 bg-gradient-to-br from-blue-50 via-indigo-50/70 to-white shadow-md shadow-[#0E1E38]/10 ring-2 ring-[#0E1E38]/10 transition-all flex flex-col justify-between gap-2.5 relative overflow-hidden"
+                                                className="py-3 first:pt-2 last:pb-2 flex flex-col gap-2 pl-3 border-l-2 border-emerald-400"
                                             >
-                                                <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-[#0E1E38]" />
-
-                                                <div className="flex items-center justify-between gap-2 pl-1.5">
+                                                <div className="flex items-center justify-between gap-2">
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="px-3 py-1 rounded-xl bg-[#0E1E38] text-white font-normal text-[11px] tracking-wider uppercase shadow-sm inline-flex items-center gap-1.5">
-                                                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                                        <span className="text-white font-medium text-[10px] tracking-wider uppercase inline-flex items-center gap-1.5">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                                             BUGÜN · {item.symbol}
                                                         </span>
-                                                        <span className="px-2.5 py-0.5 rounded-lg bg-amber-100/90 text-amber-800 border border-amber-300/70 font-normal text-[10px] uppercase tracking-wider">
-                                                            Günün Hareketliliği
+                                                        <span className="text-[10px] text-amber-300/90 uppercase tracking-wider font-medium">
+                                                            · Günün Hareketliliği
                                                         </span>
                                                     </div>
-                                                    <span className="text-[11px] font-normal text-[#0E1E38] bg-white/90 border border-blue-200 px-2.5 py-0.5 rounded-lg shrink-0">
+                                                    <span className="text-[10px] font-normal text-[#D6E4FF]/70 shrink-0">
                                                         {item.typeLabel}
                                                     </span>
                                                 </div>
 
-                                                <div className="pl-1.5 space-y-1">
-                                                    <h4 className="font-normal text-[#0E1E38] text-sm sm:text-[15px] leading-snug tracking-tight">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <h4 className="font-medium text-white text-xs sm:text-[13px] leading-snug truncate">
                                                         {item.title}
                                                     </h4>
-                                                    <p className="text-xs sm:text-[13px] font-normal text-slate-800 leading-relaxed tracking-normal">
-                                                        Portföyünüzde yer alan <span className="font-normal text-[#0E1E38]">{item.symbol}</span> varlığı için bugün planlanan <span className="font-semibold">{item.typeLabel.toLowerCase()}</span> gerçekleşiyor.
-                                                    </p>
-                                                </div>
-
-                                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-blue-200/60 pl-1.5">
-                                                    <div className="flex items-center gap-2">
-                                                        {item.valueFormatted ? (
-                                                            <span className="text-xs sm:text-sm font-normal text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-lg">
-                                                                {item.valueFormatted}
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-[11px] font-normal text-[#0E1E38]">
-                                                                Tarih: Bugün ({item.dateStr})
-                                                            </span>
-                                                        )}
-                                                    </div>
+                                                    {item.valueFormatted ? (
+                                                        <span className="text-xs font-medium text-emerald-300 shrink-0">
+                                                            {item.valueFormatted}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-[10px] font-normal text-[#D6E4FF]/70 shrink-0">
+                                                            {item.dateStr}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                         ) : (
-                                            /* STANDART YAKLAŞAN HAREKETLİLİK: 1X ALAN */
+                                            /* STANDART YAKLAŞAN HAREKETLİLİK (KUTUSUZ) */
                                             <div
                                                 key={item.id}
-                                                className="min-h-[70px] p-3.5 rounded-2xl border transition-all flex items-center gap-3 bg-slate-50/70 border-slate-100"
+                                                className="py-3 first:pt-2 last:pb-2 flex items-center gap-3 transition-opacity hover:opacity-90"
                                             >
-                                                <StockLogo symbol={item.symbol} className="w-9 h-9 ring-1 ring-slate-200/60 shadow-xs shrink-0" />
-                                                <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+                                                <StockLogo symbol={item.symbol} className="w-8 h-8 rounded-full bg-white ring-1 ring-white/20 shrink-0" />
+                                                <div className="flex-1 min-w-0 flex flex-col gap-1">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-200 text-slate-700 font-normal text-[10px] tracking-wider uppercase">
-                                                                {item.dateStr.toUpperCase()} · {item.symbol}
-                                                            </span>
-                                                        </div>
-                                                        <span className="text-[10px] font-bold text-slate-400">
+                                                        <span className="text-[10px] tracking-wider uppercase text-[#D6E4FF]/80 font-medium truncate">
+                                                            {item.dateStr.toUpperCase()} · {item.symbol}
+                                                        </span>
+                                                        <span className="text-[10px] font-normal text-white/55 shrink-0">
                                                             {item.typeLabel}
                                                         </span>
                                                     </div>
 
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <h4 className="font-bold text-[#0E1E38] text-xs leading-snug truncate">
+                                                        <h4 className="font-medium text-white text-xs leading-snug truncate">
                                                             {item.title}
                                                         </h4>
                                                         {item.valueFormatted && (
-                                                            <span className="text-xs font-normal text-emerald-700 shrink-0">
+                                                            <span className="text-xs font-medium text-emerald-300 shrink-0">
                                                                 {item.valueFormatted}
                                                             </span>
                                                         )}
@@ -1726,12 +1838,12 @@ export default function PortfolioPage() {
                             </div>
                         </div>
 
-                        {/* TÜM GÜNDEMİ GÖR BAGLANTISI (AYRI GÜNDEM SAYFASINA YÖNLENDİRİR) */}
-                        <div className="pt-3 border-t border-slate-100">
+                        {/* TÜM GÜNDEMİ GÖR BAĞLANTISI */}
+                        <div className="relative z-10 pt-3 border-t border-white/10 shrink-0">
                             <Link
                                 href="/dashboard/portfolio/agenda"
                                 onClick={(e) => e.stopPropagation()}
-                                className="text-xs font-normal text-[#0E1E38] hover:underline flex items-center justify-center gap-1.5 text-center"
+                                className="text-xs font-normal text-[#D6E4FF] hover:text-white hover:underline flex items-center justify-center gap-1.5 text-center transition-colors"
                             >
                                 Tüm Gündemi Gör <ChevronRight className="w-3.5 h-3.5" />
                             </Link>
@@ -1803,10 +1915,10 @@ export default function PortfolioPage() {
 
             case 'table':
                 return (
-                    <div className="bg-white/90 backdrop-blur-xl border border-slate-200/70 rounded-3xl shadow-2xl shadow-slate-200/40 overflow-hidden flex flex-col justify-between h-full transition-all">
+                    <div className="bg-transparent flex flex-col justify-between h-full transition-all">
                         <div>
-                            {/* TABLO BAŞLIĞI VE SAĞ ÜSTTE VARLIK EKLE BUTONU (21st.dev Premium Bar) */}
-                            <div className="p-4 md:p-6 border-b border-slate-100/80 flex justify-between items-center bg-gradient-to-r from-slate-50/50 via-white to-slate-50/30 flex-wrap gap-3 md:gap-4">
+                            {/* TABLO BAŞLIĞI VE SAĞ ÜSTTE VARLIK EKLE BUTONU (KUTUSUZ) */}
+                            <div className="py-3 md:py-4 border-b border-slate-200/80 flex justify-between items-center flex-wrap gap-3 md:gap-4">
                                 <div className="flex items-center gap-3">
                                     <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">Portföy Tablosu</h3>
                                     <div className="text-[10px] font-normal text-violet-700 bg-violet-50 border border-violet-200/60 px-3 py-1 rounded-full shadow-xs tracking-wider uppercase">
@@ -1905,18 +2017,18 @@ export default function PortfolioPage() {
                             </div>
 
                             <div className="hidden md:block overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
+                                <table className="w-full text-left border-separate border-spacing-0">
                                     <thead>
-                                        <tr className="text-[10px] text-slate-400 uppercase tracking-widest font-normal border-b border-slate-100 bg-slate-50/60">
-                                            <th className="py-4 px-6">Varlık</th>
-                                            <th className="py-4 px-4">Maliyet / Adet</th>
-                                            <th className="py-4 px-4">Anlık</th>
-                                            <th className="py-4 px-4">Bakiye</th>
-                                            <th className="py-4 px-4">Kâr/Zarar</th>
-                                            <th className="py-4 px-6 text-right">İşlem</th>
+                                        <tr className="text-[10px] text-slate-400 uppercase tracking-widest font-normal">
+                                            <th className="py-3.5 pl-2 pr-4 border-b border-slate-200/80">Varlık</th>
+                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Maliyet / Adet</th>
+                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Anlık</th>
+                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Bakiye</th>
+                                            <th className="py-3.5 px-4 border-b border-slate-200/80">Kâr/Zarar</th>
+                                            <th className="py-3.5 pl-4 pr-2 border-b border-slate-200/80 text-right">İşlem</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+                                    <tbody className="text-sm text-slate-700">
                                         {orderedAssets.length === 0 ? (
                                             <tr>
                                                 <td colSpan={6} className="py-16 text-center text-slate-400 font-medium text-sm">
@@ -1938,18 +2050,16 @@ export default function PortfolioPage() {
                                                         <React.Fragment key={group.symbol}>
                                                             <tr 
                                                                 className={cn(
-                                                                    "transition-all cursor-pointer group",
-                                                                    isCash 
-                                                                        ? "bg-violet-50/40 hover:bg-violet-50/70 border-b-2 border-violet-100/80" 
-                                                                        : "hover:bg-slate-50/70"
+                                                                    "hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] transition-all duration-150 cursor-pointer group",
+                                                                    isCash ? "bg-violet-50/30" : ""
                                                                 )}
                                                                 onClick={(e) => { e.stopPropagation(); setExpandedSymbol(isExpanded ? null : group.symbol); }}
                                                             >
-                                                                {/* SOL TARAFTA İKONSUZ TEMİZ SEMBOL KODU VE UZANTI (BİTİK BÜYÜK FONT) */}
-                                                                <td className="py-4.5 px-6">
+                                                                {/* SOL TARAFTA İKONSUZ TEMİZ SEMBOL KODU VE UZANTI */}
+                                                                <td className="py-4 pl-2 pr-4 rounded-l-xl border-b border-slate-200/60 group-hover:border-transparent">
                                                                     <div className="flex items-center gap-3">
                                                                         {isCash ? (
-                                                                            <div className="w-10 h-10 rounded-full bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-600 shrink-0 shadow-xs">
+                                                                            <div className="w-10 h-10 rounded-full bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-600 shrink-0 shadow-xs group-hover:bg-white/15 group-hover:border-white/25 group-hover:text-white transition-colors">
                                                                                 <Coins className="w-5 h-5" />
                                                                             </div>
                                                                         ) : (
@@ -1959,13 +2069,13 @@ export default function PortfolioPage() {
                                                                                 className="shrink-0"
                                                                                 title={`${displaySymbol} Şirket & Finansal Detayına Git`}
                                                                             >
-                                                                                <StockLogo symbol={displaySymbol} className="w-10 h-10 ring-1 ring-slate-200/80 shadow-xs" />
+                                                                                <StockLogo symbol={displaySymbol} className="w-10 h-10 rounded-full bg-white ring-1 ring-slate-200/80 group-hover:ring-white/30 shadow-xs transition-all" />
                                                                             </Link>
                                                                         )}
                                                                         <div className="flex flex-col justify-center min-w-0">
                                                                             <div className="flex items-center gap-2">
                                                                                 {isCash ? (
-                                                                                    <span className="text-lg font-normal text-[#0E1E38] tracking-tight leading-none">
+                                                                                    <span className="text-lg font-normal text-[#0E1E38] group-hover:text-white tracking-tight leading-none transition-colors">
                                                                                         {displaySymbol}
                                                                                     </span>
                                                                                 ) : (
@@ -1975,53 +2085,53 @@ export default function PortfolioPage() {
                                                                                         className="hover:underline inline-flex items-center gap-1 group/sym"
                                                                                         title={`${displaySymbol} Şirket & Finansal Detayına Git`}
                                                                                     >
-                                                                                        <span className="text-lg font-normal text-[#0E1E38] tracking-tight leading-none group-hover/sym:text-violet-600 transition-colors">{displaySymbol}</span>
-                                                                                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover/sym:text-violet-600 transition-colors" />
+                                                                                        <span className="text-lg font-normal text-[#0E1E38] group-hover:text-white group-hover/sym:text-sky-300 tracking-tight leading-none transition-colors">{displaySymbol}</span>
+                                                                                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200/80 group-hover/sym:text-sky-300 transition-colors" />
                                                                                     </Link>
                                                                                 )}
                                                                                 {isCash && (
-                                                                                    <span className="px-2.5 py-0.5 rounded-full bg-violet-600 text-white text-[9px] font-normal uppercase tracking-wider shadow-xs">
+                                                                                    <span className="px-2.5 py-0.5 rounded-full bg-violet-600 group-hover:bg-white/20 text-white text-[9px] font-normal uppercase tracking-wider shadow-xs transition-colors">
                                                                                         NAKİT
                                                                                     </span>
                                                                                 )}
                                                                             </div>
-                                                                            <span className="text-xs text-slate-400 font-medium leading-tight mt-1 truncate max-w-[180px] sm:max-w-xs">
+                                                                            <span className="text-xs text-slate-400 group-hover:text-blue-200/80 font-medium leading-tight mt-1 truncate max-w-[180px] sm:max-w-xs transition-colors">
                                                                                 {isCash ? "Kullanılabilir Nakit Bakiyesi" : (getAssetName(group.symbol) || "Hisse Senedi")}
                                                                             </span>
                                                                         </div>
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-4.5 px-4">
+                                                                <td className="py-4 px-4 border-b border-slate-200/60 group-hover:border-transparent">
                                                                     <div className="flex flex-col text-xs">
-                                                                        <span className="text-[#0E1E38] font-bold">
+                                                                        <span className="text-[#0E1E38] group-hover:text-white font-bold transition-colors">
                                                                             {isCash ? `${formatCurrency(group.totalQuantity * group.avgCost)}` : `${group.totalQuantity} adet`}
                                                                         </span>
                                                                         {!isCash && (
-                                                                            <span className="text-slate-400 text-[11px] font-normal mt-0.5">{formatCurrency(group.avgCost)}</span>
+                                                                            <span className="text-slate-400 group-hover:text-slate-300 text-[11px] font-normal mt-0.5 transition-colors">{formatCurrency(group.avgCost)}</span>
                                                                         )}
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-4.5 px-4 font-bold text-slate-800 text-sm">
+                                                                <td className="py-4 px-4 font-bold text-slate-800 group-hover:text-white text-sm border-b border-slate-200/60 group-hover:border-transparent transition-colors">
                                                                     {isCash ? "1.00 ₺" : (currentPrice > 0 ? formatCurrency(currentPrice) : "-")}
                                                                 </td>
-                                                                <td className="py-4.5 px-4 font-normal text-[#0E1E38] text-sm">
+                                                                <td className="py-4 px-4 font-normal text-[#0E1E38] group-hover:text-white text-sm border-b border-slate-200/60 group-hover:border-transparent transition-colors">
                                                                     {formatCurrency(marketValue)}
                                                                 </td>
-                                                                <td className="py-4.5 px-4">
+                                                                <td className="py-4 px-4 border-b border-slate-200/60 group-hover:border-transparent">
                                                                     {isCash ? (
-                                                                        <span className="text-xs font-normal text-slate-400">-</span>
+                                                                        <span className="text-xs font-normal text-slate-400 group-hover:text-slate-300 transition-colors">-</span>
                                                                     ) : (
-                                                                        <span className={cn("text-sm font-semibold tracking-tight", isProfit ? "text-emerald-600" : "text-rose-600")}>
+                                                                        <span className={cn("text-sm font-semibold tracking-tight transition-colors", isProfit ? "text-emerald-600 group-hover:text-emerald-300" : "text-rose-600 group-hover:text-rose-300")}>
                                                                             {isProfit ? "+" : ""}{formatCurrency(profit)}
                                                                         </span>
                                                                     )}
                                                                 </td>
-                                                                <td className="py-4 px-6 text-right">
+                                                                <td className="py-3.5 pl-4 pr-2 rounded-r-xl text-right border-b border-slate-200/60 group-hover:border-transparent">
                                                                     <div className="flex items-center justify-end gap-2 flex-wrap sm:flex-nowrap">
                                                                         {isCash ? (
                                                                             <button
                                                                                 onClick={(e) => { e.stopPropagation(); setIsCashModalOpen(true); }}
-                                                                                className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-normal text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5"
+                                                                                className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 group-hover:bg-white/15 group-hover:border group-hover:border-white/25 group-hover:hover:bg-white/25 text-white font-normal text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5"
                                                                                 title="Nakit Yatır veya Çek"
                                                                             >
                                                                                 <Coins className="w-3.5 h-3.5" /> Nakit İşlemleri
@@ -2030,28 +2140,28 @@ export default function PortfolioPage() {
                                                                             <>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); openBuyModal(group); }}
-                                                                                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white font-normal text-xs border border-emerald-200/80 transition-all active:scale-95 flex items-center gap-1 shadow-xs"
+                                                                                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white font-normal text-xs border border-emerald-200/80 group-hover:bg-emerald-500/20 group-hover:text-emerald-200 group-hover:border-emerald-400/40 group-hover:hover:bg-emerald-500 group-hover:hover:text-white transition-all active:scale-95 flex items-center gap-1 shadow-xs"
                                                                                     title={`${displaySymbol} varlık alımı yap`}
                                                                                 >
                                                                                     <Plus className="w-3.5 h-3.5" /> AL
                                                                                 </button>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); openSellModal(group); }}
-                                                                                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-normal text-xs border border-rose-200/80 transition-all active:scale-95 flex items-center gap-1 shadow-xs"
+                                                                                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-normal text-xs border border-rose-200/80 group-hover:bg-rose-500/20 group-hover:text-rose-200 group-hover:border-rose-400/40 group-hover:hover:bg-rose-500 group-hover:hover:text-white transition-all active:scale-95 flex items-center gap-1 shadow-xs"
                                                                                     title={`${displaySymbol} varlık satışı yap (Nakit Bakiyesine Aktarılır)`}
                                                                                 >
                                                                                     <TrendingDown className="w-3.5 h-3.5" /> SAT
                                                                                 </button>
                                                                                 <button 
                                                                                     onClick={(e) => { e.stopPropagation(); confirmDeleteGroup(group.symbol, group.transactions, group.type); }} 
-                                                                                    className="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl transition-all"
+                                                                                    className="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-600 group-hover:text-slate-300 group-hover:hover:text-rose-300 group-hover:hover:bg-white/10 rounded-xl transition-all"
                                                                                     title={`${displaySymbol} varlığını sil (pozisyon kaydını kaldır)`}
                                                                                 >
                                                                                     <Trash2 className="w-4 h-4" />
                                                                                 </button>
                                                                             </>
                                                                         )}
-                                                                        <ChevronRight className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", isExpanded && "rotate-90 text-violet-600")} />
+                                                                        <ChevronRight className={cn("w-4 h-4 text-slate-400 group-hover:text-white transition-transform duration-200", isExpanded && "rotate-90 text-violet-600 group-hover:text-sky-300")} />
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -2105,25 +2215,25 @@ export default function PortfolioPage() {
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
 
-                            {/* İŞLEM GEÇMİŞİ ÖZET BÖLÜMÜ / YÖNLENDİRME KARTI (21st.dev Modern Bottom Bar) */}
-                            <div className="p-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-2xl bg-violet-50 text-violet-700 border border-violet-200/60 flex items-center justify-center shadow-xs">
-                                        <FileSpreadsheet className="w-4 h-4 text-violet-600" />
-                                    </div>
-                                    <div>
-                                        <h4 className="font-normal text-[#0E1E38] text-xs">Resmi Finansal İşlem Geçmişi</h4>
-                                        <p className="text-[10px] text-slate-400 font-medium">Tüm AL, SAT ve Nakit hareketlerinizi detaylı inceleyin</p>
-                                    </div>
+                        {/* İŞLEM GEÇMİŞİ ÖZET BÖLÜMÜ / YÖNLENDİRME ŞERİDİ (KUTUSUZ) */}
+                        <div className="py-4 px-0 bg-transparent border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-2xl bg-violet-50 text-violet-700 border border-violet-200/60 flex items-center justify-center shadow-xs">
+                                    <FileSpreadsheet className="w-4 h-4 text-violet-600" />
                                 </div>
-                                <Link
-                                    href="/dashboard/portfolio/transactions"
-                                    className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-normal text-xs rounded-2xl transition-all shadow-md shadow-slate-900/10 shrink-0 active:scale-[0.98]"
-                                >
-                                    İşlem Geçmişini Görüntüle <ChevronRight className="w-3.5 h-3.5" />
-                                </Link>
+                                <div>
+                                    <h4 className="font-normal text-[#0E1E38] text-xs">Resmi Finansal İşlem Geçmişi</h4>
+                                    <p className="text-[10px] text-slate-400 font-medium">Tüm AL, SAT ve Nakit hareketlerinizi detaylı inceleyin</p>
+                                </div>
                             </div>
+                            <Link
+                                href="/dashboard/portfolio/transactions"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-normal text-xs rounded-2xl transition-all shadow-md shadow-slate-900/10 shrink-0 active:scale-[0.98]"
+                            >
+                                İşlem Geçmişini Görüntüle <ChevronRight className="w-3.5 h-3.5" />
+                            </Link>
                         </div>
                     </div>
                 );
@@ -2434,16 +2544,32 @@ export default function PortfolioPage() {
                     };
 
                     return (
-                        <div className="bg-white border border-slate-100 rounded-3xl p-6 pb-8 shadow-xl shadow-[#0E1E38]/5">
-                            <div className="flex items-center justify-between mb-4">
-                                <div className="flex items-center gap-2">
-                                    <PieChart className="w-4 h-4 text-[#0E1E38]" />
-                                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight">Varlık Dağılımı</h3>
+                        <div className="bg-transparent py-2 px-1">
+                            <div className="flex items-center justify-between gap-3 mb-4 border-b border-slate-200/70 pb-2.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <PieChart className="w-4 h-4 text-[#0E1E38] shrink-0" />
+                                    <h3 className="text-lg font-normal text-[#0E1E38] tracking-tight truncate">Varlık Dağılımı</h3>
                                 </div>
-                                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl">
-                                    <button onClick={() => setDistributionView('donut')} className={cn("px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all", distributionView === 'donut' ? "bg-white text-[#0E1E38] shadow-sm" : "text-slate-400 hover:text-slate-600")}>Varlık</button>
-                                    <button onClick={() => setDistributionView('heatmap')} className={cn("px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all", distributionView === 'heatmap' ? "bg-white text-[#0E1E38] shadow-sm" : "text-slate-400 hover:text-slate-600")}>Kazanç</button>
-                                    <button onClick={() => setDistributionView('sector')} className={cn("px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all", distributionView === 'sector' ? "bg-white text-[#0E1E38] shadow-sm" : "text-slate-400 hover:text-slate-600")}>Sektör</button>
+                                <div className="flex items-center gap-4 shrink-0">
+                                    {([
+                                        ['donut', 'Varlık'],
+                                        ['heatmap', 'Kazanç'],
+                                        ['sector', 'Sektör'],
+                                    ] as const).map(([key, label]) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); setDistributionView(key); }}
+                                            className={cn(
+                                                "pb-2.5 -mb-[11px] text-[11px] tracking-wide border-b-2 transition-colors cursor-pointer",
+                                                distributionView === key
+                                                    ? "font-semibold text-[#040989] border-[#040989]"
+                                                    : "font-medium text-slate-400 hover:text-[#0E1E38] border-transparent"
+                                            )}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
 
@@ -2522,30 +2648,24 @@ export default function PortfolioPage() {
                 return (
                     <div className="bg-white border border-slate-200/80 rounded-[1.75rem] p-4 sm:p-6 lg:p-7 shadow-[0_18px_55px_-28px_rgba(14,30,56,0.24)] w-full overflow-x-hidden">
                         {/* ÜST BİLGİ VE ZAMAN PERİYODU SEÇİCİLERİ */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 mb-6 border-b border-slate-100 gap-4">
-                            <div className="flex items-center gap-3.5 min-w-0">
-                                <div className="w-11 h-11 rounded-2xl bg-[#0E1E38] text-white flex items-center justify-center shrink-0 shadow-lg shadow-[#0E1E38]/15">
-                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-                                        <path d="M4 17.5 9 12l3.5 3.5L20 7.5M15.5 7.5H20v4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                </div>
-                                <div className="min-w-0">
-                                    <h3 className="text-base sm:text-lg clash-title font-[500] text-[#040989] tracking-tight leading-tight">Fiyat Analizi & Trend Bandı</h3>
-                                </div>
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-3.5 mb-6 border-b border-slate-200/70 gap-4">
+                            <div className="min-w-0">
+                                <h3 className="text-base sm:text-lg clash-title font-[500] text-[#040989] tracking-tight leading-tight">Fiyat Analizi & Trend Bandı</h3>
                             </div>
 
-                            {/* ZAMAN PERİYODU PİLL SEÇİCİSİ (1H, 1A, 3A, 6A, 1Y (52H)) */}
-                            <div role="group" aria-label="Analiz dönemi" className="flex items-center gap-0.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/70 self-start sm:self-auto">
+                            {/* ZAMAN PERİYODU SEÇİCİSİ (KUTUSUZ, ELEGANT ALT ÇİZGİLİ) */}
+                            <div role="group" aria-label="Analiz dönemi" className="flex items-center gap-4 sm:gap-5 self-start sm:self-auto">
                                 {(['1W', '1M', '3M', '6M', '1Y'] as const).map(tf => (
                                     <button
                                         key={tf}
+                                        type="button"
                                         onClick={(e) => { e.stopPropagation(); setExtremesTimeframe(tf); }}
                                         aria-pressed={extremesTimeframe === tf}
                                         className={cn(
-                                            "px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold tracking-tight rounded-lg transition-all",
+                                            "pb-3.5 -mb-[15px] text-xs tracking-tight border-b-2 transition-colors cursor-pointer whitespace-nowrap",
                                             extremesTimeframe === tf 
-                                                ? "bg-white text-[#0E1E38] shadow-sm ring-1 ring-slate-200/80" 
-                                                : "text-slate-600 hover:text-[#0E1E38] hover:bg-slate-50"
+                                                ? "font-semibold text-[#040989] border-[#040989]" 
+                                                : "font-medium text-slate-400 hover:text-[#0E1E38] border-transparent"
                                         )}
                                     >
                                         {tf === '1W' ? '1H' : tf === '1M' ? '1A' : tf === '3M' ? '3A' : tf === '6M' ? '6A' : '1Y (52H)'}
@@ -2609,7 +2729,7 @@ export default function PortfolioPage() {
                                 return (
                                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch w-full">
                                         {/* SOL TARAF (7/12): HİSSE BİLGİSİ, METRİKLER VE PROFESYONEL FİYAT ÇUBUĞU */}
-                                        <div className="lg:col-span-7 space-y-5 min-w-0 rounded-2xl border border-slate-100 bg-slate-50/45 p-4 sm:p-5">
+                                        <div className="lg:col-span-7 flex flex-col justify-between gap-4 min-w-0 h-full rounded-2xl border border-slate-100 bg-slate-50/45 p-4 sm:p-5">
                                             {/* Üst Satır: Hisse Başlığı ve Yalın Metrikler */}
                                             <div className="flex flex-wrap items-center justify-between gap-4">
                                                 <div className="flex items-center gap-3 min-w-0">
@@ -2676,8 +2796,8 @@ export default function PortfolioPage() {
                                                 </div>
                                             </div>
 
-                                            {/* Profesyonel Fiyat Çubuğu (Noktasız, Kurumsal Renkli, Dip ve Zirve Çentikli, Kutusuz Yazılı) */}
-                                            <div className="relative pt-[44px] pb-[44px] px-1 select-none w-full">
+                                            {/* Profesyonel Fiyat Çubuğu (Dikeyde Ortalanmış, Noktasız, Kurumsal Renkli, Kutusuz Yazılı) */}
+                                            <div className="relative pt-[44px] pb-[44px] px-1 select-none w-full my-auto">
                                                 {/* Kurumsal Gri Zemin Çubuğu (Noktasız) */}
                                                 <div className="h-2.5 bg-slate-200/90 rounded-full w-full relative" />
 
@@ -2794,7 +2914,7 @@ export default function PortfolioPage() {
                                                     <span className="text-xs font-bold text-[#0E1E38] tracking-tight block">
                                                         Diğer Hisseleri İncele
                                                     </span>
-                                                    <div className="flex flex-wrap items-center gap-2">
+                                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                                                         {otherEntries.map(([otherSym, otherExt]) => {
                                                             const otherAsset = groupedAssets.find(g => g.symbol === otherSym);
                                                             const otherCost = otherAsset ? otherAsset.avgCost : null;
@@ -2807,7 +2927,7 @@ export default function PortfolioPage() {
                                                                         e.stopPropagation();
                                                                         setSelectedExtremesSymbol(otherSym);
                                                                     }}
-                                                                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 text-slate-800 transition-all cursor-pointer group"
+                                                                    className="inline-flex items-center gap-1.5 py-0.5 px-0 bg-transparent text-slate-800 hover:opacity-75 transition-opacity cursor-pointer group"
                                                                 >
                                                                     <StockLogo symbol={otherSym} className="w-5 h-5 shrink-0" />
                                                                     <span className="text-xs font-normal text-slate-800 group-hover:text-[#0E1E38] tracking-tight">
@@ -3188,40 +3308,8 @@ export default function PortfolioPage() {
                     </h1>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    {/* Odak Modu On/Off Butonu */}
-                    <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 shadow-2xs">
-                        <span className="text-xs font-bold text-[#0E1E38] px-2 flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5 text-blue-600" />
-                            Odak Modu:
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => setFocusedWidget(null)}
-                            className={cn(
-                                "px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
-                                !focusedWidget 
-                                    ? "bg-white text-[#0E1E38] shadow-xs" 
-                                    : "text-slate-500 hover:text-slate-800"
-                            )}
-                        >
-                            Kapalı
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setFocusedWidget(focusedWidget || 'table')}
-                            className={cn(
-                                "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1",
-                                focusedWidget 
-                                    ? "bg-[#0E1E38] text-white shadow-xs" 
-                                    : "text-slate-500 hover:text-slate-800"
-                            )}
-                        >
-                            Açık
-                        </button>
-                    </div>
-
-                    {focusedWidget && (
+                {focusedWidget && (
+                    <div className="flex items-center gap-3">
                         <button
                             onClick={() => setFocusedWidget(null)}
                             className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl border border-rose-200/60 text-xs transition-all active:scale-95 shadow-sm"
@@ -3230,133 +3318,214 @@ export default function PortfolioPage() {
                             <X className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Kapat</span>
                         </button>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
 
-            {/* ÜST BÖLÜM: PORTFÖY ÖZETİ + K/Z KARTLARI + NAKİT BAKİYESİ (DİKEYDE KOMPAKT %50) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-                {/* Portföy Özeti Widget */}
-                <div className="lg:col-span-4">
-                    <DashboardSummaryCards layout="stacked" compact={true} />
-                </div>
+            {/* ÜST BÖLÜM: KONSEPT A — PORTFÖY EĞRİSİ & ÖNE ÇIKANLAR + NAKİT */}
+            {(() => {
+                const activePt =
+                    hoveredHeroPointIdx !== null && heroCurveData.hasRealHistory
+                        ? heroCurveData.coords[hoveredHeroPointIdx]
+                        : null;
+                const displayedTotal = activePt ? activePt.value : totalValue;
+                const isCurvePositive = heroCurveData.delta >= 0;
+                const lastCoord = heroCurveData.coords[heroCurveData.coords.length - 1];
 
-                {/* K/Z Kartları (İlk Fotoğraftaki Gibi Yatay 3 Sütunlu Panel) */}
-                <div className="lg:col-span-5">
-                    <div className="bg-white dark:bg-[#040989] border border-emerald-100/80 dark:border-[#5B80FF]/30 hover:border-emerald-200/80 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs hover:shadow-sm transition-all duration-300 flex flex-col justify-center h-full min-h-0 relative overflow-hidden group">
-                        {/* Soft Yeşil Parıltı (Ajanda Stili Yeşil Varyantı) */}
-                        <div className="absolute -top-16 -right-16 w-48 h-48 bg-emerald-100/35 rounded-full blur-3xl pointer-events-none" />
-                        <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-emerald-50/50 rounded-full blur-2xl pointer-events-none" />
+                return (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch">
+                        {/* SOL 7/12: LACİVERT HERO + PORTFÖY EĞRİSİ */}
+                        <div className="lg:col-span-7 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px] shadow-xl shadow-[#0E1E38]/15 border border-[#5B80FF]/20">
+                            <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#004BFA]/20 blur-3xl pointer-events-none" />
+                            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#5B80FF]/10 blur-3xl pointer-events-none" />
 
-                        <div className="grid grid-cols-1 min-[500px]:grid-cols-3 divide-y min-[500px]:divide-y-0 min-[500px]:divide-x divide-emerald-100/70 gap-2 min-[500px]:gap-0 h-full items-center relative z-10">
-                            {/* 1. Sütun: Günlük K/Z */}
-                            <div className="p-2 min-[500px]:px-2.5 sm:px-3 flex flex-col justify-center">
-                                <div className="flex items-center gap-2 mb-1.5">
-                                    <div className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-100/60 text-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                                        <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                            <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                    <span className="text-xs text-[#D6E4FF]/70 block">
+                                        {activePt ? `Portföy Değeri · ${activePt.label}` : 'Toplam Portföy'}
+                                    </span>
+                                    <div className="text-2xl sm:text-3xl lg:text-[2.25rem] font-normal font-numbers tracking-tight tabular-nums mt-1 leading-none truncate">
+                                        {formatCurrency(displayedTotal)}
                                     </div>
-                                    <span className="text-slate-600 font-bold text-[11px] truncate">Günlük K/Z</span>
-                                </div>
-                                <span className={cn("text-lg sm:text-xl font-normal block tracking-tight leading-tight", dailyProfit > 0 ? "text-[#10B981]" : dailyProfit < 0 ? "text-[#EF4444]" : "text-slate-500")}>
-                                    {dailyProfit > 0 ? "+" : ""}{formatCurrency(dailyProfit)}
-                                </span>
-                                <span className={cn("text-[10px] font-bold block mt-1 truncate", dailyProfitRatio > 0 ? "text-[#10B981]" : dailyProfitRatio < 0 ? "text-[#EF4444]" : "text-slate-400")}>
-                                    %{dailyProfitRatio.toFixed(2)} bugünün
-                                </span>
-                            </div>
-
-                            {/* 2. Sütun: Toplam K/Z */}
-                            <div className="px-2 sm:px-3 flex flex-col justify-center">
-                                <div className="flex items-center gap-2 mb-1.5">
-                                    <div className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-100/60 text-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                                        <Wallet className="w-3.5 h-3.5 text-blue-600" />
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-xs tabular-nums">
+                                        <span className={cn("font-medium font-numbers", isCurvePositive ? "text-emerald-400" : "text-rose-400")}>
+                                            {isCurvePositive ? '+' : ''}{formatCurrency(heroCurveData.delta)} ({isCurvePositive ? '+' : '-'}%{Math.abs(heroCurveData.deltaPct).toFixed(2)})
+                                        </span>
+                                        <span className="text-[#D6E4FF]/60">{heroCurveData.periodLabel}</span>
                                     </div>
-                                    <span className="text-slate-600 font-bold text-[11px] truncate">Toplam K/Z</span>
                                 </div>
-                                <span className={cn("text-lg sm:text-xl font-normal block tracking-tight leading-tight", totalProfit > 0 ? "text-[#10B981]" : totalProfit < 0 ? "text-[#EF4444]" : "text-slate-500")}>
-                                    {totalProfit > 0 ? "+" : ""}{formatCurrency(totalProfit)}
-                                </span>
-                                <span className={cn("text-[10px] font-bold block mt-1 truncate", profitRatio > 0 ? "text-[#10B981]" : profitRatio < 0 ? "text-[#EF4444]" : "text-slate-400")}>
-                                    %{profitRatio.toFixed(2)} genel
-                                </span>
-                            </div>
 
-                            {/* 3. Sütun: Gerçekleşmiş K/Z */}
-                            <div className="px-2 sm:px-3 flex flex-col justify-center">
-                                <div className="flex items-center gap-2 mb-1.5">
-                                    <div className="w-7 h-7 rounded-xl bg-purple-50 border border-purple-100/60 text-purple-600 flex items-center justify-center shrink-0 shadow-sm">
-                                        <Clock className="w-3.5 h-3.5 text-purple-600" />
-                                    </div>
-                                    <span className="text-slate-600 font-bold text-[11px] truncate">Gerçekleşmiş K/Z</span>
+                                {/* Periyot Seçici (Kutusuz Alt Çizgili) */}
+                                <div role="group" aria-label="Portföy eğrisi dönemi" className="flex items-center gap-3.5 text-xs border-b border-white/15 shrink-0">
+                                    {([
+                                        ['1W', '1H'],
+                                        ['1M', '1A'],
+                                        ['3M', '3A'],
+                                        ['1Y', '1Y'],
+                                    ] as const).map(([key, label]) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            onClick={() => setHeroCurveRange(key)}
+                                            className={cn(
+                                                "pb-1.5 -mb-px border-b-2 transition-colors cursor-pointer",
+                                                heroCurveRange === key
+                                                    ? "text-white font-semibold border-[#5B80FF]"
+                                                    : "text-[#D6E4FF]/60 border-transparent hover:text-white font-medium"
+                                            )}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
                                 </div>
-                                <span className={cn("text-lg sm:text-xl font-normal block tracking-tight leading-tight", realizedPnlTotal > 0 ? "text-[#10B981]" : realizedPnlTotal < 0 ? "text-[#EF4444]" : "text-slate-500")}>
-                                    {realizedPnlTotal > 0 ? "+" : ""}{formatCurrency(realizedPnlTotal)}
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-medium block mt-1 truncate">
-                                    Kapanan Satış Karları
-                                </span>
                             </div>
-                        </div>
-                    </div>
-                </div>
 
-                {/* Nakit Bakiyesi (Teal Gradient Kompakt Widget) */}
-                <div className="lg:col-span-3">
-                    <div className="bg-[linear-gradient(135deg,#0d9f6e_0%,#10b981_35%,#34d399_70%,#6ee7c7_100%)] text-white rounded-2xl p-3.5 sm:p-4 shadow-xl shadow-emerald-900/30 flex flex-col justify-between h-full min-h-0 relative overflow-hidden">
-                        {/* Arka plan soft glow */}
-                        <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full blur-xl pointer-events-none" />
-
-                        {/* Üst satır: İkon + Başlık | Cüzdan illüstrasyonu */}
-                        <div className="flex items-start justify-between relative z-10">
-                            <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-xl bg-white/25 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-sm">
-                                    <Coins className="w-3.5 h-3.5 text-white" />
-                                </div>
-                                <span className="text-white text-xs font-bold tracking-tight">Nakit Bakiyesi</span>
-                            </div>
-                            {/* Altın Cüzdan & Para SVG */}
-                            <div className="pointer-events-none select-none -mt-1 -mr-1">
-                                <svg width="58" height="50" viewBox="0 0 80 70" fill="none">
-                                    {/* Altın para 1 */}
-                                    <ellipse cx="58" cy="14" rx="14" ry="6" fill="#F59E0B" opacity="0.9"/>
-                                    <rect x="44" y="10" width="28" height="14" rx="2" fill="#F59E0B" opacity="0.85"/>
-                                    <ellipse cx="58" cy="24" rx="14" ry="6" fill="#FBBF24"/>
-                                    <ellipse cx="58" cy="24" rx="11" ry="4" fill="#FCD34D" opacity="0.6"/>
-                                    {/* Altın para 2 */}
-                                    <ellipse cx="46" cy="32" rx="12" ry="5" fill="#F59E0B" opacity="0.9"/>
-                                    <rect x="34" y="28" width="24" height="12" rx="2" fill="#F59E0B" opacity="0.8"/>
-                                    <ellipse cx="46" cy="40" rx="12" ry="5" fill="#FBBF24"/>
-                                    <ellipse cx="46" cy="40" rx="9" ry="3.5" fill="#FCD34D" opacity="0.55"/>
-                                    {/* Cüzdan gövdesi */}
-                                    <rect x="6" y="28" width="42" height="32" rx="7" fill="white" opacity="0.25"/>
-                                    <rect x="8" y="30" width="38" height="28" rx="6" fill="white" opacity="0.15"/>
-                                    {/* Cüzdan kapağı */}
-                                    <rect x="6" y="28" width="42" height="10" rx="4" fill="white" opacity="0.30"/>
-                                    {/* Para yuvası */}
-                                    <rect x="32" y="39" width="14" height="8" rx="3" fill="white" opacity="0.20"/>
-                                    <circle cx="38" cy="43" r="2" fill="white" opacity="0.40"/>
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Alt satır: Bakiye + Buton */}
-                        <div className="flex items-end justify-between relative z-10 mt-2">
-                            <div>
-                                <span className="text-xl sm:text-2xl font-normal text-white block leading-tight">{formatCurrency(Math.max(0, cashBalance))}</span>
-                                <span className="text-[10px] text-white/75 font-medium block mt-0.5">Kullanılabilir nakit</span>
-                            </div>
-                            <button
-                                onClick={() => setIsCashModalOpen(true)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#065f46] hover:bg-[#047857] text-white font-bold text-[10px] rounded-lg shadow transition-all active:scale-95 shrink-0 border border-emerald-900/40"
-                                title="Nakit Yatır/Çek"
+                            {/* Mini SVG Portföy Eğrisi */}
+                            <div
+                                className="relative z-10 mt-4 h-20 w-full select-none"
+                                onMouseLeave={() => setHoveredHeroPointIdx(null)}
                             >
-                                Nakit İşlemleri →
-                            </button>
+                                {heroCurveData.linePath ? (
+                                    <svg
+                                        viewBox="0 0 600 88"
+                                        className="w-full h-full overflow-visible"
+                                        preserveAspectRatio="none"
+                                        onMouseMove={(e) => {
+                                            if (!heroCurveData.hasRealHistory || heroCurveData.coords.length < 2) return;
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
+                                            const idx = Math.round(ratio * (heroCurveData.coords.length - 1));
+                                            setHoveredHeroPointIdx(idx);
+                                        }}
+                                    >
+                                        <defs>
+                                            <linearGradient id="heroCurveFill" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor={isCurvePositive ? '#5B80FF' : '#FB7185'} stopOpacity={heroCurveData.hasRealHistory ? '0.38' : '0.16'} />
+                                                <stop offset="100%" stopColor={isCurvePositive ? '#5B80FF' : '#FB7185'} stopOpacity="0" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path d={heroCurveData.areaPath} fill="url(#heroCurveFill)" />
+                                        <path
+                                            d={heroCurveData.linePath}
+                                            fill="none"
+                                            stroke={isCurvePositive ? '#7FA0FF' : '#FDA4AF'}
+                                            strokeWidth={heroCurveData.hasRealHistory ? '2.4' : '1.8'}
+                                            strokeDasharray={heroCurveData.hasRealHistory ? undefined : '5 5'}
+                                            strokeLinecap="round"
+                                            vectorEffect="non-scaling-stroke"
+                                        />
+                                        {(activePt || lastCoord) && (
+                                            <circle
+                                                cx={(activePt || lastCoord).x}
+                                                cy={(activePt || lastCoord).y}
+                                                r="4"
+                                                fill="#FFFFFF"
+                                                stroke={isCurvePositive ? '#004BFA' : '#E11D48'}
+                                                strokeWidth="2.5"
+                                                vectorEffect="non-scaling-stroke"
+                                            />
+                                        )}
+                                    </svg>
+                                ) : (
+                                    <div className="h-full flex items-end text-[11px] text-[#D6E4FF]/55">
+                                        Varlık ekledikçe portföy eğriniz burada oluşur.
+                                    </div>
+                                )}
+                                {!heroCurveData.hasRealHistory && heroCurveData.linePath && (
+                                    <span className="absolute right-0 bottom-0 text-[10px] text-[#D6E4FF]/50 pointer-events-none">
+                                        Günlük geçmiş biriktikçe eğri detaylanır
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* SAĞ 5/12: KUTUSUZ ÖNE ÇIKANLAR + NAKİT YATIR/ÇEK */}
+                        <div className="lg:col-span-5 flex flex-col justify-between gap-5 py-1 min-w-0">
+                            {/* Öne Çıkanlar */}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 gap-2">
+                                    <span className="font-medium text-slate-400 uppercase tracking-wider">Öne Çıkanlar</span>
+                                    <span className={cn("font-medium font-numbers tabular-nums", totalProfit >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                        Toplam {totalProfit >= 0 ? '+' : '-'}%{Math.abs(profitRatio).toFixed(2)}
+                                    </span>
+                                </div>
+
+                                {heroMovers.leader ? (
+                                    <div className="divide-y divide-slate-100">
+                                        <Link
+                                            href={`/dashboard/varlik/${heroMovers.leader.displaySymbol}`}
+                                            className="flex items-center justify-between py-2.5 group hover:opacity-80 transition-opacity gap-3"
+                                        >
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <StockLogo symbol={heroMovers.leader.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
+                                                <div className="min-w-0">
+                                                    <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.leader.displaySymbol}</span>
+                                                    <span className="text-[11px] text-slate-400 block truncate">En çok kazandıran</span>
+                                                </div>
+                                            </div>
+                                            <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.leader.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                                {heroMovers.leader.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.leader.pct).toFixed(2)}
+                                            </span>
+                                        </Link>
+
+                                        {heroMovers.laggard && (
+                                            <Link
+                                                href={`/dashboard/varlik/${heroMovers.laggard.displaySymbol}`}
+                                                className="flex items-center justify-between py-2.5 group hover:opacity-80 transition-opacity gap-3"
+                                            >
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    <StockLogo symbol={heroMovers.laggard.displaySymbol} className="w-8 h-8 rounded-full ring-1 ring-slate-200/80 shrink-0" />
+                                                    <div className="min-w-0">
+                                                        <span className="text-sm font-medium text-[#0E1E38] block leading-tight truncate">{heroMovers.laggard.displaySymbol}</span>
+                                                        <span className="text-[11px] text-slate-400 block truncate">En zayıf performans</span>
+                                                    </div>
+                                                </div>
+                                                <span className={cn("text-sm font-semibold font-numbers tabular-nums shrink-0", heroMovers.laggard.pct >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                                    {heroMovers.laggard.pct >= 0 ? '+' : '-'}%{Math.abs(heroMovers.laggard.pct).toFixed(2)}
+                                                </span>
+                                            </Link>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-slate-400 py-5">Varlık eklediğinizde en iyi ve en zayıf performanslar burada görünür.</p>
+                                )}
+                            </div>
+
+                            {/* Nakit Bakiyesi & Yatır / Çek */}
+                            <div className="pt-3.5 border-t border-slate-200/80 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <span className="text-xs text-slate-400 block">Kullanılabilir Nakit</span>
+                                    <span className="text-xl font-normal font-numbers text-[#0E1E38] tabular-nums block truncate mt-0.5">
+                                        {formatCurrency(Math.max(0, cashBalance))}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setCashActionType('DEPOSIT');
+                                            setIsCashModalOpen(true);
+                                        }}
+                                        className="px-3.5 py-2 rounded-xl text-xs font-medium bg-[#040989] text-white hover:bg-[#040989]/90 transition-colors cursor-pointer active:scale-[0.98]"
+                                    >
+                                        + Yatır
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setCashActionType('WITHDRAWAL');
+                                            setIsCashModalOpen(true);
+                                        }}
+                                        className="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 text-[#0E1E38] hover:bg-slate-50 transition-colors cursor-pointer active:scale-[0.98]"
+                                    >
+                                        Çek
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                );
+            })()}
 
 
             {/* UNIFIED DIRECT CLICK FOCUS MODE LAYOUT */}
@@ -3369,20 +3538,26 @@ export default function PortfolioPage() {
                 className="flex flex-col xl:grid xl:grid-cols-12 gap-8 xl:items-start"
             >
                 {focusedWidget === null ? (
-                    /* 1. BAŞLANGIÇ DURUMU (SOL SÜTUNDA VARLIK TABLOSU + FİYAT ANALİZ BANDI, SAĞ SÜTUNDA DAĞILIM + GÜNDEM) */
-                    <div className="w-full xl:col-span-12">
-                        <div className="flex flex-col xl:grid xl:grid-cols-12 gap-8 xl:items-start">
-                            {/* SOL SÜTUN (~%70 - 8/12 Cols) */}
-                            <div className="w-full xl:col-span-8 space-y-6 order-2 xl:order-1">
+                    /* 1. BAŞLANGIÇ DURUMU (ÜST SATIR: TABLO 8/12 + DAĞILIM & GÜNDEM 4/12 | ALT SATIR: FİYAT ANALİZİ %100 GENİŞLİK) */
+                    <div className="w-full xl:col-span-12 space-y-6">
+                        <div className="flex flex-col xl:grid xl:grid-cols-12 gap-8 xl:items-stretch">
+                            {/* SOL SÜTUN (~%67 - 8/12 Cols) */}
+                            <div className="w-full xl:col-span-8 flex flex-col order-2 xl:order-1 min-w-0">
                                 {renderWidgetCard('table')}
-                                {renderWidgetCard('extremes')}
                             </div>
 
-                            {/* SAĞ SÜTUN (~%30 - 4/12 Cols) - Varlık Dağılımı üstte, Gündem altta */}
-                            <div className="w-full xl:col-span-4 space-y-6 order-1 xl:order-2">
+                            {/* SAĞ SÜTUN (~%33 - 4/12 Cols) - Varlık Dağılımı üstte, Gündem altta (taşma olmadan hizalı) */}
+                            <div className="w-full xl:col-span-4 flex flex-col gap-5 order-1 xl:order-2 min-w-0">
                                 {renderWidgetCard('distribution')}
-                                {renderWidgetCard('agenda')}
+                                <div className="flex-1 flex flex-col min-h-0">
+                                    {renderWidgetCard('agenda')}
+                                </div>
                             </div>
+                        </div>
+
+                        {/* ALT SATIR: FİYAT ANALİZİ & TREND BANDI (%100 GENİŞLİK) */}
+                        <div className="w-full">
+                            {renderWidgetCard('extremes')}
                         </div>
                     </div>
                 ) : (
