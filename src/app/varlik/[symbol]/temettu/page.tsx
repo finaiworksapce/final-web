@@ -13,7 +13,7 @@ import {
 
 export const revalidate = 3600;
 
-const BASE_URL = "https://www.finai.net.tr";
+const BASE_URL = "https://finaiworkspace.com";
 
 export function generateStaticParams() {
   return getPriorityStaticStockSymbols(100)

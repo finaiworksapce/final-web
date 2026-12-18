@@ -104,7 +104,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title: socialTitle,
       description,
-      url: `https://www.finai.net.tr/varlik/${symbol}`,
+      url: `https://finaiworkspace.com/varlik/${symbol}`,
       siteName: 'FinAI',
       locale: 'tr_TR',
       type: 'website',
@@ -123,7 +123,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
     },
     alternates: {
-      canonical: `https://www.finai.net.tr/varlik/${symbol}`,
+      canonical: `https://finaiworkspace.com/varlik/${symbol}`,
     },
     ...(!isKnownStock ? { robots: { index: false, follow: true } } : {}),
   };
@@ -149,7 +149,7 @@ export default async function Page({ params }: PageProps) {
     !nonCorporate && bilancoDataset ? extractBilancoSeoSummary(bilancoDataset, fullName) : null;
 
   const sector = bilancoSummary?.sektor || (sectorMapping as Record<string, string>)[symbol] || 'Borsa İstanbul';
-  const pageUrl = `https://www.finai.net.tr/varlik/${symbol}`;
+  const pageUrl = `https://finaiworkspace.com/varlik/${symbol}`;
 
   // Google JSON-LD Yapılandırılmış Veri (Schema.org) — yalnızca görünür içerikle %100 uyumlu
   const graphNodes: Record<string, unknown>[] = [
@@ -173,13 +173,13 @@ export default async function Page({ params }: PageProps) {
           "@type": "ListItem",
           "position": 1,
           "name": "Ana Sayfa",
-          "item": "https://www.finai.net.tr",
+          "item": "https://finaiworkspace.com",
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "BIST Varlıklar ve Bilançolar",
-          "item": "https://www.finai.net.tr/varlik",
+          "item": "https://finaiworkspace.com/varlik",
         },
         {
           "@type": "ListItem",
@@ -209,7 +209,7 @@ export default async function Page({ params }: PageProps) {
       "name": `${fullName} (${symbol}) Resmi BIST Mali Tabloları (${bilancoSummary.periodRange})`,
       "description": bilancoSummary.narrativeParagraphs.join(' ').slice(0, 400) || bilancoSummary.metaDescription,
       "url": `${pageUrl}/bilanco`,
-      "license": "https://www.finai.net.tr/legal/terms",
+      "license": "https://finaiworkspace.com/legal/terms",
       "isAccessibleForFree": true,
       "inLanguage": "tr-TR",
       "dateModified": bilancoSummary.updatedAt,
@@ -217,7 +217,7 @@ export default async function Page({ params }: PageProps) {
       "creator": {
         "@type": "Organization",
         "name": "FinAI",
-        "url": "https://www.finai.net.tr",
+        "url": "https://finaiworkspace.com",
       },
       "variableMeasured": bilancoSummary.metrics.map((m) => m.label),
       "keywords": [

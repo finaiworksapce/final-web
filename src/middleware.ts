@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const CANONICAL_HOST = 'www.finai.net.tr';
-const APEX_HOST = 'finai.net.tr';
+const CANONICAL_HOST = 'finaiworkspace.com';
+// www <-> non-www yönlendirmesini Vercel/Cloudflare alan adı ayarı yönetir (çakışma/döngü olmaması için).
+const REDIRECT_HOSTS = new Set([
+  'finai.net.tr',
+  'www.finai.net.tr',
+]);
 
 // 1. In-Memory Security Stores for Vercel Edge Middleware
 const rateLimitMap = new Map<string, { count: number; lastReset: number }>();
@@ -28,7 +32,8 @@ export function middleware(request: NextRequest) {
   const hostname = request.nextUrl.hostname.toLowerCase();
   const path = request.nextUrl.pathname.toLowerCase();
   const userAgent = (request.headers.get('user-agent') || '').toLowerCase();
-  const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0].trim() 
+  const clientIp = request.headers.get('cf-connecting-ip')
+    || request.headers.get('x-forwarded-for')?.split(',')[0].trim() 
     || request.headers.get('x-real-ip') 
     || '127.0.0.1';
   const now = Date.now();
@@ -68,8 +73,8 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  // --- LAYER 4: Apex -> Canonical Domain Redirection ---
-  if (hostname === APEX_HOST) {
+  // --- LAYER 4: Legacy & www -> Canonical Domain Redirection (308 Permanent) ---
+  if (REDIRECT_HOSTS.has(hostname)) {
     const canonicalUrl = request.nextUrl.clone();
     canonicalUrl.protocol = 'https:';
     canonicalUrl.host = CANONICAL_HOST;
@@ -139,5 +144,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/:path*'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon\\.ico|manifest\\.json|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|otf|css|js|map)$).*)',
+  ],
 };

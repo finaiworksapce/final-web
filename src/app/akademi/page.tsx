@@ -10,7 +10,7 @@ import {
 
 export const revalidate = 3600;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
   title: "FinAi Akademi | Finansal Okuryazarlık, Tasarruf, Bütçe ve Yatırım Eğitimi",

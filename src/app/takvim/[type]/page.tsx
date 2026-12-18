@@ -25,7 +25,7 @@ import hubSummaryData from "@/data/bilanco-hub-summary.json";
 
 export const revalidate = 1800;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 type TakvimSlug = "ekonomi" | "temettu" | "bilanco" | "halka-arz";
 

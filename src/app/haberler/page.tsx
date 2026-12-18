@@ -5,7 +5,7 @@ import NewsPageClient from "@/components/news/NewsPageClient";
 
 export const revalidate = 1800;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
   title: "Finans ve Borsa İstanbul Haberleri | FinAI",

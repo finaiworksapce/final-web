@@ -15,7 +15,7 @@ import { getSectorDetailIntelligence } from "@/lib/services/all-sectors.service"
 export const revalidate = 180;
 export const dynamicParams = true;
 
-const BASE_URL = "https://www.finai.net.tr";
+const BASE_URL = "https://finaiworkspace.com";
 
 export function generateStaticParams() {
   return SEO_SECTOR_DEFINITIONS.map((s) => ({ slug: s.slug }));

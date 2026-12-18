@@ -32,7 +32,7 @@ function countInNext7Days(items: any[], matcher: (item: any, d: Date) => boolean
 
 export const revalidate = 1800;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
   title: "Borsa İstanbul Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Ekonomi | FinAI",

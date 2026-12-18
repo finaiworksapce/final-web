@@ -6,7 +6,7 @@ import { getAllSectorsIntelligence } from "@/lib/services/all-sectors.service";
 
 export const revalidate = 180;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
   title: "BIST Sektör Analizi, Yıllık Getiriler ve Sektör Çarpanları",

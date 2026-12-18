@@ -4,33 +4,33 @@
 
 ## Temel Sayfalar
 
-- [FinAI Ana Sayfa](https://www.finai.net.tr/): Borsa İstanbul portföy takibi, canlı seans verileri ve analiz platformu.
-- [BIST Hisseleri ve Piyasa Tarayıcı](https://www.finai.net.tr/varlik): 626+ BIST hissesinin canlı fiyatları, 2026 son çeyreklik bilanço liderleri ve 47 sektör rehberi.
-- [BIST Sektör Analizi ve Isı Haritası](https://www.finai.net.tr/sektorler): 47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyon radarı.
-- [Finans ve Borsa İstanbul Haberleri](https://www.finai.net.tr/haberler): Borsa İstanbul, makro ekonomi, emtia ve küresel piyasalardan güncel haber akışı.
-- [Örnek Portföy Stratejileri](https://www.finai.net.tr/ornek-portfoy): Risk profiline göre muhafazakâr, dengeli ve büyüme odaklı BIST yatırım dağılımları.
-- [Hakkımızda](https://www.finai.net.tr/about): FinAI platformu hakkında kurumsal bilgiler.
+- [FinAI Ana Sayfa](https://finaiworkspace.com/): Borsa İstanbul portföy takibi, canlı seans verileri ve analiz platformu.
+- [BIST Hisseleri ve Piyasa Tarayıcı](https://finaiworkspace.com/varlik): 626+ BIST hissesinin canlı fiyatları, 2026 son çeyreklik bilanço liderleri ve 47 sektör rehberi.
+- [BIST Sektör Analizi ve Isı Haritası](https://finaiworkspace.com/sektorler): 47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyon radarı.
+- [Finans ve Borsa İstanbul Haberleri](https://finaiworkspace.com/haberler): Borsa İstanbul, makro ekonomi, emtia ve küresel piyasalardan güncel haber akışı.
+- [Örnek Portföy Stratejileri](https://finaiworkspace.com/ornek-portfoy): Risk profiline göre muhafazakâr, dengeli ve büyüme odaklı BIST yatırım dağılımları.
+- [Hakkımızda](https://finaiworkspace.com/about): FinAI platformu hakkında kurumsal bilgiler.
 
 ## Piyasa Takvimleri
 
-- [Genel Piyasa Takvimi](https://www.finai.net.tr/takvim): Bilanço, temettü, halka arz ve ekonomik veri gündemi tek ekranda.
-- [BIST Bilanço Takvimi](https://www.finai.net.tr/takvim/bilanco): 2026 bilanço açıklama tarihleri, son açıklanan bilançolar, kâr liderleri ve sektör karnesi.
-- [BIST Temettü Takvimi](https://www.finai.net.tr/takvim/temettu): 2026 temettü dağıtım tarihleri, en yüksek temettü verimli ilk 10 hisse ve hisse başı net tutarlar.
-- [Halka Arz Takvimi](https://www.finai.net.tr/takvim/halka-arz): SPK onaylı halka arzlar, talep toplama tarihleri ve tamamlanan arzlar.
-- [Ekonomik Takvim](https://www.finai.net.tr/takvim/ekonomi): TCMB faiz kararları, TÜİK enflasyon verileri, Fed ve küresel makro veriler.
+- [Genel Piyasa Takvimi](https://finaiworkspace.com/takvim): Bilanço, temettü, halka arz ve ekonomik veri gündemi tek ekranda.
+- [BIST Bilanço Takvimi](https://finaiworkspace.com/takvim/bilanco): 2026 bilanço açıklama tarihleri, son açıklanan bilançolar, kâr liderleri ve sektör karnesi.
+- [BIST Temettü Takvimi](https://finaiworkspace.com/takvim/temettu): 2026 temettü dağıtım tarihleri, en yüksek temettü verimli ilk 10 hisse ve hisse başı net tutarlar.
+- [Halka Arz Takvimi](https://finaiworkspace.com/takvim/halka-arz): SPK onaylı halka arzlar, talep toplama tarihleri ve tamamlanan arzlar.
+- [Ekonomik Takvim](https://finaiworkspace.com/takvim/ekonomi): TCMB faiz kararları, TÜİK enflasyon verileri, Fed ve küresel makro veriler.
 
 ## FinAi Akademi
 
-- [FinAi Akademi Ana Sayfa](https://www.finai.net.tr/akademi): Ücretsiz finansal okuryazarlık, bütçe ve yatırım eğitimi programı.
-- [Gelir ve Gider Yönetimi](https://www.finai.net.tr/akademi/gelir-ve-gider-yonetimi): Kişisel nakit akışı ve serbest nakit analizi rehberi.
-- [Tasarruf Nedir ve Nasıl Yapılır](https://www.finai.net.tr/akademi/tasarruf-nedir-ve-nasil-yapilir): Hayat kalitesini düşürmeden tasarruf etme yöntemleri ve 72 saat kuralı.
-- [Bütçe Kuralı 50/30/20](https://www.finai.net.tr/akademi/butce-kurali-50-30-20): Geliri ihtiyaçlar, istekler ve yatırım havuzlarına rasyonel dağıtma sistemi.
+- [FinAi Akademi Ana Sayfa](https://finaiworkspace.com/akademi): Ücretsiz finansal okuryazarlık, bütçe ve yatırım eğitimi programı.
+- [Gelir ve Gider Yönetimi](https://finaiworkspace.com/akademi/gelir-ve-gider-yonetimi): Kişisel nakit akışı ve serbest nakit analizi rehberi.
+- [Tasarruf Nedir ve Nasıl Yapılır](https://finaiworkspace.com/akademi/tasarruf-nedir-ve-nasil-yapilir): Hayat kalitesini düşürmeden tasarruf etme yöntemleri ve 72 saat kuralı.
+- [Bütçe Kuralı 50/30/20](https://finaiworkspace.com/akademi/butce-kurali-50-30-20): Geliri ihtiyaçlar, istekler ve yatırım havuzlarına rasyonel dağıtma sistemi.
 
 ## Örnek Hisse ve Sektör Sayfaları
 
-- [THYAO Bilanço ve Mali Tabloları](https://www.finai.net.tr/varlik/THYAO/bilanco): Türk Hava Yolları resmi 2020–2026 çeyreklik bilanço ve gelir tablosu.
-- [SASA Temettü ve Sermaye Artırımı](https://www.finai.net.tr/varlik/SASA/temettu): SASA nakit temettü geçmişi, bedelli ve bedelsiz sermaye artırımları.
-- [ASELS Sektör ve Rakipler](https://www.finai.net.tr/varlik/ASELS/rakipler): ASELSAN ile aynı sektördeki BIST rakiplerinin F/K ve PD/DD karşılaştırması.
-- [GARAN Ortaklık Yapısı](https://www.finai.net.tr/varlik/GARAN/ortaklik): Garanti BBVA ana hissedarları, fiili dolaşım ve yabancı oranı.
-- [Bankacılık Sektörü Bilançoları](https://www.finai.net.tr/varlik/sektor/banka): BIST bankacılık hisselerinin toplu bilanço ve kârlılık karşılaştırması.
-- [Site Haritası](https://www.finai.net.tr/sitemap.xml): 3.214 indekslenebilir FinAI sayfasının tam XML haritası.
+- [THYAO Bilanço ve Mali Tabloları](https://finaiworkspace.com/varlik/THYAO/bilanco): Türk Hava Yolları resmi 2020–2026 çeyreklik bilanço ve gelir tablosu.
+- [SASA Temettü ve Sermaye Artırımı](https://finaiworkspace.com/varlik/SASA/temettu): SASA nakit temettü geçmişi, bedelli ve bedelsiz sermaye artırımları.
+- [ASELS Sektör ve Rakipler](https://finaiworkspace.com/varlik/ASELS/rakipler): ASELSAN ile aynı sektördeki BIST rakiplerinin F/K ve PD/DD karşılaştırması.
+- [GARAN Ortaklık Yapısı](https://finaiworkspace.com/varlik/GARAN/ortaklik): Garanti BBVA ana hissedarları, fiili dolaşım ve yabancı oranı.
+- [Bankacılık Sektörü Bilançoları](https://finaiworkspace.com/varlik/sektor/banka): BIST bankacılık hisselerinin toplu bilanço ve kârlılık karşılaştırması.
+- [Site Haritası](https://finaiworkspace.com/sitemap.xml): 3.214 indekslenebilir FinAI sayfasının tam XML haritası.

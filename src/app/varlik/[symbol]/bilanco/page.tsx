@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!summary) {
     return {
       title: `${symbol} Mali Tablolar`,
-      alternates: { canonical: `https://www.finai.net.tr/varlik/${symbol}` },
+      alternates: { canonical: `https://finaiworkspace.com/varlik/${symbol}` },
       robots: { index: false, follow: true },
     };
   }
@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = `${symbol} ${summary.latestPeriodShort} Bilanço, Gelir Tablosu ve Nakit Akışı${shortName && shortName !== symbol ? ` | ${shortName}` : ""}`;
   const description = `${cleanName} (${symbol}) ${summary.periodRange} resmi BIST bilançosu (${summary.totalQuarters} çeyrek, ${summary.totalRows} kalem). ${summary.metaDescription}`;
-  const pageUrl = `https://www.finai.net.tr/varlik/${symbol}/bilanco`;
+  const pageUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
 
   return {
     title,
@@ -126,8 +126,8 @@ export default async function StockBilancoPage({ params }: PageProps) {
     permanentRedirect(`/varlik/${symbol}`);
   }
 
-  const pageUrl = `https://www.finai.net.tr/varlik/${symbol}/bilanco`;
-  const parentUrl = `https://www.finai.net.tr/varlik/${symbol}`;
+  const pageUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
+  const parentUrl = `https://finaiworkspace.com/varlik/${symbol}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -147,8 +147,8 @@ export default async function StockBilancoPage({ params }: PageProps) {
         "@type": "BreadcrumbList",
         "@id": `${pageUrl}#breadcrumb`,
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: "https://www.finai.net.tr" },
-          { "@type": "ListItem", position: 2, name: "BIST Varlıklar ve Bilançolar", item: "https://www.finai.net.tr/varlik" },
+          { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: "https://finaiworkspace.com" },
+          { "@type": "ListItem", position: 2, name: "BIST Varlıklar ve Bilançolar", item: "https://finaiworkspace.com/varlik" },
           { "@type": "ListItem", position: 3, name: symbol, item: parentUrl },
           { "@type": "ListItem", position: 4, name: "Bilanço ve Mali Tablolar", item: pageUrl },
         ],
@@ -159,7 +159,7 @@ export default async function StockBilancoPage({ params }: PageProps) {
         name: `${fullName} (${symbol}) Resmi BIST Mali Tabloları (${summary.periodRange})`,
         description: summary.narrativeParagraphs.join(" ") || summary.metaDescription,
         url: pageUrl,
-        license: "https://www.finai.net.tr/legal/terms",
+        license: "https://finaiworkspace.com/legal/terms",
         isAccessibleForFree: true,
         inLanguage: "tr-TR",
         dateModified: summary.updatedAt,
@@ -167,7 +167,7 @@ export default async function StockBilancoPage({ params }: PageProps) {
         creator: {
           "@type": "Organization",
           name: "FinAI",
-          url: "https://www.finai.net.tr",
+          url: "https://finaiworkspace.com",
         },
         variableMeasured: summary.metrics.map((m) => m.label),
       },

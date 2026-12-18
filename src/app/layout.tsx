@@ -10,13 +10,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.finai.net.tr"),
+  metadataBase: new URL("https://finaiworkspace.com"),
   title: {
     default: "FinAI | Borsa İstanbul (BIST) Portföy Takibi & Analiz",
     template: "%s | FinAI"
   },
   description: "BIST hisselerinizi tek ekranda takip edin. FinAI ile portföyünüzü canlı seans verileri, kâr/zarar, maliyet analizi ve yapay zekâ destekli KAP bildirimleriyle inceleyin.",
-  authors: [{ name: "Salih KAVAKCI", url: "https://www.finai.net.tr" }],
+  authors: [{ name: "Salih KAVAKCI", url: "https://finaiworkspace.com" }],
   creator: "Salih KAVAKCI",
   publisher: "FinAI",
   manifest: "/manifest.json",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "FinAI | Borsa İstanbul (BIST) Portföy Takibi & Analiz",
     description: "BIST hisselerinizi tek ekranda takip edin. Portföyünüzü canlı seans verileri, maliyet analizi ve yapay zekâ destekli KAP bildirimleriyle inceleyin.",
-    url: "https://www.finai.net.tr",
+    url: "https://finaiworkspace.com",
     images: [
       {
         url: "/icon-512.png",

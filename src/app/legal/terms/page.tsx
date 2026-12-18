@@ -5,11 +5,11 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'Kullanım Koşulları',
   description: 'FinAi platformunun hizmet kapsamı, kullanım kuralları, sorumluluk sınırları ve kullanıcı hakları hakkında bilgi alın.',
-  alternates: { canonical: 'https://www.finai.net.tr/legal/terms' },
+  alternates: { canonical: 'https://finaiworkspace.com/legal/terms' },
   openGraph: {
     title: 'Kullanım Koşulları | FinAI',
     description: 'FinAi platformunun hizmet kapsamı, kullanım kuralları, sorumluluk sınırları ve kullanıcı hakları hakkında bilgi alın.',
-    url: 'https://www.finai.net.tr/legal/terms',
+    url: 'https://finaiworkspace.com/legal/terms',
     siteName: 'FinAI',
     locale: 'tr_TR',
     type: 'website',
@@ -52,7 +52,7 @@ export default function TermsOfUse() {
           1. Taraflar ve Kabul
         </h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          Bu Kullanım Koşulları (“Koşullar”), <a href="https://www.finai.net.tr/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">https://www.finai.net.tr/</a> adresinde sunulan FinAi platformunu (“Platform”) işleten Salih Kavakcı (“FinAi”) ile Platforma üye olan veya Platformu kullanan kişi (“Kullanıcı”) arasındadır. Şirketleşme tamamlandığında hizmet sağlayıcı ticari unvan ve MERSİS numarasıyla güncellenecektir. Üyelik sırasında Koşulları onaylayarak bu Koşulları kabul etmiş olursunuz. Üyeliğin sona ermesinden sonra Koşulların kullanıcıyı ilgilendiren hükümleri (fikri mülkiyet, sorumluluk vb.) geçerliliğini korur.
+          Bu Kullanım Koşulları (“Koşullar”), <a href="https://finaiworkspace.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">https://finaiworkspace.com/</a> adresinde sunulan FinAi platformunu (“Platform”) işleten Salih Kavakcı (“FinAi”) ile Platforma üye olan veya Platformu kullanan kişi (“Kullanıcı”) arasındadır. Şirketleşme tamamlandığında hizmet sağlayıcı ticari unvan ve MERSİS numarasıyla güncellenecektir. Üyelik sırasında Koşulları onaylayarak bu Koşulları kabul etmiş olursunuz. Üyeliğin sona ermesinden sonra Koşulların kullanıcıyı ilgilendiren hükümleri (fikri mülkiyet, sorumluluk vb.) geçerliliğini korur.
         </p>
       </section>
 

@@ -6,13 +6,13 @@ export const metadata: Metadata = {
   description:
     "FinAi’nin amacı, değerleri ve kurucusu Salih Kavakcı hakkında bilgi edinin. Borsa İstanbul (BIST) yatırımlarını anlaşılır, veri odaklı analizlerle takip edin.",
   alternates: {
-    canonical: "https://www.finai.net.tr/about",
+    canonical: "https://finaiworkspace.com/about",
   },
   openGraph: {
     title: "Hakkımızda | FinAI",
     description:
       "FinAi’nin amacı, değerleri ve kurucusu Salih Kavakcı hakkında bilgi edinin.",
-    url: "https://www.finai.net.tr/about",
+    url: "https://finaiworkspace.com/about",
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",

@@ -285,7 +285,7 @@ export async function loadStaticBilancoForSeo(rawSymbol: string): Promise<Bilanc
   }
 
   // 2. Vercel Edge CDN fallback
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.finai.net.tr";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
   try {
     const res = await fetch(`${siteUrl}/data/bilanco/${encodeURIComponent(symbol)}.json`, {
       next: { revalidate: 3600 },
@@ -328,7 +328,7 @@ export async function loadBilancoManifest(): Promise<BilancoManifest | null> {
   const local = loadBilancoManifestSync();
   if (local) return local;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.finai.net.tr";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
   try {
     const res = await fetch(`${siteUrl}/data/bilanco/_manifest.json`, {
       next: { revalidate: 3600 },
@@ -706,7 +706,7 @@ export async function loadAllBilancoHubRows(): Promise<BilancoHubRow[]> {
   }
 
   // 2. Vercel Edge CDN tek istek fallback (public/data/bilanco/hub-summary.json)
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.finai.net.tr";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://finaiworkspace.com";
   try {
     const res = await fetch(`${siteUrl}/data/bilanco/hub-summary.json`, {
       next: { revalidate: 1800 },

@@ -114,7 +114,7 @@ export const LegalModal = ({ isOpen, onClose, onApprove, onReject, initialTab = 
                       <div>
                         <h4 className="font-bold text-[#0E1E38] mb-1">1. Taraflar ve Kabul</h4>
                         <p className="text-slate-600 text-xs leading-relaxed">
-                          Bu Kullanım Koşulları (“Koşullar”), https://www.finai.net.tr/ adresinde sunulan FinAi platformunu (“Platform”) işleten Salih Kavakcı (“FinAi”) ile Platforma üye olan veya Platformu kullanan kişi (“Kullanıcı”) arasındadır. Şirketleşme tamamlandığında hizmet sağlayıcı ticari unvan ve MERSİS numarasıyla güncellenecektir. Üyelik sırasında Koşulları onaylayarak bu Koşulları kabul etmiş olursunuz. Üyeliğin sona ermesinden sonra Koşulların kullanıcıyı ilgilendiren hükümleri (fikri mülkiyet, sorumluluk vb.) geçerliliğini korur.
+                          Bu Kullanım Koşulları (“Koşullar”), https://finaiworkspace.com/ adresinde sunulan FinAi platformunu (“Platform”) işleten Salih Kavakcı (“FinAi”) ile Platforma üye olan veya Platformu kullanan kişi (“Kullanıcı”) arasındadır. Şirketleşme tamamlandığında hizmet sağlayıcı ticari unvan ve MERSİS numarasıyla güncellenecektir. Üyelik sırasında Koşulları onaylayarak bu Koşulları kabul etmiş olursunuz. Üyeliğin sona ermesinden sonra Koşulların kullanıcıyı ilgilendiren hükümleri (fikri mülkiyet, sorumluluk vb.) geçerliliğini korur.
                         </p>
                       </div>
 

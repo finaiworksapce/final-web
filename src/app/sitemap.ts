@@ -9,7 +9,7 @@ import {
 import { getActiveAcademyTopics } from '@/data/academy/unit-1';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://www.finai.net.tr';
+  const baseUrl = 'https://finaiworkspace.com';
   const manifest = loadBilancoManifestSync();
 
   // Gerçek bilanço arşiv güncelleme tarihi (Google yapay olarak her istekte değişen new Date() değerini yok sayar)

@@ -4,11 +4,11 @@ import React from 'react';
 export const metadata: Metadata = {
   title: 'KVKK Aydınlatma Metni',
   description: 'FinAi’nin kişisel verileri hangi amaçlarla işlediğini, sakladığını ve kullanıcı haklarını nasıl kullanabileceğinizi öğrenin.',
-  alternates: { canonical: 'https://www.finai.net.tr/legal/kvkk' },
+  alternates: { canonical: 'https://finaiworkspace.com/legal/kvkk' },
   openGraph: {
     title: 'KVKK Aydınlatma Metni | FinAI',
     description: 'FinAi’nin kişisel verileri hangi amaçlarla işlediğini, sakladığını ve kullanıcı haklarını nasıl kullanabileceğinizi öğrenin.',
-    url: 'https://www.finai.net.tr/legal/kvkk',
+    url: 'https://finaiworkspace.com/legal/kvkk',
     siteName: 'FinAI',
     locale: 'tr_TR',
     type: 'website',

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description:
     "Borsa İstanbul hisselerinizi canlı seans verileri, kâr/zarar ve maliyet analiziyle tek ekranda takip edin. FinAI ile KAP bildirimlerini yapay zekâ destekli analizlerle inceleyin.",
   alternates: {
-    canonical: "https://www.finai.net.tr/",
+    canonical: "https://finaiworkspace.com/",
   },
 };
 
@@ -17,11 +17,11 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://www.finai.net.tr/#organization",
+      "@id": "https://finaiworkspace.com/#organization",
       name: "FinAI",
       alternateName: "FinAi",
-      url: "https://www.finai.net.tr/",
-      logo: "https://www.finai.net.tr/logo.png",
+      url: "https://finaiworkspace.com/",
+      logo: "https://finaiworkspace.com/logo.png",
       description:
         "Borsa İstanbul hisselerini takip etmek ve portföy analizlerini incelemek için rasyonel finansal bilgi platformu.",
       founder: {
@@ -31,11 +31,11 @@ const jsonLd = {
     },
     {
       "@type": "WebSite",
-      "@id": "https://www.finai.net.tr/#website",
+      "@id": "https://finaiworkspace.com/#website",
       name: "FinAI",
       alternateName: "FinAi",
-      url: "https://www.finai.net.tr/",
-      publisher: { "@id": "https://www.finai.net.tr/#organization" },
+      url: "https://finaiworkspace.com/",
+      publisher: { "@id": "https://finaiworkspace.com/#organization" },
       inLanguage: "tr-TR",
     },
   ],

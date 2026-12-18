@@ -5,7 +5,7 @@ import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 
 export const revalidate = 3600;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
   title: "Örnek Portföy: Risk Profiline Göre BIST Hisse ve Fon Dağılımı | FinAI",

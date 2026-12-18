@@ -11,7 +11,7 @@ import {
 
 export const revalidate = 3600;
 
-const baseUrl = "https://www.finai.net.tr";
+const baseUrl = "https://finaiworkspace.com";
 
 export function generateStaticParams() {
   return getActiveAcademyTopics().map((topic) => ({ slug: topic.slug }));

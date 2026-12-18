@@ -1,0 +1,91 @@
+name: FinAi Zamanlanmış Görevler (Cloudflare Crons)
+
+on:
+  schedule:
+    # 05:00 UTC (08:00 TRT) — Günlük sabah özeti
+    - cron: "0 5 * * *"
+    # 09:00 UTC (12:00 TRT) — Portföy e-postası & takvim güncellemesi
+    - cron: "0 9 * * *"
+    # 20:59 UTC (23:59 TRT) — Günlük portföy snapshot
+    - cron: "59 20 * * *"
+    # 19:30 UTC (22:30 TRT, Hafta içi) — Piyasa verileri yenileme
+    - cron: "30 19 * * 1-5"
+    # Bilanço SEO senkronizasyonu (Hafta içi 06:00, 17:00, 20:00 UTC ve Cumartesi 07:00 UTC)
+    - cron: "0 6 * * 1-5"
+    - cron: "0 17 * * 1-5"
+    - cron: "0 20 * * 1-5"
+    - cron: "0 7 * * 6"
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: "Manuel çalıştırılacak cron endpoint yolu"
+        required: true
+        type: choice
+        options:
+          - /api/cron/daily-morning-summary
+          - /api/cron/portfolio-email
+          - /api/cron/daily-snapshot
+          - /api/cron/update-calendar
+          - /api/cron/refresh-market-data
+          - /api/cron/bilanco-seo-sync
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: https://www.finaiworkspace.com
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Cron secret kontrolü
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET GitHub repository secret tanımlı değil."
+            exit 1
+          fi
+
+      - name: Endpoint(leri) tetikle
+        run: |
+          call_endpoint() {
+            local path="$1"
+            echo "Calling ${BASE_URL}${path}..."
+            local code
+            code=$(curl -sS -o /tmp/cron_resp.txt -w "%{http_code}" \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              -H "User-Agent: FinAi-GitHub-Cron/1.0" \
+              --max-time 60 \
+              "${BASE_URL}${path}")
+            echo "${path} -> HTTP ${code}"
+            head -c 500 /tmp/cron_resp.txt || true
+            echo ""
+            if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+              return 1
+            fi
+          }
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            call_endpoint "${{ github.event.inputs.endpoint }}"
+            exit $?
+          fi
+
+          case "${{ github.event.schedule }}" in
+            "0 5 * * *")
+              call_endpoint "/api/cron/daily-morning-summary"
+              ;;
+            "0 9 * * *")
+              call_endpoint "/api/cron/portfolio-email"
+              call_endpoint "/api/cron/update-calendar"
+              ;;
+            "59 20 * * *")
+              call_endpoint "/api/cron/daily-snapshot"
+              ;;
+            "30 19 * * 1-5")
+              call_endpoint "/api/cron/refresh-market-data"
+              ;;
+            "0 6 * * 1-5"|"0 17 * * 1-5"|"0 20 * * 1-5"|"0 7 * * 6")
+              call_endpoint "/api/cron/bilanco-seo-sync"
+              ;;
+            *)
+              echo "Bilinmeyen schedule: ${{ github.event.schedule }}"
+              exit 1
+              ;;
+          esac
