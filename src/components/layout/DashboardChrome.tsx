@@ -25,10 +25,10 @@ import {
   Layers,
   Search,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FinancialTicker } from "@/components/FinancialTicker";
-import { SidebarMarketWidgets } from "@/components/SidebarMarketWidgets";
 import { supabase } from "@/lib/supabase";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useUser } from "@/components/providers/UserProvider";
@@ -60,6 +60,8 @@ export function DashboardChrome({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(false);
+  const [isDesktopSidebarLocked, setIsDesktopSidebarLocked] = useState(false);
   const [isPortfolioExpanded, setIsPortfolioExpanded] = useState(() =>
     pathname.startsWith("/dashboard/portfolio") ||
     pathname.startsWith("/dashboard/report") ||
@@ -73,8 +75,23 @@ export function DashboardChrome({
     pathname.startsWith("/dashboard/economic-calendar")
   );
   const profileRef = useRef<HTMLDivElement>(null);
+  const desktopSidebarRef = useRef<HTMLElement>(null);
+  const suppressHoverUntilLeaveRef = useRef(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeDesktopSidebar = (suppressHover = false) => {
+    if (suppressHover) {
+      suppressHoverUntilLeaveRef.current = true;
+    }
+    setIsDesktopSidebarOpen(false);
+    setIsDesktopSidebarLocked(false);
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      if (desktopSidebarRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+  };
 
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -104,6 +121,7 @@ export function DashboardChrome({
     setIsMobileMenuOpen(false);
     setIsMobileSearchOpen(false);
     setIsProfileOpen(false);
+    closeDesktopSidebar(true);
   }, [pathname, searchParams]);
 
   useEffect(() => {
@@ -148,9 +166,15 @@ export function DashboardChrome({
   };
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
+    function handleClickOutside(event: PointerEvent) {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
         setIsProfileOpen(false);
+      }
+      if (
+        desktopSidebarRef.current &&
+        !desktopSidebarRef.current.contains(event.target as Node)
+      ) {
+        closeDesktopSidebar(false);
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
@@ -158,13 +182,14 @@ export function DashboardChrome({
         setIsMobileMenuOpen(false);
         setIsMobileSearchOpen(false);
         setIsProfileOpen(false);
+        closeDesktopSidebar(false);
         hamburgerRef.current?.focus();
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
@@ -372,26 +397,99 @@ export function DashboardChrome({
             aria-hidden="true"
           />
 
-          <aside className="hidden md:flex fixed top-0 left-0 h-[100dvh] w-24 hover:w-80 focus-within:w-80 z-50 border-r border-[#0E1E38]/30 bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] shadow-xl md:shadow-2xl flex-col transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none group overflow-hidden pointer-events-auto">
+          <aside
+            ref={desktopSidebarRef}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse" && !suppressHoverUntilLeaveRef.current) {
+                setIsDesktopSidebarOpen(true);
+              }
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") {
+                suppressHoverUntilLeaveRef.current = false;
+                if (!isDesktopSidebarLocked) {
+                  setIsDesktopSidebarOpen(false);
+                }
+              }
+            }}
+            className={`hidden md:flex fixed top-0 left-0 h-[100dvh] ${
+              isDesktopSidebarOpen ? "w-80" : "w-24"
+            } z-50 border-r border-[#0E1E38]/30 bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] shadow-xl md:shadow-2xl flex-col transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none overflow-hidden pointer-events-auto`}
+          >
             <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
 
-            <div className="p-3 md:px-5 md:py-4 flex items-center justify-start h-14 md:h-20 shrink-0 border-b border-white/10 relative z-10 bg-transparent transition-[background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden">
-              <div className="absolute -top-10 -right-10 w-28 h-28 bg-white/10 rounded-full blur-2xl pointer-events-none opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-250" />
-              <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-blue-400/15 rounded-full blur-2xl pointer-events-none opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-250" />
+            <div className="p-3 md:px-4 md:py-4 flex items-center justify-between gap-2 h-14 md:h-20 shrink-0 border-b border-white/10 relative z-10 bg-transparent transition-[background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden">
+              <div
+                className={`absolute -top-10 -right-10 w-28 h-28 bg-white/10 rounded-full blur-2xl pointer-events-none transition-opacity duration-250 ${
+                  isDesktopSidebarOpen ? "opacity-100" : "opacity-0"
+                }`}
+              />
+              <div
+                className={`absolute -bottom-10 -left-10 w-28 h-28 bg-blue-400/15 rounded-full blur-2xl pointer-events-none transition-opacity duration-250 ${
+                  isDesktopSidebarOpen ? "opacity-100" : "opacity-0"
+                }`}
+              />
 
               <Link
                 href="/"
-                className="flex items-center justify-start gap-3 w-full overflow-hidden group/logo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 md:group-hover:focus-visible:ring-white/40 rounded-xl relative z-10"
+                onClick={() => closeDesktopSidebar(true)}
+                className="flex items-center justify-start gap-3 flex-1 min-w-0 overflow-hidden group/logo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-xl relative z-10"
               >
                 <FinAiLogo
                   showText={false}
                   className="h-8 w-8 md:h-10 md:w-10 shrink-0 transition-opacity duration-200 motion-reduce:transition-none drop-shadow-sm"
                 />
-                <span className="text-lg md:text-xl clash-title tracking-tight text-white opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out transform -translate-x-1.5 md:group-hover:translate-x-0 md:group-focus-within:translate-x-0 whitespace-nowrap hidden md:inline-block motion-reduce:transition-none">
+                <span
+                  className={`text-lg md:text-xl clash-title tracking-tight text-white transition-[opacity,transform] duration-200 ease-out whitespace-nowrap hidden md:inline-block motion-reduce:transition-none ${
+                    isDesktopSidebarOpen
+                      ? "opacity-100 translate-x-0"
+                      : "opacity-0 -translate-x-1.5 pointer-events-none"
+                  }`}
+                >
                   FinAi Workspace
                 </span>
               </Link>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (isDesktopSidebarOpen) {
+                    closeDesktopSidebar(true);
+                  } else {
+                    suppressHoverUntilLeaveRef.current = false;
+                    setIsDesktopSidebarOpen(true);
+                    setIsDesktopSidebarLocked(true);
+                  }
+                }}
+                aria-label={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü aç"}
+                title={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü sabit aç"}
+                className={`relative z-10 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                  isDesktopSidebarOpen ? "flex" : "hidden"
+                }`}
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
             </div>
+
+            {!isDesktopSidebarOpen && (
+              <div className="px-2 md:px-3 pt-2.5 pb-0.5 flex justify-center relative z-10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    suppressHoverUntilLeaveRef.current = false;
+                    setIsDesktopSidebarOpen(true);
+                    setIsDesktopSidebarLocked(true);
+                  }}
+                  aria-label="Menüyü sabit aç"
+                  title="Menüyü sabit aç"
+                  className="w-10 h-9 rounded-xl flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             <nav className="flex-1 min-h-0 px-2 md:px-3 py-3 md:py-4 space-y-1.5 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden relative z-10">
               {menuItems.map((item, idx) => {
@@ -410,10 +508,22 @@ export function DashboardChrome({
                         <Link
                           href={item.href}
                           onClick={(e) => {
+                            if (!isDesktopSidebarOpen) {
+                              e.preventDefault();
+                              suppressHoverUntilLeaveRef.current = false;
+                              setIsDesktopSidebarOpen(true);
+                              setIsDesktopSidebarLocked(true);
+                              if (!item.isExpanded && item.toggleExpand) {
+                                item.toggleExpand();
+                              }
+                              return;
+                            }
                             if (pathname === item.href && item.toggleExpand) {
                               e.preventDefault();
                               item.toggleExpand();
+                              return;
                             }
+                            closeDesktopSidebar(true);
                           }}
                           className="flex items-center justify-start flex-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-lg"
                         >
@@ -422,7 +532,13 @@ export function DashboardChrome({
                               isActive ? "text-[#040989]" : "text-white/80"
                             }`}
                           />
-                          <span className="opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out transform -translate-x-1 md:group-hover:translate-x-0 md:group-focus-within:translate-x-0 ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[10px] md:text-[11px] truncate clash-subtitle hidden md:inline-block motion-reduce:transition-none">
+                          <span
+                            className={`transition-[opacity,transform] duration-200 ease-out ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[10px] md:text-[11px] truncate clash-subtitle hidden md:inline-block motion-reduce:transition-none ${
+                              isDesktopSidebarOpen
+                                ? "opacity-100 translate-x-0"
+                                : "opacity-0 -translate-x-1 pointer-events-none"
+                            }`}
+                          >
                             {item.label}
                           </span>
                         </Link>
@@ -432,6 +548,8 @@ export function DashboardChrome({
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
+                            setIsDesktopSidebarOpen(true);
+                            setIsDesktopSidebarLocked(true);
                             if (item.toggleExpand) item.toggleExpand();
                           }}
                           aria-expanded={item.isExpanded}
@@ -446,7 +564,9 @@ export function DashboardChrome({
                           title={`${item.label} alt menüsünü ${
                             item.isExpanded ? "kapat" : "aç"
                           }`}
-                          className={`hidden md:group-hover:flex md:group-focus-within:flex transition-colors duration-150 p-1.5 rounded-xl items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 ${
+                          className={`${
+                            isDesktopSidebarOpen ? "flex" : "hidden"
+                          } transition-colors duration-150 p-1.5 rounded-xl items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 ${
                             isActive
                               ? "hover:bg-slate-100 text-[#040989] focus-visible:ring-[#040989]/40"
                               : "hover:bg-white/10 text-white/60 hover:text-white"
@@ -461,7 +581,7 @@ export function DashboardChrome({
                       </div>
 
                       <AnimatePresence initial={false}>
-                        {item.isExpanded && (
+                        {item.isExpanded && isDesktopSidebarOpen && (
                           <motion.div
                             id={
                               item.label.includes("Portföy")
@@ -474,7 +594,7 @@ export function DashboardChrome({
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="ml-6 pl-3 border-l-2 border-white/20 space-y-1 py-1 overflow-hidden hidden group-hover:block group-focus-within:block"
+                            className="ml-6 pl-3 border-l-2 border-white/20 space-y-1 py-1 overflow-hidden block"
                           >
                             {item.subItems.map((sub, sIdx) => {
                               const SubIcon = sub.icon;
@@ -482,6 +602,7 @@ export function DashboardChrome({
                                 <Link
                                   key={sIdx}
                                   href={sub.href}
+                                  onClick={() => closeDesktopSidebar(true)}
                                   className={`flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 ${
                                     sub.isSubActive
                                       ? "bg-[#004BFA] text-[#F5F7FA] shadow-md shadow-[#004BFA]/30 font-normal"
@@ -508,6 +629,7 @@ export function DashboardChrome({
                   <Link
                     key={idx}
                     href={item.href}
+                    onClick={() => closeDesktopSidebar(true)}
                     className={`flex items-center justify-start px-3 md:px-4 py-2.5 md:py-3 text-sm font-semibold rounded-xl md:rounded-2xl transition-[background-color,color,box-shadow] duration-180 ease-out overflow-hidden whitespace-nowrap h-11 md:h-12 relative group/nav focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1E38]/20 motion-reduce:transition-none ${
                       isActive
                         ? "text-[#040989] bg-white shadow-sm font-normal"
@@ -519,7 +641,13 @@ export function DashboardChrome({
                         isActive ? "text-[#040989]" : "text-white/80"
                       }`}
                     />
-                    <span className="opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out transform -translate-x-1 md:group-hover:translate-x-0 md:group-focus-within:translate-x-0 ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[10px] md:text-[11px] truncate clash-subtitle hidden md:inline-block motion-reduce:transition-none">
+                    <span
+                      className={`transition-[opacity,transform] duration-200 ease-out ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[10px] md:text-[11px] truncate clash-subtitle hidden md:inline-block motion-reduce:transition-none ${
+                        isDesktopSidebarOpen
+                          ? "opacity-100 translate-x-0"
+                          : "opacity-0 -translate-x-1 pointer-events-none"
+                      }`}
+                    >
                       {item.label}
                     </span>
                   </Link>
@@ -527,19 +655,22 @@ export function DashboardChrome({
               })}
             </nav>
 
-            <div className="flex-1 flex flex-col justify-center min-h-0 relative z-10">
-              <div className="shrink-0 my-auto opacity-0 pointer-events-none invisible md:group-hover:opacity-100 md:group-hover:pointer-events-auto md:group-hover:visible md:group-focus-within:opacity-100 md:group-focus-within:pointer-events-auto md:group-focus-within:visible transition-[opacity,visibility] duration-200 ease-out delay-75 md:group-hover:delay-100 motion-reduce:transition-none">
-                <SidebarMarketWidgets />
-              </div>
-            </div>
-
             <div className="p-3 md:px-4 md:py-3 border-t border-[#0E1E38]/20 shrink-0 relative z-10 bg-transparent mt-auto">
               <button
-                onClick={handleLogout}
+                onClick={() => {
+                  closeDesktopSidebar(true);
+                  handleLogout();
+                }}
                 className="flex items-center justify-start px-3 md:px-4 py-2.5 md:py-3 text-sm font-bold text-white/70 hover:text-rose-400 hover:bg-white/10 rounded-xl transition-colors duration-180 overflow-hidden whitespace-nowrap h-11 md:h-12 w-full text-left group/out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 motion-reduce:transition-none"
               >
                 <LogOut className="w-5 h-5 flex-shrink-0 transition-colors duration-150" />
-                <span className="opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out transform -translate-x-1 md:group-hover:translate-x-0 md:group-focus-within:translate-x-0 ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[9px] md:text-[11px] truncate hidden md:inline-block motion-reduce:transition-none">
+                <span
+                  className={`transition-[opacity,transform] duration-200 ease-out ml-2 md:ml-3 uppercase tracking-tight md:tracking-wider text-[9px] md:text-[11px] truncate hidden md:inline-block motion-reduce:transition-none ${
+                    isDesktopSidebarOpen
+                      ? "opacity-100 translate-x-0"
+                      : "opacity-0 -translate-x-1 pointer-events-none"
+                  }`}
+                >
                   Çıkış Yap
                 </span>
               </button>
@@ -897,8 +1028,6 @@ export function DashboardChrome({
                 </motion.div>
               )}
             </AnimatePresence>
-
-            {!hideTopBar && <FinancialTicker />}
 
             <div className="flex-1 bg-transparent p-0 pb-20 md:pb-0 relative min-w-0">
               {children}
