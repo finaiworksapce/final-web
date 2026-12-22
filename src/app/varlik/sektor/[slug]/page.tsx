@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const bilancoData = await loadSectorBilancoData(def.slug);
   const periodShort = formatPeriodShort(bilancoData?.stats.latestPeriod || "2026/9");
   const url = `${BASE_URL}/varlik/sektor/${def.slug}`;
-  const title = `${def.displayTitle} (${periodShort})`;
+  const title = `${def.name} Hisseleri (2026): Canlı Getiri, F/K ve ${periodShort} Bilançoları`;
   const description = bilancoData
     ? `${bilancoData.stats.companyCount} BIST ${def.name} şirketinin canlı fiyatları, F/K ve PD/DD çarpanları, ${periodShort} bilançoları (${formatCompactTry(bilancoData.stats.totalNetProfit)} net kâr) FinAI'da.`
     : `${def.name} sektörü BIST hisseleri, canlı fiyatlar, çarpanlar ve bilanço analizleri FinAI'da.`;

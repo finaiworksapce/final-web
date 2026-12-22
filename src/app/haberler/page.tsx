@@ -8,7 +8,7 @@ export const revalidate = 1800;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "Finans ve Borsa İstanbul Haberleri | FinAI",
+  title: "Son Dakika Borsa İstanbul, Ekonomi ve KAP Şirket Haberleri (2026)",
   description:
     "Borsa İstanbul, makro ekonomi, altın & emtia, küresel piyasalar ve kripto para dünyasından en güncel gelişmeleri FinAI Haberler sayfasında canlı takip edin.",
   alternates: { canonical: `${baseUrl}/haberler` },

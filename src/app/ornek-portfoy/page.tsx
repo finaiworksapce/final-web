@@ -8,7 +8,7 @@ export const revalidate = 3600;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "Örnek Portföy: Risk Profiline Göre BIST Hisse ve Fon Dağılımı | FinAI",
+  title: "2026 Örnek BIST Portföyü: 10 Soruda Sana Özel Hisse ve Fon Dağılımı",
   description:
     "Muhafazakâr, dengeli ve büyüme odaklı örnek yatırım portföylerini inceleyin; risk profilinize göre BIST hisse, fon, altın ve para piyasası dağılımını ücretsiz simüle edin.",
   alternates: { canonical: `${baseUrl}/ornek-portfoy` },

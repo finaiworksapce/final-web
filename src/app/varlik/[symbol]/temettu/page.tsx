@@ -38,15 +38,15 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/temettu`;
-  const title = `${symbol} Temettü Geçmişi, Sermaye Artırımı ve Bedelsiz Oranları | FinAI`;
-  const description = `${fullName} (${symbol}) nakit temettü ödeme tarihleri, temettü verimi, bedelli ve bedelsiz sermaye artırımı geçmişini FinAI ile inceleyin.`;
+  const title = `${symbol} 2026 Temettü Tarihi, Ne Kadar Verecek ve Bedelsiz Geçmişi`;
+  const description = `${fullName} (${symbol}) 2026 temettü ödeme tarihleri, hisse başı net kâr payı, temettü verimi ile bedelli ve bedelsiz sermaye artırımı geçmişi FinAI'da.`;
 
   return {
     title,
     description,
     alternates: { canonical: pageUrl },
     openGraph: {
-      title,
+      title: `${title} | FinAI`,
       description,
       url: pageUrl,
       siteName: "FinAI",

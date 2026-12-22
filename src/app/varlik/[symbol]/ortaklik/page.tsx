@@ -38,15 +38,15 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/ortaklik`;
-  const title = `${symbol} Ortaklık Yapısı, Kimin ve Yabancı Oranı | FinAI`;
-  const description = `${fullName} (${symbol}) güncel ortaklık yapısı, ana hissedarlar, fiili dolaşım (halka açıklık) oranı ve yabancı takas dağılımını FinAI ile inceleyin.`;
+  const title = `${symbol} Kimin? Ortaklık Yapısı, Ana Hissedarlar ve Halka Açıklık (2026)`;
+  const description = `${fullName} (${symbol}) kimin? Güncel ortaklık yapısı, ana hissedar payları, fiili dolaşım (halka açıklık) ve yabancı takas oranını FinAI ile inceleyin.`;
 
   return {
     title,
     description,
     alternates: { canonical: pageUrl },
     openGraph: {
-      title,
+      title: `${title} | FinAI`,
       description,
       url: pageUrl,
       siteName: "FinAI",

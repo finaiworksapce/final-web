@@ -563,11 +563,11 @@ export function extractBilancoSeoSummary(
   }
 
   // Dinamik Meta Title & Meta Description (Rakam ve dönem odaklı)
-  const shortBrandName = cleanName.length > 22 ? cleanName.split(" ").slice(0, 2).join(" ") : cleanName;
+  const shortBrandName = cleanName.length > 20 ? cleanName.split(" ").slice(0, 2).join(" ") : cleanName;
   const metaTitlePart =
     shortBrandName && shortBrandName !== symbol
-      ? `${symbol} Hisse Fiyatı & ${latestShort} Bilanço | ${shortBrandName}`
-      : `${symbol} Hisse Fiyatı & ${latestShort} Bilanço Analizi`;
+      ? `${symbol} Hisse Fiyatı, Canlı Grafik & ${latestShort} Bilanço (${shortBrandName})`
+      : `${symbol} Hisse Fiyatı, Canlı Grafik & ${latestShort} Bilanço Analizi`;
 
   const descMetrics: string[] = [];
   if (rev?.latest != null) descMetrics.push(`${formatCompactTry(rev.latest, currency)} ${rev.label.toLocaleLowerCase("tr-TR")}`);

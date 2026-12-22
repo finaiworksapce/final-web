@@ -76,7 +76,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   ekonomi: {
     slug: "ekonomi",
     tab: "economic",
-    title: "Ekonomik Takvim 2026: TCMB, Fed, Enflasyon ve Makro Veriler",
+    title: "Ekonomik Takvim 2026: TCMB Faiz, TÜİK Enflasyon ve Fed Saatleri",
     description:
       "TCMB faiz kararları, TÜİK enflasyon verileri, ABD Fed ve küresel makroekonomik açıklamaları canlı beklenti ve önem derecesiyle takip edin.",
     widgetCategory: "ekonomi",
@@ -84,7 +84,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   temettu: {
     slug: "temettu",
     tab: "dividends",
-    title: "2026 Temettü Takvimi: En Yüksek Temettü Veren BIST Hisseleri",
+    title: "2026 Temettü Takvimi: Hangi Hisse Ne Zaman, Ne Kadar Temettü Verecek?",
     description:
       "Borsa İstanbul şirketlerinin 2026 temettü dağıtım tarihleri, en yüksek temettü verimi oranları ve hisse başı brüt/net nakit tutarları tek tabloda.",
     widgetCategory: "temettu",
@@ -92,14 +92,14 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   bilanco: {
     slug: "bilanco",
     tab: "earnings",
-    title: "2026 Bilanço Takvimi ve Son Açıklanan BIST Bilançoları",
+    title: "2026 Son Çeyrek Bilanço Tarihleri: Hangi Hisse Ne Zaman Açıklayacak?",
     description:
       "Borsa İstanbul şirketlerinin 2026 çeyreklik bilanço açıklama tarihleri, son açıklanan bilançolar, net kâr/satış artışları ve resmi mali tablo analizleri.",
   },
   "halka-arz": {
     slug: "halka-arz",
     tab: "ipo",
-    title: "2026 Halka Arz Takvimi: Talep Toplama Tarihleri ve Fiyatlar",
+    title: "2026 Halka Arz Takvimi: SPK Onaylı Yeni Halka Arzlar ve Talep Tarihleri",
     description:
       "SPK onaylı güncel halka arzlar, talep toplama tarihleri, halka arz fiyatları, lot dağılımı ve borsada işlem başlangıç takvimi.",
     widgetCategory: "halka-arz",

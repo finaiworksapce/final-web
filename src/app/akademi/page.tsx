@@ -13,7 +13,7 @@ export const revalidate = 3600;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "FinAi Akademi | Finansal Okuryazarlık, Tasarruf, Bütçe ve Yatırım Eğitimi",
+  title: "Ücretsiz Finansal Okuryazarlık, Tasarruf ve Yatırım Eğitimi",
   description:
     "Gelir-gider yönetimi, tasarruf nedir ve nasıl yapılır, 50/30/20 bütçe kuralı, borsa ve yatırım fonu temelleri — FinAi Akademi ile ücretsiz finansal okuryazarlık dersleri.",
   alternates: { canonical: `${baseUrl}/akademi` },

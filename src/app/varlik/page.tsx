@@ -51,7 +51,7 @@ const VARLIK_FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "BIST Hisseleri, Canlı Piyasa Tarayıcı ve 2026 Bilanço Liderleri | FinAI",
+  title: "BIST Hisse Tarayıcı 2026: Canlı Fiyatlar ve En İyi Bilanço Liderleri",
   description:
     "Borsa İstanbul (BIST) hisselerini canlı fiyat, günlük değişim, hacim ve sektör filtreleriyle tarayın; 2026/3Ç en çok kâr açıklayan şirketlere ve tüm bilançolara tek tıkla ulaşın.",
   alternates: { canonical: `${baseUrl}/varlik` },

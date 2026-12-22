@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : symbol;
   const shortName = cleanName.length > 20 ? cleanName.split(" ").slice(0, 2).join(" ") : cleanName;
 
-  const title = `${symbol} ${summary.latestPeriodShort} Bilanço, Gelir Tablosu ve Nakit Akışı${shortName && shortName !== symbol ? ` | ${shortName}` : ""}`;
+  const title = `${symbol} ${summary.latestPeriodShort} Bilanço: Net Kâr, Gelir Tablosu ve Mali Tablolar`;
   const description = `${cleanName} (${symbol}) ${summary.periodRange} resmi BIST bilançosu (${summary.totalQuarters} çeyrek, ${summary.totalRows} kalem). ${summary.metaDescription}`;
   const pageUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
 

@@ -38,15 +38,15 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/rakipler`;
-  const title = `${symbol} Sektör Karşılaştırması, F/K, PD/DD ve BIST Rakipleri | FinAI`;
-  const description = `${fullName} (${symbol}) hissesinin aynı sektördeki BIST rakipleriyle F/K, PD/DD, FD/FAVÖK çarpanları ve kârlılık karşılaştırmasını FinAI ile inceleyin.`;
+  const title = `${symbol} Ucuz mu Pahalı mı? F/K, PD/DD ve Sektör Rakipleri (2026)`;
+  const description = `${fullName} (${symbol}) hissesinin sektör rakiplerine göre F/K, PD/DD, FD/FAVÖK çarpanları, kârlılık oranları ve değerleme karşılaştırması FinAI'da.`;
 
   return {
     title,
     description,
     alternates: { canonical: pageUrl },
     openGraph: {
-      title,
+      title: `${title} | FinAI`,
       description,
       url: pageUrl,
       siteName: "FinAI",
