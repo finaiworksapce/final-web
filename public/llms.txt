@@ -16,6 +16,7 @@
 - [Genel Piyasa Takvimi](https://finaiworkspace.com/takvim): Bilanço, temettü, halka arz ve ekonomik veri gündemi tek ekranda.
 - [BIST Bilanço Takvimi](https://finaiworkspace.com/takvim/bilanco): 2026 bilanço açıklama tarihleri, son açıklanan bilançolar, kâr liderleri ve sektör karnesi.
 - [BIST Temettü Takvimi](https://finaiworkspace.com/takvim/temettu): 2026 temettü dağıtım tarihleri, en yüksek temettü verimli ilk 10 hisse ve hisse başı net tutarlar.
+- [Sermaye Artırımı Takvimi](https://finaiworkspace.com/takvim/sermaye-artirimi): 2026 bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları ve SPK onay tarihleri.
 - [Halka Arz Takvimi](https://finaiworkspace.com/takvim/halka-arz): SPK onaylı halka arzlar, talep toplama tarihleri ve tamamlanan arzlar.
 - [Ekonomik Takvim](https://finaiworkspace.com/takvim/ekonomi): TCMB faiz kararları, TÜİK enflasyon verileri, Fed ve küresel makro veriler.
 

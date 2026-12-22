@@ -131,7 +131,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   "sermaye-artirimi": {
     slug: "sermaye-artirimi",
     tab: "capital",
-    title: "2026 Sermaye Artırımı Takvimi: Bedelli, Bedelsiz ve Tahsisli Artırımlar",
+    title: "2026 Bedelsiz ve Bedelli Sermaye Artırımı Takvimi: SPK Onayları",
     description:
       "Borsa İstanbul şirketlerinin bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları, rüçhan tutarları, SPK onayları ve kullanım tarihleri tek ekranda.",
   },

@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/takvim`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
     { url: `${baseUrl}/takvim/bilanco`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/takvim/temettu`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/sermaye-artirimi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
     { url: `${baseUrl}/takvim/halka-arz`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
     { url: `${baseUrl}/takvim/ekonomi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/akademi`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.85 },

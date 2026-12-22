@@ -27,6 +27,7 @@ export default function Footer() {
                             <li><Link href="/takvim/bilanco" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Bilanço Takvimi</Link></li>
                             <li><Link href="/takvim/halka-arz" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Halka Arz Takvimi</Link></li>
                             <li><Link href="/takvim/temettu" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Temettü Takvimi</Link></li>
+                            <li><Link href="/takvim/sermaye-artirimi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Sermaye Artırımı Takvimi</Link></li>
                             <li><Link href="/takvim/ekonomi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Ekonomik Takvim</Link></li>
                         </ul>
                     </div>
