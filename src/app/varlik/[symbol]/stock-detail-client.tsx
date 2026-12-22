@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { fetchWithSwr, getCached, getLivePriceTtlMs } from "@/lib/client-swr-cache";
 import { usePathname } from "next/navigation";
 import { 
   ArrowLeft, 
@@ -409,43 +410,66 @@ export default function StockDetailClient({
     const controller = new AbortController();
     const signal = controller.signal;
 
-    // Reset all states immediately on symbol change to avoid stale data leakage
+    // Akıllı SWR Hafıza: Daha önce açılmış hisseye dönüşte 0ms anında göster, süresi dolanları arkadan yenile
+    const LIVE_TTL = getLivePriceTtlMs(120_000, 10 * 60_000); // 2 dk seans / 10 dk kapalı
+    const MED_TTL = 15 * 60_000; // 15 dk
+    const LONG_TTL = 30 * 60_000; // 30 dk
+
+    const cCompany = getCached<any>(`stock:${symbol}:company`, { ttlMs: LONG_TTL });
+    const cFund = getCached<any>(`stock:${symbol}:fundamentals`, { ttlMs: LIVE_TTL });
+    const cRatios = getCached<any>(`stock:${symbol}:ratios`, { ttlMs: LIVE_TTL });
+    const cComp = getCached<any>(`stock:${symbol}:comparison`, { ttlMs: MED_TTL });
+    const cAnalysis = getCached<any>(`stock:${symbol}:analysis`, { ttlMs: MED_TTL });
+    const cCorp = getCached<any>(`stock:${symbol}:corpActions`, { ttlMs: LONG_TTL });
+    const cOwner = getCached<any>(`stock:${symbol}:ownership`, { ttlMs: LONG_TTL });
+    const cAnalyst = getCached<any>(`stock:${symbol}:analyst`, { ttlMs: MED_TTL });
+    const cVal = getCached<any>(`stock:${symbol}:valuation`, { ttlMs: LIVE_TTL });
+    const cQuality = getCached<any>(`stock:${symbol}:quality`, { ttlMs: MED_TTL });
+    const cDivs = getCached<any[]>(`stock:${symbol}:dividends`, { ttlMs: LONG_TTL });
+
     setStockData(null);
-    setCompanyData(null);
-    setFundamentalsData(null);
-    setRatiosData(null);
-    setComparisonData(null);
-    setHistoricalAnalysisData(null);
-    setCorporateActionsData(null);
-    setOwnershipData(null);
-    setAnalystData(null);
-    setValuationData(null);
-    setQualityData(null);
-    setDividendList([]);
+    setCompanyData(cCompany?.data ?? null);
+    setFundamentalsData(cFund?.data ?? null);
+    setRatiosData(cRatios?.data ?? null);
+    setComparisonData(cComp?.data ?? null);
+    setHistoricalAnalysisData(cAnalysis?.data ?? null);
+    setCorporateActionsData(cCorp?.data ?? null);
+    setOwnershipData(cOwner?.data ?? null);
+    setAnalystData(cAnalyst?.data ?? null);
+    setValuationData(cVal?.data ?? null);
+    setQualityData(cQuality?.data ?? null);
+    setDividendList(cDivs?.data ?? []);
     setNewsList([]);
 
     setLoading(true);
     setIsAboutExpanded(false);
-    setCompanyLoading(true);
-    setFundamentalsLoading(true);
-    setRatiosLoading(true);
-    setComparisonLoading(true);
-    setHistoricalAnalysisLoading(true);
-    setCorporateActionsLoading(true);
-    setOwnershipLoading(true);
-    setAnalystLoading(true);
-    setValuationLoading(true);
-    setQualityLoading(true);
-    setDividendLoading(true);
+    setCompanyLoading(!cCompany?.data);
+    setFundamentalsLoading(!cFund?.data);
+    setRatiosLoading(!cRatios?.data);
+    setComparisonLoading(!cComp?.data);
+    setHistoricalAnalysisLoading(!cAnalysis?.data);
+    setCorporateActionsLoading(!cCorp?.data);
+    setOwnershipLoading(!cOwner?.data);
+    setAnalystLoading(!cAnalyst?.data);
+    setValuationLoading(!cVal?.data);
+    setQualityLoading(!cQuality?.data);
+    setDividendLoading(!cDivs?.data);
     setNewsLoading(true);
 
     async function loadCompany() {
+      if (cCompany?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/company/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setCompanyData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:company`,
+          async () => {
+            const res = await fetch(`/api/finai/company/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          LONG_TTL
+        );
+        if (!signal.aborted && data) setCompanyData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Company profile error:', e);
       } finally {
@@ -454,12 +478,18 @@ export default function StockDetailClient({
     }
 
     async function loadFundamentals() {
+      if (cFund?.isFresh) return;
       try {
-        const res = await fetch(`/api/finance/fundamentals?symbol=${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          setFundamentalsData(json);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:fundamentals`,
+          async () => {
+            const res = await fetch(`/api/finance/fundamentals?symbol=${symbol}`, { signal });
+            if (!res.ok) return null;
+            return await res.json();
+          },
+          LIVE_TTL
+        );
+        if (!signal.aborted && data) setFundamentalsData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Fundamentals error:', e);
       } finally {
@@ -468,12 +498,19 @@ export default function StockDetailClient({
     }
 
     async function loadRatios() {
+      if (cRatios?.isFresh) return;
       try {
-        const res = await fetch(`/api/finance/ratios?symbol=${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setRatiosData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:ratios`,
+          async () => {
+            const res = await fetch(`/api/finance/ratios?symbol=${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          LIVE_TTL
+        );
+        if (!signal.aborted && data) setRatiosData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Ratios error:', e);
       } finally {
@@ -482,12 +519,19 @@ export default function StockDetailClient({
     }
 
     async function loadComparison() {
+      if (cComp?.isFresh) return;
       try {
-        const res = await fetch(`/api/finance/comparison?symbol=${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setComparisonData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:comparison`,
+          async () => {
+            const res = await fetch(`/api/finance/comparison?symbol=${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          MED_TTL
+        );
+        if (!signal.aborted && data) setComparisonData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Comparison error:', e);
       } finally {
@@ -496,12 +540,19 @@ export default function StockDetailClient({
     }
 
     async function loadHistoricalAnalysis() {
+      if (cAnalysis?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/analysis/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setHistoricalAnalysisData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:analysis`,
+          async () => {
+            const res = await fetch(`/api/finai/analysis/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          MED_TTL
+        );
+        if (!signal.aborted && data) setHistoricalAnalysisData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Analysis error:', e);
       } finally {
@@ -510,12 +561,19 @@ export default function StockDetailClient({
     }
 
     async function loadValuation() {
+      if (cVal?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/valuation/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setValuationData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:valuation`,
+          async () => {
+            const res = await fetch(`/api/finai/valuation/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          LIVE_TTL
+        );
+        if (!signal.aborted && data) setValuationData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Valuation error:', e);
       } finally {
@@ -524,27 +582,32 @@ export default function StockDetailClient({
     }
 
     async function loadDividends() {
+      if (cDivs?.isFresh) return;
       try {
-        const [finaiDivRes, halkarzRes] = await Promise.all([
-          fetch(`/api/finai/dividends/${symbol}`, { signal }),
-          fetch('/api/halkarz-dividends', { signal })
-        ]);
-
-        let loaded = false;
-        if (finaiDivRes.ok) {
-          const json = await finaiDivRes.json();
-          if (json.success && Array.isArray(json.data?.events) && json.data.events.length > 0) {
-            setDividendList(json.data.events);
-            loaded = true;
-          }
-        }
-        if (!loaded && halkarzRes.ok) {
-          const json = await halkarzRes.json();
-          if (json.success && Array.isArray(json.data)) {
-            const filtered = json.data.filter((d: any) => d.symbol === symbol);
-            setDividendList(filtered);
-          }
-        }
+        const data = await fetchWithSwr<any[]>(
+          `stock:${symbol}:dividends`,
+          async () => {
+            const [finaiDivRes, halkarzRes] = await Promise.all([
+              fetch(`/api/finai/dividends/${symbol}`, { signal }),
+              fetch('/api/halkarz-dividends', { signal })
+            ]);
+            if (finaiDivRes.ok) {
+              const json = await finaiDivRes.json();
+              if (json.success && Array.isArray(json.data?.events) && json.data.events.length > 0) {
+                return json.data.events;
+              }
+            }
+            if (halkarzRes.ok) {
+              const json = await halkarzRes.json();
+              if (json.success && Array.isArray(json.data)) {
+                return json.data.filter((d: any) => d.symbol === symbol);
+              }
+            }
+            return [];
+          },
+          LONG_TTL
+        );
+        if (!signal.aborted && Array.isArray(data)) setDividendList(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Dividend error:', e);
       } finally {
@@ -553,12 +616,19 @@ export default function StockDetailClient({
     }
 
     async function loadCorporateActions() {
+      if (cCorp?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/corporate-actions/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setCorporateActionsData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:corpActions`,
+          async () => {
+            const res = await fetch(`/api/finai/corporate-actions/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          LONG_TTL
+        );
+        if (!signal.aborted && data) setCorporateActionsData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Corporate actions error:', e);
       } finally {
@@ -567,12 +637,19 @@ export default function StockDetailClient({
     }
 
     async function loadOwnership() {
+      if (cOwner?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/ownership/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setOwnershipData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:ownership`,
+          async () => {
+            const res = await fetch(`/api/finai/ownership/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          LONG_TTL
+        );
+        if (!signal.aborted && data) setOwnershipData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Ownership error:', e);
       } finally {
@@ -581,12 +658,19 @@ export default function StockDetailClient({
     }
 
     async function loadAnalyst() {
+      if (cAnalyst?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/analyst/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setAnalystData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:analyst`,
+          async () => {
+            const res = await fetch(`/api/finai/analyst/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          MED_TTL
+        );
+        if (!signal.aborted && data) setAnalystData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Analyst error:', e);
       } finally {
@@ -595,12 +679,19 @@ export default function StockDetailClient({
     }
 
     async function loadQuality() {
+      if (cQuality?.isFresh) return;
       try {
-        const res = await fetch(`/api/finai/quality/${symbol}`, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) setQualityData(json.data);
-        }
+        const data = await fetchWithSwr<any>(
+          `stock:${symbol}:quality`,
+          async () => {
+            const res = await fetch(`/api/finai/quality/${symbol}`, { signal });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.success && json.data ? json.data : null;
+          },
+          MED_TTL
+        );
+        if (!signal.aborted && data) setQualityData(data);
       } catch (e: any) {
         if (e.name !== 'AbortError') console.warn('Quality error:', e);
       } finally {

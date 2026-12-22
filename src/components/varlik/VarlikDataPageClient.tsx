@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { fetchWithSwr, getCached, getLivePriceTtlMs } from "@/lib/client-swr-cache";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { 
@@ -644,36 +645,58 @@ export default function AssetsPage({
     const [activeTopTab, setActiveTopTab] = useState<TopTab>('gainers');
 
     // CANLI BİST SCREENER VERİSİ (Aşağıdaki BIST Tarayıcısı ile 100% Senkron Tek Doğruluk Kaynağı)
-    const [screenerStocks, setScreenerStocks] = useState<BistScreenerStockItem[]>([]);
-    const [bist100Quote, setBist100Quote] = useState<{ price: number; changePercent: number } | null>(null);
+    const [screenerStocks, setScreenerStocks] = useState<BistScreenerStockItem[]>(() => {
+        const cached = getCached<BistScreenerStockItem[]>("public:bist:screener", { persistSession: true });
+        return cached?.data || [];
+    });
+    const [bist100Quote, setBist100Quote] = useState<{ price: number; changePercent: number } | null>(() => {
+        const cached = getCached<{ price: number; changePercent: number }>("public:finance:XU100", { persistSession: true });
+        return cached?.data || null;
+    });
 
     const stockSectionRef = useRef<HTMLDivElement>(null);
 
-    // Canlı Piyasa Verisini Çek
-    const fetchLivePrices = async () => {
+    // Canlı Piyasa Verisini Çek (Akıllı SWR Hafıza ile — dönüşte 0ms anında gösterir, arkadan sessizce yeniler)
+    const fetchLivePrices = async (forceRefresh = false) => {
+        const ttlMs = getLivePriceTtlMs(45_000, 10 * 60_000);
         try {
-            // 1. Canlı BIST Screener Verisi (Günün Enleri ve alt tarayıcı senkronizasyonu)
-            const resScreener = await fetch("/api/bist/screener");
-            if (resScreener.ok) {
-                const sJson = await resScreener.json();
-                if (sJson && sJson.success && Array.isArray(sJson.data)) {
-                    setScreenerStocks(sJson.data);
-                }
-            }
+            const [screenerData, bist100Data] = await Promise.all([
+                fetchWithSwr<BistScreenerStockItem[]>(
+                    "public:bist:screener",
+                    async () => {
+                        const resScreener = await fetch("/api/bist/screener");
+                        if (!resScreener.ok) return null;
+                        const sJson = await resScreener.json();
+                        return sJson && sJson.success && Array.isArray(sJson.data) ? sJson.data : null;
+                    },
+                    ttlMs,
+                    { force: forceRefresh, persistSession: true }
+                ),
+                fetchWithSwr<{ price: number; changePercent: number }>(
+                    "public:finance:XU100",
+                    async () => {
+                        const resBist100 = await fetch("/api/finance?symbols=XU100.IS");
+                        if (!resBist100.ok) return null;
+                        const json100 = await resBist100.json();
+                        const q = json100 && Array.isArray(json100.results) ? json100.results[0] : null;
+                        if (q && typeof q.regularMarketPrice === "number") {
+                            return {
+                                price: q.regularMarketPrice,
+                                changePercent: q.regularMarketChangePercent || 0,
+                            };
+                        }
+                        return null;
+                    },
+                    ttlMs,
+                    { force: forceRefresh, persistSession: true }
+                ),
+            ]);
 
-            // 2. Canlı BIST 100 Endeksi (Yahoo Finance via /api/finance)
-            const resBist100 = await fetch("/api/finance?symbols=XU100.IS");
-            if (resBist100.ok) {
-                const json100 = await resBist100.json();
-                if (json100 && Array.isArray(json100.results) && json100.results.length > 0) {
-                    const q = json100.results[0];
-                    if (q && typeof q.regularMarketPrice === 'number') {
-                        setBist100Quote({
-                            price: q.regularMarketPrice,
-                            changePercent: q.regularMarketChangePercent || 0
-                        });
-                    }
-                }
+            if (screenerData && screenerData.length > 0) {
+                setScreenerStocks(screenerData);
+            }
+            if (bist100Data) {
+                setBist100Quote(bist100Data);
             }
         } catch (e) {
             console.error("Live market data fetch failed:", e);
@@ -681,9 +704,10 @@ export default function AssetsPage({
     };
 
     useEffect(() => {
-        fetchLivePrices();
+        // İlk açılışta hafıza tazeyse ağa gitmeden 0ms gösterir; süresi dolduysa sessizce tazeler
+        fetchLivePrices(false);
         const interval = setInterval(() => {
-            if (typeof document === "undefined" || !document.hidden) fetchLivePrices();
+            if (typeof document === "undefined" || !document.hidden) fetchLivePrices(true);
         }, 60000);
 
         if (typeof window !== "undefined") {

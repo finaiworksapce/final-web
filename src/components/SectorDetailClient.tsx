@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { fetchWithSwr, getCached, getLivePriceTtlMs, setCached } from "@/lib/client-swr-cache";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -223,24 +224,40 @@ export default function SectorDetailClient({
   data: initialData,
   periodShort
 }: SectorDetailClientProps) {
-  const [liveData, setLiveData] = useState<SectorDetailResponse>(initialData);
+  const [liveData, setLiveData] = useState<SectorDetailResponse>(() => {
+    const cached = getCached<SectorDetailResponse>(`public:sector:${initialData.sector.slug}`);
+    return cached?.data || initialData;
+  });
 
-  // Borsa saatlerinde (60 sn'de bir) ısı haritası, fiyatlar ve yüzdeleri otomatik canlı yenile
+  // Borsa saatlerinde (60 sn'de bir) ısı haritası, fiyatlar ve yüzdeleri otomatik canlı yenile (SWR hafızalı)
   useEffect(() => {
-    setLiveData(initialData);
+    const slug = initialData.sector.slug;
+    const cached = getCached<SectorDetailResponse>(`public:sector:${slug}`);
+    if (cached?.data) {
+      setLiveData(cached.data);
+    } else {
+      setLiveData(initialData);
+      setCached(`public:sector:${slug}`, initialData, getLivePriceTtlMs(45_000, 10 * 60_000));
+    }
   }, [initialData]);
 
   useEffect(() => {
     let active = true;
     const slug = initialData.sector.slug;
-    const refresh = async () => {
+    const refresh = async (forceRefresh = true) => {
       try {
-        const res = await fetch(`/api/finance/sector-detail/${slug}`, {
-          cache: "no-store"
-        });
-        if (!res.ok) return;
-        const fresh: SectorDetailResponse = await res.json();
-        if (active && fresh && fresh.sector && Array.isArray(fresh.stocks)) {
+        const fresh = await fetchWithSwr<SectorDetailResponse>(
+          `public:sector:${slug}`,
+          async () => {
+            const res = await fetch(`/api/finance/sector-detail/${slug}`);
+            if (!res.ok) return null;
+            const json: SectorDetailResponse = await res.json();
+            return json && json.sector && Array.isArray(json.stocks) ? json : null;
+          },
+          getLivePriceTtlMs(45_000, 10 * 60_000),
+          { force: forceRefresh }
+        );
+        if (active && fresh) {
           setLiveData(fresh);
         }
       } catch {
@@ -248,7 +265,7 @@ export default function SectorDetailClient({
       }
     };
     const timer = setInterval(() => {
-      if (typeof document === "undefined" || !document.hidden) refresh();
+      if (typeof document === "undefined" || !document.hidden) refresh(true);
     }, 60_000);
     return () => {
       active = false;

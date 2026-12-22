@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
+import { fetchWithSwr, getCached } from "@/lib/client-swr-cache";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useUser } from "@/components/providers/UserProvider";
@@ -348,33 +349,67 @@ function CalendarContent({
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    // Veri Çekimi & Canlı Periyodik Yenileme (Kesintisiz Senkronizasyon)
+    // Veri Çekimi & Canlı Periyodik Yenileme (Akıllı 5 dk SWR Hafıza ile — dönüşte 0ms anında açılır)
     useEffect(() => {
         let isMounted = true;
+        const CALENDAR_CACHE_KEY = "public:calendar:all";
+        const CALENDAR_TTL_MS = 5 * 60_000;
 
-        async function loadData(isInitial = false) {
-            if (isInitial) setLoading(true);
+        interface CalendarBundle {
+            earnings: any[];
+            dividends: any[];
+            ipos: any[];
+            economic: any[];
+        }
+
+        const cached = getCached<CalendarBundle>(CALENDAR_CACHE_KEY, {
+            persistSession: true,
+            ttlMs: CALENDAR_TTL_MS,
+        });
+        if (cached?.data) {
+            setEarnings(cached.data.earnings);
+            setDividends(cached.data.dividends);
+            setIpos(cached.data.ipos);
+            setEconomicEvents(cached.data.economic);
+            setLoading(false);
+        }
+
+        async function loadData(isInitial = false, forceRefresh = false) {
+            if (isInitial && !cached?.data) setLoading(true);
             try {
-                const [earningsRes, divRes, ipoRes, ecoRes] = await Promise.all([
-                    fetch("/api/halkarz-earnings", { cache: "no-store" })
-                        .then((r) => r.json())
-                        .catch(() => ({ data: [] })),
-                    fetch("/api/halkarz-dividends", { cache: "no-store" })
-                        .then((r) => r.json())
-                        .catch(() => ({ data: [] })),
-                    fetch("/api/halkarz-ipo", { cache: "no-store" })
-                        .then((r) => r.json())
-                        .catch(() => ({ data: [] })),
-                    fetch("/api/calendar", { cache: "no-store" })
-                        .then((r) => r.json())
-                        .catch(() => ({ data: [] })),
-                ]);
+                const bundle = await fetchWithSwr<CalendarBundle>(
+                    CALENDAR_CACHE_KEY,
+                    async () => {
+                        const [earningsRes, divRes, ipoRes, ecoRes] = await Promise.all([
+                            fetch("/api/halkarz-earnings")
+                                .then((r) => r.json())
+                                .catch(() => ({ data: [] })),
+                            fetch("/api/halkarz-dividends")
+                                .then((r) => r.json())
+                                .catch(() => ({ data: [] })),
+                            fetch("/api/halkarz-ipo")
+                                .then((r) => r.json())
+                                .catch(() => ({ data: [] })),
+                            fetch("/api/calendar")
+                                .then((r) => r.json())
+                                .catch(() => ({ data: [] })),
+                        ]);
+                        return {
+                            earnings: earningsRes.data || [],
+                            dividends: divRes.data || [],
+                            ipos: ipoRes.data || [],
+                            economic: ecoRes.data || [],
+                        };
+                    },
+                    CALENDAR_TTL_MS,
+                    { force: forceRefresh, persistSession: true }
+                );
 
-                if (isMounted) {
-                    setEarnings(earningsRes.data || []);
-                    setDividends(divRes.data || []);
-                    setIpos(ipoRes.data || []);
-                    setEconomicEvents(ecoRes.data || []);
+                if (isMounted && bundle) {
+                    setEarnings(bundle.earnings);
+                    setDividends(bundle.dividends);
+                    setIpos(bundle.ipos);
+                    setEconomicEvents(bundle.economic);
                 }
             } catch (e) {
                 console.error("Calendar data fetch error:", e);
@@ -383,16 +418,21 @@ function CalendarContent({
             }
         }
 
-        loadData(!hasInitialData);
+        if (!cached?.isFresh) {
+            loadData(!hasInitialData && !cached?.data, false);
+        }
 
         const interval = setInterval(() => {
             if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-            loadData(false);
-        }, 60000);
+            loadData(false, true);
+        }, CALENDAR_TTL_MS);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === "visible") {
-                loadData(false);
+                const latest = getCached<CalendarBundle>(CALENDAR_CACHE_KEY, { ttlMs: CALENDAR_TTL_MS });
+                if (!latest?.isFresh) {
+                    loadData(false, false);
+                }
             }
         };
         document.addEventListener("visibilitychange", handleVisibilityChange);

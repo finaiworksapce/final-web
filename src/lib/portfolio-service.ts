@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { invalidateUserPortfolioCache } from './client-swr-cache';
 
 // Types
 export interface Asset {
@@ -77,6 +78,7 @@ export const PortfolioService = {
             if (error) throw new Error(error.message);
             if (!data || !data.success) throw new Error("Varlık ekleme işlemi veritabanında başarısız oldu.");
 
+            invalidateUserPortfolioCache();
             return data;
         } catch (error) {
             console.error('Error adding asset via RPC:', error);
@@ -101,6 +103,7 @@ export const PortfolioService = {
             if (error) throw new Error(error.message);
             if (!data || !data.success) throw new Error("Alım işlemi veritabanında başarısız oldu.");
 
+            invalidateUserPortfolioCache();
             return data;
         } catch (error) {
             console.error('Error buying asset via RPC:', error);
@@ -145,6 +148,7 @@ export const PortfolioService = {
 
             const { data, error } = await query.select();
             if (error) throw error;
+            invalidateUserPortfolioCache(user.id);
             return data;
         } catch (error) {
             console.error('Error removing asset:', error);
@@ -164,6 +168,7 @@ export const PortfolioService = {
                 .eq('id', id);
 
             if (error) throw error;
+            invalidateUserPortfolioCache();
         } catch (error) {
             console.error('Error updating asset:', error);
             throw error;
@@ -206,6 +211,7 @@ export const PortfolioService = {
             if (error) throw new Error(error.message);
             if (!data || !data.success) throw new Error("Nakit işlemi veritabanında başarısız oldu.");
 
+            invalidateUserPortfolioCache();
             return Number(data.new_cash_balance);
         } catch (error) {
             console.error('Nakit işlem RPC hatası:', error);
@@ -240,6 +246,7 @@ export const PortfolioService = {
             if (error) throw new Error(error.message);
             if (!data || !data.success) throw new Error("Varlık satışı veritabanında başarısız oldu.");
 
+            invalidateUserPortfolioCache();
             return Number(data.net_amount);
         } catch (error) {
             console.error('Varlık satışı RPC hatası:', error);

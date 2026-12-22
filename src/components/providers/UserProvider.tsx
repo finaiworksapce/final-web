@@ -4,6 +4,12 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import { PortfolioService, Asset } from '@/lib/portfolio-service';
+import {
+    clearAllUserCaches,
+    fetchWithSwr,
+    getCached,
+    getLivePriceTtlMs,
+} from '@/lib/client-swr-cache';
 import { Wallet, Activity, BarChart2 } from 'lucide-react';
 
 export type AuthState = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
@@ -153,26 +159,51 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     const refreshDashboardData = async () => {
         try {
-            // Pass user?.id directly to avoid redundant network auth roundtrips
-            const assets = await PortfolioService.getAssets(currentUserRef.current?.id);
+            const uid = currentUserRef.current?.id;
+            const ASSETS_TTL_MS = 90_000; // 90 sn (her alım/satım/silmede anında sıfırlanır)
+            const PRICES_TTL_MS = getLivePriceTtlMs(45_000, 10 * 60_000);
+            const HISTORY_TTL_MS = 5 * 60_000;
+
+            const assetsKey = uid ? `user:${uid}:assets` : null;
+            const assets = assetsKey
+                ? (await fetchWithSwr<Asset[]>(
+                      assetsKey,
+                      () => PortfolioService.getAssets(uid),
+                      ASSETS_TTL_MS,
+                      { persistSession: true }
+                  )) ?? []
+                : await PortfolioService.getAssets(uid);
             setMyAssets(assets);
 
             if (assets.length > 0) {
-                const uniqueSymbols = Array.from(new Set(assets.map(a => a.symbol))).join(',');
-                const res = await fetch(`/api/finance?symbols=${uniqueSymbols}`);
-                const json = await res.json();
+                const uniqueSymbols = Array.from(new Set(assets.map(a => a.symbol))).sort().join(',');
+                const pricesKey = uid ? `user:${uid}:prices:${uniqueSymbols}` : `public:prices:${uniqueSymbols}`;
 
-                const priceMap: Record<string, number> = {};
-                if (json.results) {
-                    json.results.forEach((r: any) => {
-                        if (r.symbol && r.regularMarketPrice) {
-                            const symbolUpper = r.symbol.toUpperCase();
-                            priceMap[symbolUpper] = r.regularMarketPrice;
-                            if (symbolUpper.endsWith('.IS')) {
-                                priceMap[symbolUpper.replace('.IS', '')] = r.regularMarketPrice;
+                const priceMap =
+                    (await fetchWithSwr<Record<string, number>>(
+                        pricesKey,
+                        async () => {
+                            const res = await fetch(`/api/finance?symbols=${uniqueSymbols}`);
+                            const json = await res.json();
+                            const map: Record<string, number> = {};
+                            if (json.results) {
+                                json.results.forEach((r: any) => {
+                                    if (r.symbol && r.regularMarketPrice) {
+                                        const symbolUpper = r.symbol.toUpperCase();
+                                        map[symbolUpper] = r.regularMarketPrice;
+                                        if (symbolUpper.endsWith('.IS')) {
+                                            map[symbolUpper.replace('.IS', '')] = r.regularMarketPrice;
+                                        }
+                                    }
+                                });
                             }
-                        }
-                    });
+                            return Object.keys(map).length > 0 ? map : null;
+                        },
+                        PRICES_TTL_MS,
+                        { persistSession: true }
+                    )) || {};
+
+                if (Object.keys(priceMap).length > 0) {
                     setPrices(priceMap);
                     sessionStorage.setItem('finai_global_prices', JSON.stringify(priceMap));
                 }
@@ -232,7 +263,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     );
                 }
 
-                const history = await PortfolioService.getHistory('1W');
+                const historyKey = uid ? `user:${uid}:history:1W` : null;
+                const history = historyKey
+                    ? (await fetchWithSwr(
+                          historyKey,
+                          () => PortfolioService.getHistory('1W'),
+                          HISTORY_TTL_MS,
+                          { persistSession: true }
+                      )) ?? []
+                    : await PortfolioService.getHistory('1W');
                 setPortfolioHistory(history);
             } else {
                 setStats([
@@ -276,6 +315,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 setAvatarUrl(metadata.avatar_url);
                 localStorage.setItem('user_avatar_url', metadata.avatar_url);
             }
+
+            // Oturum açılır açılmaz aynı kullanıcıya ait hafızadaki portföy verisini 0ms'de yükle
+            const cachedAssets = getCached<Asset[]>(`user:${sessionUser.id}:assets`, { persistSession: true });
+            if (cachedAssets?.data) {
+                setMyAssets(cachedAssets.data);
+                setIsDataLoaded(true);
+            }
+            const cachedHistory = getCached<any[]>(`user:${sessionUser.id}:history:1W`, { persistSession: true });
+            if (cachedHistory?.data) {
+                setPortfolioHistory(cachedHistory.data);
+            }
         };
 
         const clearUserSession = () => {
@@ -290,6 +340,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             setStats([]);
             setPortfolioHistory([]);
             localStorage.removeItem('user_avatar_url');
+            clearAllUserCaches();
         };
 
         // Initial Auth Check

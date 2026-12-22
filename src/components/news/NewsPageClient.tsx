@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense, useMemo, useRef } from "react";
+import { fetchWithSwr, getCached, setCached } from "@/lib/client-swr-cache";
 import Link from "next/link";
 import { 
     Newspaper, 
@@ -39,10 +40,19 @@ const ITEMS_PER_PAGE = 6;
 
 function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] }) {
     const { user } = useUser();
+    const newsCacheKey = user ? `user:${user.id}:news` : "public:news";
+    const NEWS_TTL_MS = 5 * 60_000; // 5 dakika
 
-    // Data states
-    const [news, setNews] = useState<EnrichedNewsItem[]>(initialNews);
-    const [loading, setLoading] = useState(initialNews.length === 0);
+    // Data states (önce hafızadaki veriyi 0ms'de göster)
+    const [news, setNews] = useState<EnrichedNewsItem[]>(() => {
+        const cached = getCached<EnrichedNewsItem[]>(newsCacheKey, { persistSession: true, ttlMs: NEWS_TTL_MS });
+        if (cached?.data && cached.data.length > 0) return cached.data;
+        if (initialNews.length > 0) {
+            setCached("public:news", initialNews, NEWS_TTL_MS, true);
+        }
+        return initialNews;
+    });
+    const [loading, setLoading] = useState(() => news.length === 0);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -54,25 +64,36 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
 
     const fetchNewsData = async (isManualRefresh = false) => {
         if (isManualRefresh) setRefreshing(true);
-        else setLoading(true);
+        else if (news.length === 0) setLoading(true);
         setError(null);
 
         try {
             const url = user 
                 ? `/api/news?userId=${user.id}${isManualRefresh ? '&refresh=true' : ''}`
                 : `/api/news${isManualRefresh ? '?refresh=true' : ''}`;
-            
-            const res = await fetch(url);
-            const data = await res.json();
 
-            if (data.success && Array.isArray(data.data)) {
-                setNews(data.data);
-            } else {
-                setError(data.error || "Haber akışı yüklenemedi.");
+            const fresh = await fetchWithSwr<EnrichedNewsItem[]>(
+                newsCacheKey,
+                async () => {
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data.success && Array.isArray(data.data)) {
+                        return data.data as EnrichedNewsItem[];
+                    }
+                    throw new Error(data.error || "Haber akışı yüklenemedi.");
+                },
+                NEWS_TTL_MS,
+                { force: isManualRefresh, persistSession: true }
+            );
+
+            if (fresh && fresh.length > 0) {
+                setNews(fresh);
             }
         } catch (err: any) {
             console.error("News fetch error:", err);
-            setError("Sunucuya bağlanırken bir sorun oluştu.");
+            if (news.length === 0) {
+                setError(err?.message || "Sunucuya bağlanırken bir sorun oluştu.");
+            }
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -80,10 +101,16 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
     };
 
     useEffect(() => {
-        if (initialNews.length === 0 || user) {
-            fetchNewsData(initialNews.length > 0);
+        const cached = getCached<EnrichedNewsItem[]>(newsCacheKey, { persistSession: true, ttlMs: NEWS_TTL_MS });
+        if (cached?.data && cached.data.length > 0) {
+            setNews(cached.data);
+            setLoading(false);
+            if (cached.isFresh) return;
         }
-    }, [user]);
+        if (initialNews.length === 0 || user || !cached?.isFresh) {
+            fetchNewsData(false);
+        }
+    }, [user?.id]);
 
     // Close dropdown on outside click
     useEffect(() => {
