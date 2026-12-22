@@ -1,0 +1,41 @@
+name: FinAi Sermaye Artırımı Takvimi Otomatik Senkronizasyonu
+
+on:
+  schedule:
+    # Her gün 09:30 ve 18:30 TRT (06:30 ve 15:30 UTC)
+    - cron: "30 6,15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-halkarz-capital
+  cancel-in-progress: true
+
+jobs:
+  sync-capital:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Sermaye Artırımı Sync
+        run: node scripts/sync-halkarz-capital.mjs
+
+      - name: Commit and push updated capital snapshot
+        run: |
+          git config user.name "finai-calendar-bot"
+          git config user.email "bot@finai.net.tr"
+          git add src/lib/halkarz-capital-snapshot.json
+          if git diff --cached --quiet; then
+            echo "Sermaye artırımı takviminde yeni değişiklik yok."
+          else
+            git commit -m "chore(calendar): otomatik sermaye artırımı takvimi güncellemesi"
+            git push
+          fi

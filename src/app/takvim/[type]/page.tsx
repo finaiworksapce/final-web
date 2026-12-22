@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { GET as getDividends } from "@/app/api/halkarz-dividends/route";
 import { GET as getIpos } from "@/app/api/halkarz-ipo/route";
 import { GET as getEconomicCalendar } from "@/app/api/calendar/route";
+import { GET as getCapitalIncreases } from "@/app/api/halkarz-capital/route";
 import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import CalendarPageClient from "@/components/calendar/CalendarPageClient";
@@ -28,7 +29,7 @@ export const fetchCache = "force-cache";
 
 const baseUrl = "https://finaiworkspace.com";
 
-type TakvimSlug = "ekonomi" | "temettu" | "bilanco" | "halka-arz";
+type TakvimSlug = "ekonomi" | "temettu" | "bilanco" | "halka-arz" | "sermaye-artirimi";
 
 interface TakvimMetaConfig {
   slug: TakvimSlug;
@@ -72,6 +73,29 @@ const BILANCO_FAQ: CalendarFaqItem[] = [
   },
 ];
 
+const SERMAYE_FAQ: CalendarFaqItem[] = [
+  {
+    question: "Bedelsiz sermaye artırımı nedir ve yatırımcının portföy değerini değiştirir mi?",
+    answer:
+      "Bedelsiz sermaye artırımında şirket iç kaynaklarından ek ödeme talep etmeden mevcut ortaklara oran dahilinde yeni pay verir. Hisse adedi artarken hisse fiyatı aynı oranda bölünür; toplam portföy değeri bölünme anında teorik olarak sabit kalır.",
+  },
+  {
+    question: "Bedelli sermaye artırımında rüçhan hakkı nasıl kullanılır?",
+    answer:
+      "Bedelli artırımda mevcut ortaklara öncelikli yeni pay alma hakkı (rüçhan kuponu) tanımlanır. Belirlenen başlangıç ve bitiş tarihleri arasında aracı kurumunuz üzerinden nakit katılım sağlayabilir veya rüçhan kuponlarınızı borsada satabilirsiniz.",
+  },
+  {
+    question: "SPK onayı ile bölünme/kullanım tarihi arasındaki fark nedir?",
+    answer:
+      "Şirket Yönetim Kurulu Kararı (YKK) sonrası SPK'ya başvurur. SPK bülteninde onay yayımlandıktan sonra şirket KAP üzerinden kesin bölünme veya rüçhan kullanım başlangıç-bitiş tarihlerini ayrıca ilan eder.",
+  },
+  {
+    question: "Tahsisli sermaye artırımı nedir?",
+    answer:
+      "Mevcut ortakların rüçhan haklarının kısıtlanarak yeni ihraç edilecek payların belirli nitelikli yatırımcılara veya ana ortaklara tahsis edildiği sermaye artırımı yöntemidir.",
+  },
+];
+
 const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   ekonomi: {
     slug: "ekonomi",
@@ -103,6 +127,13 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
     description:
       "SPK onaylı güncel halka arzlar, talep toplama tarihleri, halka arz fiyatları, lot dağılımı ve borsada işlem başlangıç takvimi.",
     widgetCategory: "halka-arz",
+  },
+  "sermaye-artirimi": {
+    slug: "sermaye-artirimi",
+    tab: "capital",
+    title: "2026 Sermaye Artırımı Takvimi: Bedelli, Bedelsiz ve Tahsisli Artırımlar",
+    description:
+      "Borsa İstanbul şirketlerinin bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları, rüçhan tutarları, SPK onayları ve kullanım tarihleri tek ekranda.",
   },
 };
 
@@ -144,23 +175,29 @@ export default async function TakvimTypePage({
   const cfg = TAKVIM_CONFIG[type as TakvimSlug];
   if (!cfg) notFound();
 
-  const [earnings, dividends, ipos, economicEvents] = await Promise.all([
+  const [earnings, dividends, ipos, economicEvents, capitalIncreases] = await Promise.all([
     cfg.slug === "bilanco" ? getScheduledEarningsFeed(false).catch(() => []) : Promise.resolve([]),
     cfg.slug === "temettu"
       ? getDividends()
-          .then((r) => r.json())
+          .then((r) => r.json() as Promise<{ data?: any[] }>)
           .then((j) => (Array.isArray(j?.data) ? j.data : []))
           .catch(() => [])
       : Promise.resolve([]),
     cfg.slug === "halka-arz"
       ? getIpos()
-          .then((r) => r.json())
+          .then((r) => r.json() as Promise<{ data?: any[] }>)
           .then((j) => (Array.isArray(j?.data) ? j.data : []))
           .catch(() => [])
       : Promise.resolve([]),
     cfg.slug === "ekonomi"
       ? getEconomicCalendar(new NextRequest(`${baseUrl}/api/calendar`))
-          .then((r) => r.json())
+          .then((r) => r.json() as Promise<{ data?: any[] }>)
+          .then((j) => (Array.isArray(j?.data) ? j.data : []))
+          .catch(() => [])
+      : Promise.resolve([]),
+    cfg.slug === "sermaye-artirimi"
+      ? getCapitalIncreases()
+          .then((r) => r.json() as Promise<{ data?: any[] }>)
           .then((j) => (Array.isArray(j?.data) ? j.data : []))
           .catch(() => [])
       : Promise.resolve([]),
@@ -178,6 +215,8 @@ export default async function TakvimTypePage({
   const faqItems: CalendarFaqItem[] =
     cfg.slug === "bilanco"
       ? BILANCO_FAQ
+      : cfg.slug === "sermaye-artirimi"
+      ? SERMAYE_FAQ
       : cfg.widgetCategory
       ? buildCategorySeoFaq(cfg.widgetCategory, categoryItems)
       : [];
@@ -185,6 +224,8 @@ export default async function TakvimTypePage({
   const faqTitle =
     cfg.slug === "bilanco"
       ? "Bilanço Takvimi Hakkında Sıkça Sorulan Sorular"
+      : cfg.slug === "sermaye-artirimi"
+      ? "Sermaye Artırımı Takvimi Hakkında Sıkça Sorulan Sorular"
       : cfg.widgetCategory === "temettu"
       ? "Temettü Takvimi Hakkında Sıkça Sorulan Sorular"
       : cfg.widgetCategory === "halka-arz"
@@ -299,6 +340,7 @@ export default async function TakvimTypePage({
         initialDividends={dividends}
         initialIpos={ipos}
         initialEconomicEvents={economicEvents}
+        initialCapitalIncreases={capitalIncreases}
       />
 
       {/* BİLANÇO LİDERLERİ (Takvimin Altında, Hafif Mavi Gradyan) */}

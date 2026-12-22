@@ -9,14 +9,17 @@ import {
     CalendarTab,
     CustomDateRange,
     PageSizeOption,
+    compareCapitalItemsDefault,
     compareIposByTalepToplama,
     formatIsoToTr,
+    getCapitalTimeRange,
     getEconomicEventTimestamp,
     getEconomicImpactLevel,
     getIpoTimeRange,
     getItemAmount,
     getItemTimestamp,
     getItemYield,
+    isCapitalDateAnnounced,
     isDividendDateAnnounced,
     isEconomicDateMatch,
     isEconomicEventReleased,
@@ -30,6 +33,7 @@ import { EconomicCalendarView } from "@/components/calendar/views/EconomicCalend
 import { EarningsCalendarView } from "@/components/calendar/views/EarningsCalendarView";
 import { IpoCalendarView } from "@/components/calendar/views/IpoCalendarView";
 import { DividendCalendarView } from "@/components/calendar/views/DividendCalendarView";
+import { CapitalIncreaseCalendarView } from "@/components/calendar/views/CapitalIncreaseCalendarView";
 
 export interface CalendarPageClientProps {
     initialTab?: CalendarTab;
@@ -37,6 +41,7 @@ export interface CalendarPageClientProps {
     initialDividends?: any[];
     initialIpos?: any[];
     initialEconomicEvents?: any[];
+    initialCapitalIncreases?: any[];
 }
 
 const TAB_TO_PATH: Record<CalendarTab, string> = {
@@ -45,6 +50,7 @@ const TAB_TO_PATH: Record<CalendarTab, string> = {
     dividends: "/takvim/temettu",
     earnings: "/takvim/bilanco",
     ipo: "/takvim/halka-arz",
+    capital: "/takvim/sermaye-artirimi",
 };
 
 function CalendarContent({
@@ -53,6 +59,7 @@ function CalendarContent({
     initialDividends,
     initialIpos,
     initialEconomicEvents,
+    initialCapitalIncreases,
 }: CalendarPageClientProps) {
     const { myAssets = [] } = useUser();
     const searchParams = useSearchParams();
@@ -68,6 +75,7 @@ function CalendarContent({
             if (p === "earnings" || p === "earning" || p === "bilanco") return "earnings";
             if (p === "ipo" || p === "halka-arz") return "ipo";
             if (p === "economic" || p === "ekonomik") return "economic";
+            if (p === "capital" || p === "sermaye" || p === "sermaye-artirimi") return "capital";
         }
         return initialTab || "all";
     };
@@ -76,16 +84,18 @@ function CalendarContent({
     const [viewDate, setViewDate] = useState<Date>(new Date());
     const [activeFilter, setActiveFilter] = useState<CalendarTab>(getInitialFilter);
 
-    // Live Data States (untouched API contracts)
+    // Live Data States (untouched API contracts + Sermaye Artırımı)
     const hasInitialData =
         (initialEarnings && initialEarnings.length > 0) ||
         (initialDividends && initialDividends.length > 0) ||
         (initialIpos && initialIpos.length > 0) ||
-        (initialEconomicEvents && initialEconomicEvents.length > 0);
+        (initialEconomicEvents && initialEconomicEvents.length > 0) ||
+        (initialCapitalIncreases && initialCapitalIncreases.length > 0);
     const [earnings, setEarnings] = useState<any[]>(initialEarnings || []);
     const [dividends, setDividends] = useState<any[]>(initialDividends || []);
     const [ipos, setIpos] = useState<any[]>(initialIpos || []);
     const [economicEvents, setEconomicEvents] = useState<any[]>(initialEconomicEvents || []);
+    const [capitalIncreases, setCapitalIncreases] = useState<any[]>(initialCapitalIncreases || []);
     const [loading, setLoading] = useState(!hasInitialData);
 
     // ==========================================
@@ -173,6 +183,27 @@ function CalendarContent({
     );
 
     // ==========================================
+    // 5. SERMAYE ARTIRIMI STATE'LERİ
+    // ==========================================
+    const [capSearch, setCapSearch] = useState<string>(() => searchParams?.get("search") || "");
+    const [capDateFilter, setCapDateFilter] = useState<string>(
+        () => searchParams?.get("date") || "all"
+    );
+    const [capCustomRange, setCapCustomRange] = useState<CustomDateRange | null>(null);
+    const [capTypeFilter, setCapTypeFilter] = useState<string>(
+        () => searchParams?.get("kind") || "all"
+    );
+    const [capStatusFilter, setCapStatusFilter] = useState<string>(
+        () => searchParams?.get("status") || "all"
+    );
+    const [capPortfolioOnly, setCapPortfolioOnly] = useState<boolean>(
+        () => searchParams?.get("portfolio") === "true"
+    );
+    const [capSort, setCapSort] = useState<string>(
+        () => searchParams?.get("sort") || "default"
+    );
+
+    // ==========================================
     // DİNAMİK SAYFALAMA (10 / 20 / 50 / 100)
     // ==========================================
     const [pageSize, setPageSize] = useState<PageSizeOption>(10);
@@ -180,6 +211,7 @@ function CalendarContent({
     const [earnPage, setEarnPage] = useState<number>(1);
     const [ipoPage, setIpoPage] = useState<number>(1);
     const [ecoPage, setEcoPage] = useState<number>(1);
+    const [capPage, setCapPage] = useState<number>(1);
 
     const handlePageSizeChange = (size: PageSizeOption) => {
         setPageSize(size);
@@ -187,6 +219,7 @@ function CalendarContent({
         setEarnPage(1);
         setIpoPage(1);
         setEcoPage(1);
+        setCapPage(1);
     };
 
     // URL search params -> state sync
@@ -204,6 +237,8 @@ function CalendarContent({
                 setActiveFilter("ipo");
             } else if (p === "economic" || p === "ekonomik") {
                 setActiveFilter("economic");
+            } else if (p === "capital" || p === "sermaye" || p === "sermaye-artirimi") {
+                setActiveFilter("capital");
             } else {
                 setActiveFilter("all");
             }
@@ -213,7 +248,7 @@ function CalendarContent({
 
         if (!searchParams) return;
 
-        if (typeParam === "dividend" || typeParam === "dividends" || typeParam === "temettu") {
+        if (typeParam === "dividend" || typeParam === "dividends" || typeParam === "temettu" || (!typeParam && initialTab === "dividends")) {
             setDivSearch(searchParams.get("search") || "");
             setDivDateFilter(searchParams.get("date") || "all");
             setDivStatusFilter(searchParams.get("status") || "all");
@@ -223,7 +258,7 @@ function CalendarContent({
             setDivSort(searchParams.get("sort") || "default");
         }
 
-        if (typeParam === "earnings" || typeParam === "earning" || typeParam === "bilanco") {
+        if (typeParam === "earnings" || typeParam === "earning" || typeParam === "bilanco" || (!typeParam && initialTab === "earnings")) {
             setEarnSearch(searchParams.get("search") || "");
             setEarnDateFilter(searchParams.get("date") || "all");
             setEarnPeriodFilter(searchParams.get("period") || "all");
@@ -232,7 +267,7 @@ function CalendarContent({
             setEarnSort(searchParams.get("sort") || "date-asc");
         }
 
-        if (typeParam === "ipo" || typeParam === "halka-arz") {
+        if (typeParam === "ipo" || typeParam === "halka-arz" || (!typeParam && initialTab === "ipo")) {
             setIpoSearch(searchParams.get("search") || "");
             setIpoDateFilter(searchParams.get("date") || "all");
             setIpoStatusFilter(searchParams.get("status") || "all");
@@ -240,7 +275,7 @@ function CalendarContent({
             setIpoSort(searchParams.get("sort") || "default");
         }
 
-        if (typeParam === "economic" || typeParam === "ekonomik") {
+        if (typeParam === "economic" || typeParam === "ekonomik" || (!typeParam && initialTab === "economic")) {
             setEcoSearch(searchParams.get("search") || "");
             setEcoDateFilter(searchParams.get("date") || "all");
             setEcoCountryFilter(searchParams.get("country") || "all");
@@ -248,7 +283,16 @@ function CalendarContent({
             setEcoStatusFilter(searchParams.get("status") || "all");
             setEcoSort(searchParams.get("sort") || "default");
         }
-    }, [searchParams]);
+
+        if (typeParam === "capital" || typeParam === "sermaye" || typeParam === "sermaye-artirimi" || (!typeParam && initialTab === "capital")) {
+            setCapSearch(searchParams.get("search") || "");
+            setCapDateFilter(searchParams.get("date") || "all");
+            setCapTypeFilter(searchParams.get("kind") || "all");
+            setCapStatusFilter(searchParams.get("status") || "all");
+            setCapPortfolioOnly(searchParams.get("portfolio") === "true");
+            setCapSort(searchParams.get("sort") || "default");
+        }
+    }, [searchParams, initialTab]);
 
     // URL Parametre Güncelleme Fonksiyonları (UI -> URL)
     const updateDividendUrlParams = (newParams: Partial<Record<string, any>>) => {
@@ -332,19 +376,35 @@ function CalendarContent({
         const basePath = TAB_TO_PATH[activeFilter] || "/takvim"; params.delete("type"); const qs = params.toString(); router.replace(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
     };
 
+    const updateCapitalUrlParams = (newParams: Partial<Record<string, any>>) => {
+        setCapPage(1);
+        const params = new URLSearchParams(window.location.search);
+        const s = newParams.search !== undefined ? newParams.search : capSearch;
+        const d = newParams.date !== undefined ? newParams.date : capDateFilter;
+        const k = newParams.kind !== undefined ? newParams.kind : capTypeFilter;
+        const st = newParams.status !== undefined ? newParams.status : capStatusFilter;
+        const p = newParams.portfolio !== undefined ? newParams.portfolio : capPortfolioOnly;
+        const so = newParams.sort !== undefined ? newParams.sort : capSort;
+
+        if (s) params.set("search", s); else params.delete("search");
+        if (d && d !== "all" && d !== "custom") params.set("date", d); else params.delete("date");
+        if (k && k !== "all") params.set("kind", k); else params.delete("kind");
+        if (st && st !== "all") params.set("status", st); else params.delete("status");
+        if (p) params.set("portfolio", "true"); else params.delete("portfolio");
+        if (so && so !== "default") params.set("sort", so); else params.delete("sort");
+        params.delete("type");
+        const basePath = TAB_TO_PATH.capital;
+        const qs = params.toString();
+        router.replace(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
+    };
+
     const handleFilterSelect = (filterId: CalendarTab) => {
         setActiveFilter(filterId);
         setDivPage(1);
         setEarnPage(1);
         setIpoPage(1);
         setEcoPage(1);
-        const typeMap: Record<CalendarTab, string> = {
-            dividends: "dividend",
-            earnings: "earnings",
-            ipo: "ipo",
-            economic: "economic",
-            all: "all",
-        };
+        setCapPage(1);
         router.push(TAB_TO_PATH[filterId] || "/takvim");
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -352,7 +412,7 @@ function CalendarContent({
     // Veri Çekimi & Canlı Periyodik Yenileme (Akıllı 5 dk SWR Hafıza ile — dönüşte 0ms anında açılır)
     useEffect(() => {
         let isMounted = true;
-        const CALENDAR_CACHE_KEY = "public:calendar:all";
+        const CALENDAR_CACHE_KEY = "public:calendar:all:v2";
         const CALENDAR_TTL_MS = 5 * 60_000;
 
         interface CalendarBundle {
@@ -360,6 +420,7 @@ function CalendarContent({
             dividends: any[];
             ipos: any[];
             economic: any[];
+            capital: any[];
         }
 
         const cached = getCached<CalendarBundle>(CALENDAR_CACHE_KEY, {
@@ -371,6 +432,9 @@ function CalendarContent({
             setDividends(cached.data.dividends);
             setIpos(cached.data.ipos);
             setEconomicEvents(cached.data.economic);
+            if (Array.isArray(cached.data.capital)) {
+                setCapitalIncreases(cached.data.capital);
+            }
             setLoading(false);
         }
 
@@ -380,25 +444,29 @@ function CalendarContent({
                 const bundle = await fetchWithSwr<CalendarBundle>(
                     CALENDAR_CACHE_KEY,
                     async () => {
-                        const [earningsRes, divRes, ipoRes, ecoRes] = await Promise.all([
+                        const [earningsRes, divRes, ipoRes, ecoRes, capRes] = await Promise.all([
                             fetch("/api/halkarz-earnings")
-                                .then((r) => r.json())
-                                .catch(() => ({ data: [] })),
+                                .then((r) => r.json() as Promise<{ data?: any[] }>)
+                                .catch((): { data?: any[] } => ({ data: [] })),
                             fetch("/api/halkarz-dividends")
-                                .then((r) => r.json())
-                                .catch(() => ({ data: [] })),
+                                .then((r) => r.json() as Promise<{ data?: any[] }>)
+                                .catch((): { data?: any[] } => ({ data: [] })),
                             fetch("/api/halkarz-ipo")
-                                .then((r) => r.json())
-                                .catch(() => ({ data: [] })),
+                                .then((r) => r.json() as Promise<{ data?: any[] }>)
+                                .catch((): { data?: any[] } => ({ data: [] })),
                             fetch("/api/calendar")
-                                .then((r) => r.json())
-                                .catch(() => ({ data: [] })),
+                                .then((r) => r.json() as Promise<{ data?: any[] }>)
+                                .catch((): { data?: any[] } => ({ data: [] })),
+                            fetch("/api/halkarz-capital")
+                                .then((r) => r.json() as Promise<{ data?: any[] }>)
+                                .catch((): { data?: any[] } => ({ data: [] })),
                         ]);
                         return {
                             earnings: earningsRes.data || [],
                             dividends: divRes.data || [],
                             ipos: ipoRes.data || [],
                             economic: ecoRes.data || [],
+                            capital: capRes.data || [],
                         };
                     },
                     CALENDAR_TTL_MS,
@@ -410,6 +478,7 @@ function CalendarContent({
                     setDividends(bundle.dividends);
                     setIpos(bundle.ipos);
                     setEconomicEvents(bundle.economic);
+                    setCapitalIncreases(bundle.capital || []);
                 }
             } catch (e) {
                 console.error("Calendar data fetch error:", e);
@@ -1316,8 +1385,267 @@ function CalendarContent({
     };
 
     // ==========================================
-    // VIEW DISPATCH (5 Dedicated Editorial Views)
+    // 5. SERMAYE ARTIRIMI FİLTRELEME & SIRALAMA
     // ==========================================
+    const capitalTypeCounts = useMemo(
+        () => ({
+            bedelsiz: capitalIncreases.filter((i) => i.type === "bedelsiz").length,
+            bedelli: capitalIncreases.filter((i) => i.type === "bedelli").length,
+            tahsisli: capitalIncreases.filter((i) => i.type === "tahsisli").length,
+        }),
+        [capitalIncreases]
+    );
+
+    const filteredCapitalIncreases = useMemo(() => {
+        let list = [...capitalIncreases];
+
+        if (capSearch.trim()) {
+            const q = capSearch.trim().toLowerCase();
+            list = list.filter(
+                (item) =>
+                    (item.symbol || "").toLowerCase().includes(q) ||
+                    (item.companyName || "").toLowerCase().includes(q)
+            );
+        }
+
+        if (capTypeFilter !== "all") {
+            list = list.filter((item) => item.type === capTypeFilter);
+        }
+
+        if (capStatusFilter !== "all") {
+            list = list.filter((item) => {
+                if (capStatusFilter === "dated") return isCapitalDateAnnounced(item);
+                if (capStatusFilter === "spk-approved") return Boolean(item.isSpkApproved);
+                if (capStatusFilter === "pending") return !item.isSpkApproved && !isCapitalDateAnnounced(item);
+                return true;
+            });
+        }
+
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1;
+
+        if (capDateFilter !== "all") {
+            list = list.filter((item) => {
+                const range = getCapitalTimeRange(item);
+                if (!range) return false;
+                if (capDateFilter === "custom" && capCustomRange?.start && capCustomRange?.end) {
+                    const cs = new Date(`${capCustomRange.start}T00:00:00`).getTime();
+                    const ce = new Date(`${capCustomRange.end}T23:59:59`).getTime();
+                    return range.start <= ce && range.end >= cs;
+                }
+                if (capDateFilter === "today") {
+                    return range.start <= todayEnd && range.end >= todayStart;
+                }
+                if (capDateFilter === "this-week") {
+                    const dayOfWeek = now.getDay();
+                    const diffMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                    const weekStart = new Date(
+                        now.getFullYear(),
+                        now.getMonth(),
+                        now.getDate() + diffMon
+                    ).getTime();
+                    const weekEnd = weekStart + 7 * 24 * 60 * 60 * 1000 - 1;
+                    return range.start <= weekEnd && range.end >= weekStart;
+                }
+                if (capDateFilter === "this-month") {
+                    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                    const monthEnd = new Date(
+                        now.getFullYear(),
+                        now.getMonth() + 1,
+                        0,
+                        23,
+                        59,
+                        59,
+                        999
+                    ).getTime();
+                    return range.start <= monthEnd && range.end >= monthStart;
+                }
+                return true;
+            });
+        }
+
+        if (capPortfolioOnly) {
+            list = list.filter((item) => portfolioSymbols.has(normalizeSymbol(item.symbol)));
+        }
+
+        if (capSort === "date-asc") {
+            list = list.filter((item) => Boolean(getCapitalTimeRange(item)));
+        }
+
+        list.sort((a, b) => {
+            if (capSort === "rate-desc") return (b.ratePercent || 0) - (a.ratePercent || 0);
+            if (capSort === "ykk-desc") return (b.ykkTimestamp || 0) - (a.ykkTimestamp || 0);
+            if (capSort === "name-asc") return (a.companyName || "").localeCompare(b.companyName || "");
+            if (capSort === "date-asc") {
+                const ra = getCapitalTimeRange(a)?.start || Infinity;
+                const rb = getCapitalTimeRange(b)?.start || Infinity;
+                return ra - rb;
+            }
+            return compareCapitalItemsDefault(a, b);
+        });
+
+        return list;
+    }, [
+        capitalIncreases,
+        capSearch,
+        capDateFilter,
+        capCustomRange,
+        capTypeFilter,
+        capStatusFilter,
+        capPortfolioOnly,
+        capSort,
+        portfolioSymbols,
+    ]);
+
+    const capActiveChips = useMemo<ActiveFilterChip[]>(() => {
+        const chips: ActiveFilterChip[] = [];
+        if (capSearch.trim()) {
+            chips.push({
+                id: "search",
+                label: `Arama: "${capSearch}"`,
+                clear: () => {
+                    setCapSearch("");
+                    updateCapitalUrlParams({ search: "" });
+                },
+            });
+        }
+        if (capDateFilter !== "all") {
+            const labels: Record<string, string> = {
+                today: "Bugün",
+                "this-week": "Bu Hafta",
+                "this-month": "Bu Ay",
+                custom: capCustomRange
+                    ? `${formatIsoToTr(capCustomRange.start)} - ${formatIsoToTr(capCustomRange.end)}`
+                    : "Özel Aralık",
+            };
+            chips.push({
+                id: "date",
+                label: `Tarih: ${labels[capDateFilter] || capDateFilter}`,
+                clear: () => {
+                    setCapDateFilter("all");
+                    setCapCustomRange(null);
+                    updateCapitalUrlParams({ date: "all" });
+                },
+            });
+        }
+        if (capTypeFilter !== "all") {
+            const labels: Record<string, string> = {
+                bedelsiz: "Bedelsiz",
+                bedelli: "Bedelli",
+                tahsisli: "Tahsisli",
+            };
+            chips.push({
+                id: "kind",
+                label: `Tür: ${labels[capTypeFilter] || capTypeFilter}`,
+                clear: () => {
+                    setCapTypeFilter("all");
+                    updateCapitalUrlParams({ kind: "all" });
+                },
+            });
+        }
+        if (capStatusFilter !== "all") {
+            const labels: Record<string, string> = {
+                dated: "Tarih Kesinleşti",
+                "spk-approved": "SPK Onaylı",
+                pending: "Onay Bekliyor",
+            };
+            chips.push({
+                id: "status",
+                label: `Durum: ${labels[capStatusFilter] || capStatusFilter}`,
+                clear: () => {
+                    setCapStatusFilter("all");
+                    updateCapitalUrlParams({ status: "all" });
+                },
+            });
+        }
+        if (capPortfolioOnly) {
+            chips.push({
+                id: "portfolio",
+                label: "Portföyümdekiler",
+                clear: () => {
+                    setCapPortfolioOnly(false);
+                    updateCapitalUrlParams({ portfolio: false });
+                },
+            });
+        }
+        return chips;
+    }, [capSearch, capDateFilter, capCustomRange, capTypeFilter, capStatusFilter, capPortfolioOnly]);
+
+    const capTotalPages = Math.ceil(filteredCapitalIncreases.length / pageSize) || 1;
+    const paginatedCapitalIncreases = useMemo(() => {
+        const start = (capPage - 1) * pageSize;
+        return filteredCapitalIncreases.slice(start, start + pageSize);
+    }, [filteredCapitalIncreases, capPage, pageSize]);
+
+    const clearAllCapitalFilters = () => {
+        setCapSearch("");
+        setCapDateFilter("all");
+        setCapCustomRange(null);
+        setCapTypeFilter("all");
+        setCapStatusFilter("all");
+        setCapPortfolioOnly(false);
+        setCapSort("default");
+        setCapPage(1);
+        router.replace("/takvim/sermaye-artirimi", { scroll: false });
+    };
+
+    // ==========================================
+    // VIEW DISPATCH (6 Dedicated Editorial Views)
+    // ==========================================
+    if (activeFilter === "capital") {
+        return (
+            <CapitalIncreaseCalendarView
+                isPublic={true}
+                items={paginatedCapitalIncreases}
+                totalCount={filteredCapitalIncreases.length}
+                typeCounts={capitalTypeCounts}
+                loading={loading}
+                search={capSearch}
+                dateFilter={capDateFilter}
+                customDateRange={capCustomRange}
+                typeFilter={capTypeFilter}
+                statusFilter={capStatusFilter}
+                portfolioOnly={capPortfolioOnly}
+                sort={capSort}
+                activeChips={capActiveChips}
+                currentPage={capPage}
+                totalPages={capTotalPages}
+                itemsPerPage={pageSize}
+                onBack={() => handleFilterSelect("all")}
+                onSearchChange={(v) => {
+                    setCapSearch(v);
+                    updateCapitalUrlParams({ search: v });
+                }}
+                onDateChange={(preset, customRange) => {
+                    setCapDateFilter(preset);
+                    setCapCustomRange(customRange || null);
+                    updateCapitalUrlParams({ date: preset });
+                }}
+                onTypeChange={(v) => {
+                    setCapTypeFilter(v);
+                    updateCapitalUrlParams({ kind: v });
+                }}
+                onStatusChange={(v) => {
+                    setCapStatusFilter(v);
+                    updateCapitalUrlParams({ status: v });
+                }}
+                onPortfolioToggle={() => {
+                    const next = !capPortfolioOnly;
+                    setCapPortfolioOnly(next);
+                    updateCapitalUrlParams({ portfolio: next });
+                }}
+                onSortChange={(v) => {
+                    setCapSort(v);
+                    updateCapitalUrlParams({ sort: v });
+                }}
+                onClearAll={clearAllCapitalFilters}
+                onPageChange={setCapPage}
+                onItemsPerPageChange={handlePageSizeChange}
+            />
+        );
+    }
+
     if (activeFilter === "economic") {
         return (
             <EconomicCalendarView
@@ -1535,6 +1863,7 @@ function CalendarContent({
             dividends={dividends}
             ipos={ipos}
             economicEvents={economicEvents}
+            capitalIncreases={capitalIncreases}
             portfolioSymbols={portfolioSymbols}
             loading={loading}
             viewDate={viewDate}

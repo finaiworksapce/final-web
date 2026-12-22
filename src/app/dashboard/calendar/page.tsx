@@ -14,6 +14,8 @@ export default async function LegacyDashboardCalendarRedirect({
   if (raw === "earnings" || raw === "earning" || raw === "bilanco")
     permanentRedirect("/takvim/bilanco");
   if (raw === "ipo" || raw === "halka-arz") permanentRedirect("/takvim/halka-arz");
+  if (raw === "capital" || raw === "sermaye" || raw === "sermaye-artirimi")
+    permanentRedirect("/takvim/sermaye-artirimi");
 
   permanentRedirect("/takvim");
 }

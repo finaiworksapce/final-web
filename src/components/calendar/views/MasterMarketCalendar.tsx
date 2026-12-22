@@ -17,11 +17,15 @@ import StockLogo from "@/components/StockLogo";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import {
     CalendarTab,
+    getCapitalCalendarMatchKind,
+    getCapitalPhase,
+    getCapitalStatusLabel,
     getEconomicEventTimestamp,
     getEconomicImpactLevel,
     getIpoPhase,
     getItemTimestamp,
     getItemYield,
+    isCapitalDateMatch,
     isDividendDateAnnounced,
     isDividendDateMatch,
     isEarningsDateMatch,
@@ -40,6 +44,7 @@ interface MasterMarketCalendarProps {
     dividends: any[];
     ipos: any[];
     economicEvents: any[];
+    capitalIncreases: any[];
     portfolioSymbols: Set<string>;
     loading: boolean;
     viewDate: Date;
@@ -55,7 +60,7 @@ interface MasterMarketCalendarProps {
 }
 
 interface DaySummaryLine {
-    category: "earnings" | "dividends" | "ipo" | "economic";
+    category: "earnings" | "dividends" | "ipo" | "economic" | "capital";
     barColor: string;
     textColor: string;
     text: string;
@@ -63,7 +68,7 @@ interface DaySummaryLine {
 }
 
 interface DetailedDayItem {
-    category: "earnings" | "dividends" | "ipo" | "economic";
+    category: "earnings" | "dividends" | "ipo" | "economic" | "capital";
     categoryLabel: string;
     barColor: string;
     badgeClass: string;
@@ -132,6 +137,7 @@ export function MasterMarketCalendar({
     dividends,
     ipos,
     economicEvents,
+    capitalIncreases,
     portfolioSymbols,
     loading,
     viewDate,
@@ -166,6 +172,11 @@ export function MasterMarketCalendar({
         if (!portfolioOnly) return ipos;
         return ipos.filter((i) => portfolioSymbols.has(normalizeSymbol(i.symbol)));
     }, [ipos, portfolioOnly, portfolioSymbols]);
+
+    const visibleCapital = useMemo(() => {
+        if (!portfolioOnly) return capitalIncreases;
+        return capitalIncreases.filter((c) => portfolioSymbols.has(normalizeSymbol(c.symbol)));
+    }, [capitalIncreases, portfolioOnly, portfolioSymbols]);
 
     const visibleEconomic = useMemo(() => {
         if (portfolioOnly) return [];
@@ -375,6 +386,31 @@ export function MasterMarketCalendar({
             });
         }
 
+        const dayCap = visibleCapital.filter((c) => isCapitalDateMatch(c, cellDate));
+        if (dayCap.length > 0) {
+            const labels = dayCap.map((c) => normalizeSymbol(c.symbol)).filter(Boolean);
+            let text = "";
+            if (dayCap.length === 1) {
+                const matchKind = getCapitalCalendarMatchKind(dayCap[0], cellDate);
+                const kindSuffix =
+                    matchKind === "spk"
+                        ? "SPK onay"
+                        : (dayCap[0].typeLabel || "sermaye").toLowerCase();
+                text = `${labels[0]} ${kindSuffix}`;
+            } else if (labels.length <= 3) {
+                text = labels.join(", ");
+            } else {
+                text = `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+            }
+            lines.push({
+                category: "capital",
+                barColor: "bg-cyan-500",
+                textColor: "text-slate-800 dark:text-slate-100",
+                text,
+                count: dayCap.length,
+            });
+        }
+
         return lines;
     };
 
@@ -485,13 +521,54 @@ export function MasterMarketCalendar({
             }
         });
 
+        visibleCapital.forEach((cap) => {
+            const matchKind = getCapitalCalendarMatchKind(cap, targetDate);
+            if (matchKind) {
+                const sym = normalizeSymbol(cap.symbol);
+                const inPortfolio = Boolean(sym && portfolioSymbols.has(sym));
+                const capMetrics: { label: string; value: string }[] = [
+                    { label: "Tür", value: cap.typeLabel || "Sermaye Artırımı" },
+                    { label: "Oran", value: cap.rateFormatted || "—" },
+                ];
+                if (cap.rightsPrice) {
+                    capMetrics.push({ label: "Rüçhan", value: cap.rightsPrice });
+                }
+                if (matchKind === "spk") {
+                    capMetrics.push({ label: "SPK Onay", value: cap.spkApprovalDate });
+                } else {
+                    capMetrics.push({ label: "Durum", value: getCapitalStatusLabel(cap) });
+                }
+
+                items.push({
+                    category: "capital",
+                    categoryLabel: "Sermaye Artırımı",
+                    barColor: "bg-cyan-400",
+                    badgeClass: "bg-cyan-400/20 text-cyan-200",
+                    inPortfolio,
+                    symbol: sym || "-",
+                    title: cap.companyName || sym,
+                    metrics: capMetrics,
+                    href: sym && sym !== "-" ? `/dashboard/varlik/${sym}` : undefined,
+                    linkLabel: "Detay",
+                });
+            }
+        });
+
         // Float portfolio matches to the top while preserving order within each group
         return items.sort((a, b) => Number(b.inPortfolio) - Number(a.inPortfolio));
     };
 
     const selectedDayItems = useMemo(
         () => getDayDetailedItems(selectedDate),
-        [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos, portfolioSymbols]
+        [
+            selectedDate,
+            visibleEconomic,
+            visibleDividends,
+            visibleEarnings,
+            visibleIpos,
+            visibleCapital,
+            portfolioSymbols,
+        ]
     );
 
     // Nearest upcoming event date after selectedDate (for smart empty-day jump)
@@ -535,9 +612,20 @@ export function MasterMarketCalendar({
                 if (!isNaN(ts)) consider(ts);
             }
         });
+        visibleCapital.forEach((c) => {
+            if (Array.isArray(c.dates) && c.dates.length > 0) {
+                c.dates.forEach((iso: string) => {
+                    const ts = new Date(`${iso}T00:00:00`).getTime();
+                    if (!isNaN(ts)) consider(ts);
+                });
+            } else if (c.spkApprovalIso) {
+                const ts = new Date(`${c.spkApprovalIso}T00:00:00`).getTime();
+                if (!isNaN(ts)) consider(ts);
+            }
+        });
 
         return bestDate as Date | null;
-    }, [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos]);
+    }, [selectedDate, visibleEconomic, visibleDividends, visibleEarnings, visibleIpos, visibleCapital]);
 
     const handleJumpToDate = (target: Date) => {
         onSelectDate(target);
@@ -602,6 +690,11 @@ export function MasterMarketCalendar({
 
         const pendingEconomic = visibleEconomic.filter((ev) => !isEconomicEventReleased(ev)).length;
 
+        const activeOrApprovedCapital = capitalIncreases.filter((c) => {
+            const p = getCapitalPhase(c);
+            return p === "active" || p === "upcoming" || p === "spk-approved";
+        }).length;
+
         return {
             earningsMeta:
                 upcomingEarnings > 0
@@ -619,8 +712,12 @@ export function MasterMarketCalendar({
                 pendingEconomic > 0
                     ? `${pendingEconomic} beklenen`
                     : `${visibleEconomic.length} veri`,
+            capitalMeta:
+                activeOrApprovedCapital > 0
+                    ? `${activeOrApprovedCapital} onaylı / ${capitalIncreases.length}`
+                    : `${capitalIncreases.length} kayıt`,
         };
-    }, [earnings, dividends, ipos, visibleEconomic]);
+    }, [earnings, dividends, ipos, visibleEconomic, capitalIncreases]);
 
     const editorialCategories: {
         id: CalendarTab;
@@ -645,6 +742,14 @@ export function MasterMarketCalendar({
             stat: navStats.dividendsMeta,
             dotColor: "bg-emerald-500",
             underlineColor: "bg-emerald-500",
+        },
+        {
+            id: "capital",
+            title: "Sermaye Artırımı",
+            descriptor: "Bedelli / Bedelsiz",
+            stat: navStats.capitalMeta,
+            dotColor: "bg-cyan-500",
+            underlineColor: "bg-cyan-500",
         },
         {
             id: "ipo",
@@ -868,10 +973,10 @@ export function MasterMarketCalendar({
         <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
             {/* Editorial Full-Width Hero Banner */}
             <CalendarHeroBanner theme="master" title="Genel Piyasa Takvimi ve Rehberi">
-                {/* Ultra-Elegant Hairline-Divided 4-Column Editorial Navigation Rail */}
+                {/* Ultra-Elegant Hairline-Divided 5-Column Editorial Navigation Rail */}
                 <nav
                     aria-label="Alt takvim görünümleri"
-                    className="mt-3 border-y border-[#0E1E38]/10 dark:border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#0E1E38]/10 dark:divide-slate-800/90"
+                    className="mt-3 border-y border-[#0E1E38]/10 dark:border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#0E1E38]/10 dark:divide-slate-800/90"
                 >
                     {editorialCategories.map((item) => (
                         <button

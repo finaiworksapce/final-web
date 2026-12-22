@@ -1,4 +1,6 @@
-export type CalendarTab = 'all' | 'earnings' | 'dividends' | 'ipo' | 'economic';
+export type CalendarTab = 'all' | 'earnings' | 'dividends' | 'ipo' | 'economic' | 'capital';
+
+export type CapitalIncreaseType = 'bedelsiz' | 'bedelli' | 'tahsisli';
 
 export type PageSizeOption = 10 | 20 | 50 | 100;
 
@@ -314,3 +316,95 @@ export function formatEconomicCountryCode(rawCountry?: string, rawCurrency?: str
     if (val.includes('eu') || val.includes('eur') || val.includes('euro')) return 'AB';
     return (rawCountry || rawCurrency || 'ABD').toUpperCase();
 }
+
+// ==========================================
+// CAPITAL INCREASE (SERMAYE ARTIRIMI) HELPERS
+// ==========================================
+export function isCapitalDateAnnounced(item: any): boolean {
+    return Boolean(item && item.startDate);
+}
+
+export function getCapitalCalendarMatchKind(
+    item: any,
+    target: Date
+): 'usage' | 'spk' | null {
+    const targetIso = toIsoDate(target);
+    if (Array.isArray(item?.dates) && item.dates.includes(targetIso)) return 'usage';
+    if (item?.startDate && item?.endDate && targetIso >= item.startDate && targetIso <= item.endDate) {
+        return 'usage';
+    }
+    if (item?.startDate && targetIso === item.startDate) return 'usage';
+    if (item?.spkApprovalIso && item.spkApprovalIso === targetIso) return 'spk';
+    return null;
+}
+
+export function isCapitalDateMatch(item: any, target: Date): boolean {
+    return getCapitalCalendarMatchKind(item, target) !== null;
+}
+
+export function getCapitalTimeRange(item: any): { start: number; end: number } | null {
+    if (item?.startDate) {
+        const endIso = item.endDate || item.startDate;
+        const s = new Date(`${item.startDate}T00:00:00`).getTime();
+        const e = new Date(`${endIso}T23:59:59`).getTime();
+        if (!isNaN(s) && !isNaN(e)) return { start: s, end: e };
+    }
+    if (item?.spkApprovalIso) {
+        const s = new Date(`${item.spkApprovalIso}T00:00:00`).getTime();
+        const e = new Date(`${item.spkApprovalIso}T23:59:59`).getTime();
+        if (!isNaN(s) && !isNaN(e)) return { start: s, end: e };
+    }
+    return null;
+}
+
+export function getCapitalPhase(
+    item: any
+): 'active' | 'upcoming' | 'spk-approved' | 'completed' | 'pending' {
+    const todayIso = toIsoDate(new Date());
+    if (item?.startDate) {
+        const endIso = item.endDate || item.startDate;
+        if (todayIso < item.startDate) return 'upcoming';
+        if (todayIso > endIso) return 'completed';
+        return 'active';
+    }
+    if (item?.isSpkApproved || item?.status === 'spk-approved') {
+        return 'spk-approved';
+    }
+    return 'pending';
+}
+
+export function getCapitalStatusLabel(item: any): string {
+    const phase = getCapitalPhase(item);
+    if (phase === 'active') return 'Aktif Süreç';
+    if (phase === 'upcoming') return 'Tarih Kesinleşti';
+    if (phase === 'spk-approved') return 'SPK Onaylı';
+    if (phase === 'completed') return 'Tamamlandı';
+    return 'SPK Onayı Bekliyor';
+}
+
+export function compareCapitalItemsDefault(a: any, b: any): number {
+    const rank = (p: ReturnType<typeof getCapitalPhase>) => {
+        if (p === 'active') return 0;
+        if (p === 'upcoming') return 1;
+        if (p === 'spk-approved') return 2;
+        if (p === 'completed') return 3;
+        return 4;
+    };
+    const pa = getCapitalPhase(a);
+    const pb = getCapitalPhase(b);
+    if (rank(pa) !== rank(pb)) return rank(pa) - rank(pb);
+
+    if (pa === 'active' || pa === 'upcoming') {
+        return String(a.startDate || '').localeCompare(String(b.startDate || ''));
+    }
+    if (pa === 'spk-approved') {
+        return (b.spkApprovalTimestamp || 0) - (a.spkApprovalTimestamp || 0);
+    }
+    if (pa === 'completed') {
+        return String(b.endDate || b.startDate || '').localeCompare(
+            String(a.endDate || a.startDate || '')
+        );
+    }
+    return (b.ykkTimestamp || 0) - (a.ykkTimestamp || 0);
+}
+

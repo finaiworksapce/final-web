@@ -3,7 +3,7 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
 
-export type CalendarBannerTheme = "master" | "economic" | "earnings" | "ipo" | "dividends";
+export type CalendarBannerTheme = "master" | "economic" | "earnings" | "ipo" | "dividends" | "capital";
 
 interface CalendarHeroBannerProps {
     theme: CalendarBannerTheme;
@@ -54,6 +54,14 @@ const THEME_STYLES: Record<CalendarBannerTheme, { container: string; title: stri
         subtitle: "text-slate-600 dark:text-slate-300",
         backBtn:
             "bg-white/85 hover:bg-white text-[#0E1E38] border border-emerald-200/70 dark:bg-slate-900/80 dark:text-slate-100 dark:border-slate-700",
+    },
+    capital: {
+        container:
+            "bg-gradient-to-b from-[#CFFAFE]/80 via-[#ECFEFF]/70 to-white dark:from-[#082F49] dark:via-[#062038] dark:to-[#02041A] border-b border-cyan-100/80 dark:border-slate-800/80",
+        title: "text-[#0E1E38] dark:text-white",
+        subtitle: "text-slate-600 dark:text-slate-300",
+        backBtn:
+            "bg-white/85 hover:bg-white text-[#0E1E38] border border-cyan-200/70 dark:bg-slate-900/80 dark:text-slate-100 dark:border-slate-700",
     },
 };
 

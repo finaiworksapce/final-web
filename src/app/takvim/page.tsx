@@ -4,10 +4,12 @@ import { NextRequest } from "next/server";
 import { GET as getDividends } from "@/app/api/halkarz-dividends/route";
 import { GET as getIpos } from "@/app/api/halkarz-ipo/route";
 import { GET as getEconomicCalendar } from "@/app/api/calendar/route";
+import { GET as getCapitalIncreases } from "@/app/api/halkarz-capital/route";
 import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import CalendarPageClient from "@/components/calendar/CalendarPageClient";
 import {
+  getCapitalPhase,
   getEconomicImpactLevel,
   getIpoPhase,
   isDividendDateMatch,
@@ -52,18 +54,22 @@ export const metadata: Metadata = {
 };
 
 export default async function TakvimPage() {
-  const [earnings, dividends, ipos, economicEvents] = await Promise.all([
+  const [earnings, dividends, ipos, economicEvents, capitalIncreases] = await Promise.all([
     getScheduledEarningsFeed(false).catch(() => []),
     getDividends()
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<{ data?: any[] }>)
       .then((j) => (Array.isArray(j?.data) ? j.data : []))
       .catch(() => []),
     getIpos()
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<{ data?: any[] }>)
       .then((j) => (Array.isArray(j?.data) ? j.data : []))
       .catch(() => []),
     getEconomicCalendar(new NextRequest(`${baseUrl}/api/calendar`))
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<{ data?: any[] }>)
+      .then((j) => (Array.isArray(j?.data) ? j.data : []))
+      .catch(() => []),
+    getCapitalIncreases()
+      .then((r) => r.json() as Promise<{ data?: any[] }>)
       .then((j) => (Array.isArray(j?.data) ? j.data : []))
       .catch(() => []),
   ]);
@@ -74,6 +80,14 @@ export default async function TakvimPage() {
     try {
       const p = getIpoPhase(i);
       return p === "active" || p === "upcoming";
+    } catch {
+      return false;
+    }
+  }).length;
+  const activeOrApprovedCapital = capitalIncreases.filter((c: any) => {
+    try {
+      const p = getCapitalPhase(c);
+      return p === "active" || p === "upcoming" || p === "spk-approved";
     } catch {
       return false;
     }
@@ -93,6 +107,7 @@ export default async function TakvimPage() {
     { href: "/takvim/bilanco", label: "Bu Hafta Bilanço", value: weekEarnings, hint: "Şirket bilanço açıklayacak", color: "text-blue-600 dark:text-blue-400" },
     { href: "/takvim/halka-arz", label: "Aktif / Yaklaşan Halka Arz", value: activeIpos, hint: "Talep toplama süreci", color: "text-violet-600 dark:text-violet-400" },
     { href: "/takvim/temettu", label: "Bu Hafta Temettü", value: weekDividends, hint: "Kesinleşmiş ödeme", color: "text-emerald-600 dark:text-emerald-400" },
+    { href: "/takvim/sermaye-artirimi", label: "SPK Onaylı Sermaye", value: activeOrApprovedCapital > 0 ? activeOrApprovedCapital : capitalIncreases.length, hint: "Bedelli / Bedelsiz süreç", color: "text-cyan-400" },
     { href: "/takvim/ekonomi", label: "Kritik Makro Veri", value: weekCritical, hint: "Yüksek önemli (3/3) açıklama", color: "text-rose-600 dark:text-rose-400" },
   ];
 
@@ -117,6 +132,7 @@ export default async function TakvimPage() {
         initialDividends={dividends}
         initialIpos={ipos}
         initialEconomicEvents={economicEvents}
+        initialCapitalIncreases={capitalIncreases}
       />
 
       {/* S5: Bu Hafta Piyasalarda Öne Çıkanlar — Tam Genişlik Lacivert Gradyan */}
@@ -128,7 +144,7 @@ export default async function TakvimPage() {
           <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
             Bu Hafta Borsa İstanbul ve Piyasalarda Öne Çıkanlar
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {weeklyCards.map((c) => (
               <Link
                 key={c.href}
