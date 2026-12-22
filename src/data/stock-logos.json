@@ -1495,6 +1495,9 @@
     "kaynak": "https://webcdn.getmidas.com/uploads/2023/06/28171807/rodrigo.png",
     "tarih": "2026-11-03"
   },
+  "ROYAL": {
+    "dosya": "ROYAL.png"
+  },
   "RTALB": {
     "dosya": "RTALB.png",
     "kaynak": "https://webcdn.getmidas.com/uploads/2023/06/rtalb-hisse-logo.png",
@@ -2107,6 +2110,9 @@
     "dosya": "YGGYO.png",
     "kaynak": "https://webcdn.getmidas.com/uploads/2023/06/yggyo-hisse-logo.png",
     "tarih": "2026-11-03"
+  },
+  "YGYO": {
+    "dosya": "YGYO.png"
   },
   "YIGIT": {
     "dosya": "YIGIT.svg",
