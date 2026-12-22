@@ -276,11 +276,11 @@ export function DividendCalendarView({
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 2,
                                 })}`;
-                                const badgeClass = isPaid
-                                    ? "bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                const statusStyle = isPaid
+                                    ? { dot: "bg-emerald-600", text: "text-emerald-700 dark:text-emerald-400 font-medium" }
                                     : !isAnnounced
-                                    ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                                    : "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]";
+                                    ? { dot: "bg-slate-300 dark:bg-slate-600", text: "text-slate-500 dark:text-slate-400 font-normal" }
+                                    : { dot: "bg-[#2563EB]", text: "text-[#1D4ED8] dark:text-[#78B8F5] font-medium" };
 
                                 return (
                                     <div key={`m-${cleanSym}-${item.paymentDate}-${idx}`} className="p-3.5 space-y-2.5">
@@ -305,8 +305,9 @@ export function DividendCalendarView({
                                                     </span>
                                                 </div>
                                             </div>
-                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${badgeClass}`}>
-                                                {isPaid ? "Ödendi" : !isAnnounced ? "Açıklanmadı" : "Yaklaşan"}
+                                            <span className={`inline-flex items-center gap-1.5 text-[11px] shrink-0 ${statusStyle.text}`}>
+                                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusStyle.dot}`} aria-hidden="true" />
+                                                <span>{isPaid ? "Ödendi" : !isAnnounced ? "Açıklanmadı" : "Yaklaşan"}</span>
                                             </span>
                                         </div>
                                         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/70 text-[11px]">
@@ -369,11 +370,11 @@ export function DividendCalendarView({
                                             maximumFractionDigits: 2,
                                         })}`;
 
-                                        const badgeClass = isPaid
-                                            ? "bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                        const statusStyle = isPaid
+                                            ? { dot: "bg-emerald-600", text: "text-emerald-700 dark:text-emerald-400 font-medium" }
                                             : !isAnnounced
-                                            ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                                            : "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]";
+                                            ? { dot: "bg-slate-300 dark:bg-slate-600", text: "text-slate-500 dark:text-slate-400 font-normal" }
+                                            : { dot: "bg-[#2563EB]", text: "text-[#1D4ED8] dark:text-[#78B8F5] font-medium" };
 
                                         return (
                                             <tr
@@ -428,13 +429,16 @@ export function DividendCalendarView({
                                                 </td>
                                                 <td className="py-3.5 pl-4 pr-5 whitespace-nowrap text-right">
                                                     <span
-                                                        className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${badgeClass}`}
+                                                        className={`inline-flex items-center justify-end gap-1.5 text-xs ${statusStyle.text}`}
                                                     >
-                                                        {isPaid
-                                                            ? "Ödendi"
-                                                            : !isAnnounced
-                                                            ? "Açıklanmadı"
-                                                            : "Yaklaşan"}
+                                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusStyle.dot}`} aria-hidden="true" />
+                                                        <span>
+                                                            {isPaid
+                                                                ? "Ödendi"
+                                                                : !isAnnounced
+                                                                ? "Açıklanmadı"
+                                                                : "Yaklaşan"}
+                                                        </span>
                                                     </span>
                                                 </td>
                                             </tr>

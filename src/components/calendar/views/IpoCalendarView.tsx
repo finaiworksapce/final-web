@@ -223,14 +223,14 @@ export function IpoCalendarView({
                                 const statusLabel = getIpoStatusLabel(item);
                                 const cleanSym = normalizeSymbol(item.symbol);
                                 const hasLink = Boolean(cleanSym && cleanSym !== "-" && cleanSym.length >= 2);
-                                const badgeClass =
+                                const statusStyle =
                                     phase === "active"
-                                        ? "bg-blue-100 text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
+                                        ? { dot: "bg-[#2563EB]", text: "text-[#1D4ED8] dark:text-[#78B8F5] font-semibold" }
                                         : phase === "upcoming"
-                                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                                        ? { dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400 font-medium" }
                                         : phase === "completed"
-                                        ? "bg-[#ECE9FE] text-[#3730A3] dark:bg-indigo-950/60 dark:text-indigo-300"
-                                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+                                        ? { dot: "bg-indigo-600 dark:bg-indigo-400", text: "text-indigo-800 dark:text-indigo-300 font-medium" }
+                                        : { dot: "bg-slate-300 dark:bg-slate-600", text: "text-slate-500 dark:text-slate-400 font-normal" };
 
                                 return (
                                     <div key={`m-${cleanSym}-${item.companyName}-${idx}`} className="p-3.5 space-y-2.5">
@@ -255,8 +255,9 @@ export function IpoCalendarView({
                                                     </span>
                                                 </div>
                                             </div>
-                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${badgeClass}`}>
-                                                {statusLabel}
+                                            <span className={`inline-flex items-center gap-1.5 text-[11px] shrink-0 ${statusStyle.text}`}>
+                                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusStyle.dot}`} aria-hidden="true" />
+                                                <span>{statusLabel}</span>
                                             </span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/70 text-[11px]">
@@ -297,14 +298,14 @@ export function IpoCalendarView({
                                             cleanSym && cleanSym !== "-" && cleanSym.length >= 2
                                         );
 
-                                        const badgeClass =
+                                        const statusStyle =
                                             phase === "active"
-                                                ? "bg-blue-100 text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
+                                                ? { dot: "bg-[#2563EB]", text: "text-[#1D4ED8] dark:text-[#78B8F5] font-semibold" }
                                                 : phase === "upcoming"
-                                                ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                                                ? { dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400 font-medium" }
                                                 : phase === "completed"
-                                                ? "bg-[#ECE9FE] text-[#3730A3] dark:bg-indigo-950/60 dark:text-indigo-300"
-                                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+                                                ? { dot: "bg-indigo-600 dark:bg-indigo-400", text: "text-indigo-800 dark:text-indigo-300 font-medium" }
+                                                : { dot: "bg-slate-300 dark:bg-slate-600", text: "text-slate-500 dark:text-slate-400 font-normal" };
 
                                         return (
                                             <tr
@@ -348,9 +349,10 @@ export function IpoCalendarView({
                                                 </td>
                                                 <td className="py-3.5 pl-4 pr-5 whitespace-nowrap text-right">
                                                     <span
-                                                        className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${badgeClass}`}
+                                                        className={`inline-flex items-center justify-end gap-1.5 text-xs ${statusStyle.text}`}
                                                     >
-                                                        {statusLabel}
+                                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusStyle.dot}`} aria-hidden="true" />
+                                                        <span>{statusLabel}</span>
                                                     </span>
                                                 </td>
                                             </tr>

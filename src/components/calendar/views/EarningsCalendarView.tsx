@@ -271,13 +271,19 @@ export function EarningsCalendarView({
                                                 </div>
                                             </div>
                                             <span
-                                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
+                                                className={`inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 ${
                                                     isAnnounced
-                                                        ? "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
-                                                        : "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                                                        ? "text-[#1D4ED8] dark:text-[#78B8F5]"
+                                                        : "text-teal-700 dark:text-teal-400"
                                                 }`}
                                             >
-                                                {isAnnounced ? "Açıklandı" : "Bekleniyor"}
+                                                <span
+                                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                                        isAnnounced ? "bg-[#2563EB]" : "bg-teal-600"
+                                                    }`}
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{isAnnounced ? "Açıklandı" : "Bekleniyor"}</span>
                                             </span>
                                         </div>
                                         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/70 text-[11px]">
@@ -387,13 +393,19 @@ export function EarningsCalendarView({
                                                 </td>
                                                 <td className="py-3.5 pl-4 pr-5 whitespace-nowrap text-right">
                                                     <span
-                                                        className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${
+                                                        className={`inline-flex items-center justify-end gap-1.5 text-xs font-medium ${
                                                             isAnnounced
-                                                                ? "bg-[#E7F0FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
-                                                                : "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                                                                ? "text-[#1D4ED8] dark:text-[#78B8F5]"
+                                                                : "text-teal-700 dark:text-teal-400"
                                                         }`}
                                                     >
-                                                        {isAnnounced ? "Açıklandı" : "Bekleniyor"}
+                                                        <span
+                                                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                                                isAnnounced ? "bg-[#2563EB]" : "bg-teal-600"
+                                                            }`}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span>{isAnnounced ? "Açıklandı" : "Bekleniyor"}</span>
                                                     </span>
                                                 </td>
                                             </tr>

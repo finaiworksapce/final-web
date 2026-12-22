@@ -272,23 +272,23 @@ export function CapitalIncreaseCalendarView({
                                         const phase = getCapitalPhase(item);
                                         const statusLabel = getCapitalStatusLabel(item);
 
-                                        const typeBadgeClass =
+                                        const typeTextClass =
                                             item.type === "bedelsiz"
-                                                ? "bg-cyan-50 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300"
+                                                ? "text-cyan-700 dark:text-cyan-400"
                                                 : item.type === "bedelli"
-                                                ? "bg-blue-50 text-[#1D4ED8] dark:bg-blue-950/60 dark:text-[#78B8F5]"
-                                                : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+                                                ? "text-[#1D4ED8] dark:text-[#78B8F5]"
+                                                : "text-slate-600 dark:text-slate-300";
 
-                                        const statusBadgeClass =
+                                        const statusStyle =
                                             phase === "active"
-                                                ? "bg-cyan-600 text-white"
+                                                ? { dot: "bg-cyan-600", text: "text-cyan-700 dark:text-cyan-400 font-semibold" }
                                                 : phase === "upcoming"
-                                                ? "bg-cyan-100 text-cyan-900 dark:bg-cyan-950/70 dark:text-cyan-200"
+                                                ? { dot: "bg-cyan-500", text: "text-cyan-800 dark:text-cyan-300 font-medium" }
                                                 : phase === "spk-approved"
-                                                ? "bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                                ? { dot: "bg-emerald-600", text: "text-emerald-700 dark:text-emerald-400 font-medium" }
                                                 : phase === "completed"
-                                                ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                                                : "bg-slate-100/80 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400";
+                                                ? { dot: "bg-slate-400", text: "text-slate-500 dark:text-slate-400 font-normal" }
+                                                : { dot: "bg-slate-300 dark:bg-slate-600", text: "text-slate-500 dark:text-slate-400 font-normal" };
 
                                         return (
                                             <tr
@@ -325,9 +325,7 @@ export function CapitalIncreaseCalendarView({
                                                     </div>
                                                 </td>
                                                 <td className="py-3.5 px-3 whitespace-nowrap">
-                                                    <span
-                                                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeBadgeClass}`}
-                                                    >
+                                                    <span className={`text-[13px] font-medium ${typeTextClass}`}>
                                                         {item.typeLabel}
                                                     </span>
                                                 </td>
@@ -367,9 +365,10 @@ export function CapitalIncreaseCalendarView({
                                                 </td>
                                                 <td className="py-3.5 pl-3 pr-5 whitespace-nowrap text-right">
                                                     <span
-                                                        className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${statusBadgeClass}`}
+                                                        className={`inline-flex items-center justify-end gap-1.5 text-xs ${statusStyle.text}`}
                                                     >
-                                                        {statusLabel}
+                                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusStyle.dot}`} aria-hidden="true" />
+                                                        <span>{statusLabel}</span>
                                                     </span>
                                                 </td>
                                             </tr>
