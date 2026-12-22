@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { Newspaper } from "lucide-react";
+import React, { useEffect, useState } from "react";
 
 interface NewsThumbnailProps {
     imageUrl?: string | null;
@@ -19,6 +18,10 @@ export function NewsThumbnail({
     caption
 }: NewsThumbnailProps) {
     const [hasError, setHasError] = useState(false);
+
+    useEffect(() => {
+        setHasError(false);
+    }, [imageUrl]);
 
     const aspectClasses = {
         square: "aspect-square",
@@ -46,11 +49,29 @@ export function NewsThumbnail({
         );
     }
 
-    // FinAi Fallback Placeholder
+    const isLargeFormat = aspectRatio === "hero" || aspectRatio === "wide" || aspectRatio === "video";
+
+    // FinAi Brand Fallback Placeholder
     return (
-        <div className={`shrink-0 border border-slate-100 bg-gradient-to-br from-slate-50 to-blue-50/50 flex flex-col items-center justify-center text-slate-400 relative select-none shadow-2xs group-hover:border-blue-100 transition-colors ${aspectClasses[aspectRatio]} ${className}`}>
-            <Newspaper className="w-6 h-6 sm:w-8 sm:h-8 text-slate-300 group-hover:text-blue-500 transition-colors" />
-            <span className="text-[9px] sm:text-[10px] font-normal uppercase tracking-wider text-slate-400 mt-1.5">FinAi Özel</span>
+        <div
+            className={`shrink-0 overflow-hidden border border-slate-100 bg-gradient-to-br from-white via-slate-50 to-blue-50/40 flex flex-col items-center justify-center relative select-none shadow-2xs group-hover:border-blue-100 transition-colors ${aspectClasses[aspectRatio]} ${className}`}
+        >
+            <img
+                src="/logo.png"
+                alt="FinAi"
+                draggable={false}
+                loading={isLargeFormat ? "eager" : "lazy"}
+                className={
+                    isLargeFormat
+                        ? "w-14 h-14 sm:w-20 sm:h-20 object-contain group-hover:scale-105 transition-transform duration-300"
+                        : "w-7 h-7 sm:w-9 sm:h-9 object-contain group-hover:scale-105 transition-transform duration-300"
+                }
+            />
+            {isLargeFormat && (
+                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.18em] text-slate-400 mt-3">
+                    FinAi Özel
+                </span>
+            )}
             {caption && (
                 <div className="absolute bottom-2 left-3 right-3 text-slate-500 text-[10px] font-medium truncate text-center">
                     {caption}

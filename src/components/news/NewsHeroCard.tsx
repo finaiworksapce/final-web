@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Clock, ArrowRight, Zap } from "lucide-react";
@@ -15,6 +15,10 @@ interface NewsHeroCardProps {
 
 export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCardProps) {
     const [bgImageError, setBgImageError] = useState(false);
+
+    useEffect(() => {
+        setBgImageError(false);
+    }, [mainNews?.imageUrl]);
 
     if (!mainNews) return null;
 
@@ -82,6 +86,19 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                     <div className="absolute inset-0 z-[1] bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none" />
                 )}
 
+                {/* Görselsiz manşet haberleri için kurumsal FinAi logo filigranı */}
+                {!hasValidBg && (
+                    <div className="absolute inset-y-0 right-6 sm:right-10 z-[2] flex items-center pointer-events-none select-none">
+                        <img
+                            src="/logo.png"
+                            alt=""
+                            aria-hidden="true"
+                            draggable={false}
+                            className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-[0.16]"
+                        />
+                    </div>
+                )}
+
                 {/* 3. Üst Etiketler (Kategori Rozeti) */}
                 <div className="relative z-10 p-5 sm:p-7 md:p-8 flex items-center justify-between gap-3">
                     <span className="text-[#5B80FF] text-[11px] sm:text-xs clash-subtitle font-[325] uppercase tracking-wider drop-shadow-sm">
@@ -92,14 +109,20 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                 {/* 4. Başlık ve Kısa Özet (Sol %65 genişlik alanı ile sınırlı) */}
                 <div className="relative z-10 px-5 sm:px-7 md:px-8 my-auto max-w-xl space-y-2.5">
                     <Link href={isPublic && mainNews.link ? mainNews.link : `/haberler/${mainNews.slug}`} target={isPublic && mainNews.link ? "_blank" : undefined} rel={isPublic && mainNews.link ? "noopener noreferrer" : undefined} className="block group/link">
-                        <h2 className="text-xl sm:text-2xl md:text-[28px] font-normal leading-snug tracking-tight text-white group-hover/link:text-blue-200 transition-colors line-clamp-2 drop-shadow-md">
+                        <h2 className="text-xl sm:text-2xl md:text-[28px] font-normal leading-snug tracking-tight text-white group-hover/link:text-blue-200 transition-colors line-clamp-3 drop-shadow-md">
                             {mainNews.title}
                         </h2>
                     </Link>
 
-                    <p className="text-slate-200/90 text-xs sm:text-[13px] font-normal leading-relaxed line-clamp-2 max-w-lg drop-shadow-sm">
-                        {mainNews.description}
-                    </p>
+                    {mainNews.description &&
+                        mainNews.description.trim().toLowerCase() !== mainNews.title.trim().toLowerCase() &&
+                        !mainNews.title.trim().toLowerCase().startsWith(mainNews.description.trim().toLowerCase()) && (
+                        <p className="text-slate-200/90 text-xs sm:text-[13px] font-normal leading-relaxed line-clamp-2 max-w-lg drop-shadow-sm">
+                            {mainNews.description.trim().toLowerCase().startsWith(mainNews.title.trim().toLowerCase())
+                                ? mainNews.description.trim().slice(mainNews.title.trim().length).replace(/^[\s:–—-]+/, "")
+                                : mainNews.description}
+                        </p>
+                    )}
                 </div>
 
                 {/* 5. Alt Bölüm: Kaynak, Zaman ve "Haberi Oku →" Butonu */}
