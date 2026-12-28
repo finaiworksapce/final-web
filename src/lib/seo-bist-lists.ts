@@ -346,7 +346,7 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 3500);
     const res = await fetch("https://scanner.tradingview.com/turkey/scan", {
       method: "POST",
       headers: {
@@ -366,8 +366,8 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
         range: [0, 750],
       }),
       signal: controller.signal,
-      cache: "no-store",
-    });
+      next: { revalidate: 300 },
+    } as RequestInit);
     clearTimeout(timer);
     if (res.ok) {
       const json = (await res.json()) as { data?: Array<{ s?: string; d?: unknown[] }> };

@@ -13,6 +13,7 @@ import {
 import { formatCompactTry } from "@/lib/seo-bilanco-helper";
 
 export const revalidate = 1800;
+export const fetchCache = "force-cache";
 
 const baseUrl = "https://finaiworkspace.com";
 

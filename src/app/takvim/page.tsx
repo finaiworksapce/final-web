@@ -126,6 +126,9 @@ export default async function TakvimPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <h1 className="sr-only">
+        2027 Borsa İstanbul (BIST) Piyasa Takvimi: Bilanço, Temettü, Sermaye Artırımı, Halka Arz ve Ekonomik Takvim
+      </h1>
       <CalendarPageClient
         initialTab="all"
         initialEarnings={earnings}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import HomeClient from './page-client';
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: {
     absolute: "FinAI | Borsa İstanbul (BIST) Portföy Takibi & Analiz",

@@ -947,3 +947,48 @@ export async function getSymbolCalendarAlerts(rawSymbol: string): Promise<Symbol
   };
 }
 
+export interface KurumsalTemettuRow {
+  tarih?: string;
+  tarihIso?: string;
+  durum?: string;
+  verimPct?: number | null;
+  hisseBasiTL?: number | null;
+  brutOranPct?: number | null;
+  netOranPct?: number | null;
+  toplamTemettuTL?: number | null;
+  dagitmaOraniPct?: number | null;
+}
+
+export interface KurumsalSermayeRow {
+  tarih?: string;
+  tarihIso?: string;
+  durum?: string;
+  tip?: string;
+  bedelliOranPct?: number | null;
+  bedelsizIcKaynakOranPct?: number | null;
+  bedelsizTemettuOranPct?: number | null;
+  bolunmeSonrasiSermayeTL?: number | null;
+}
+
+export interface StaticKurumsalSeoData {
+  hisse?: string;
+  guncelleme?: string;
+  odenmisSermayeTL?: number | null;
+  halkaAciklikPct?: number | null;
+  yabanciOraniPct?: number | null;
+  temettuDagitimlari?: KurumsalTemettuRow[];
+  sermayeArtirimlari?: KurumsalSermayeRow[];
+}
+
+export async function loadStaticKurumsalForSeo(
+  symbol: string
+): Promise<StaticKurumsalSeoData | null> {
+  const cleanSym = symbol.toUpperCase().trim();
+  if (!cleanSym || isNonCorporateInstrument(cleanSym)) return null;
+  return await fetchPublicJsonAsset<StaticKurumsalSeoData>(
+    `data/kurumsal/${cleanSym}.json`,
+    3600
+  );
+}
+
+

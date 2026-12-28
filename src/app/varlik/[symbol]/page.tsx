@@ -18,6 +18,7 @@ import {
 
 // 1 saatte bir arka planda statik HTML'i güncelle (ISR)
 export const revalidate = 3600;
+export const fetchCache = "force-cache";
 export const dynamicParams = true;
 
 // Build anında en yüksek arama hacimli BIST 100 hisselerini önceden statik olarak üret

@@ -9,9 +9,11 @@ import {
   getSymbolCalendarAlerts,
   isNonCorporateInstrument,
   loadStaticBilancoForSeo,
+  loadStaticKurumsalForSeo,
 } from "@/lib/seo-bilanco-helper";
 
 export const revalidate = 3600;
+export const fetchCache = "force-cache";
 
 const BASE_URL = "https://finaiworkspace.com";
 
@@ -76,23 +78,47 @@ export default async function StockTemettuPage({
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/temettu`;
 
-  const [bilancoDataset, calendarAlert] = await Promise.all([
+  const [bilancoDataset, calendarAlert, kurumsalData] = await Promise.all([
     loadStaticBilancoForSeo(symbol),
     getSymbolCalendarAlerts(symbol).catch(() => null),
+    loadStaticKurumsalForSeo(symbol).catch(() => null),
   ]);
 
   const summary = bilancoDataset
     ? extractBilancoSeoSummary(bilancoDataset, fullName)
     : null;
 
+  const dividendsList = Array.isArray(kurumsalData?.temettuDagitimlari)
+    ? kurumsalData.temettuDagitimlari
+    : [];
+  const capitalList = Array.isArray(kurumsalData?.sermayeArtirimlari)
+    ? kurumsalData.sermayeArtirimlari
+    : [];
+  const latestDiv = dividendsList[0] ?? null;
+  const latestCap = capitalList[0] ?? null;
+
+  const dividendAnswer = latestDiv
+    ? `${fullName} (${symbol}) arşiv kayıtlarına göre toplam ${dividendsList.length} kez nakit temettü dağıtmıştır. En son ${latestDiv.tarih || "güncel"} tarihinde hisse başına ${
+        typeof latestDiv.hisseBasiTL === "number"
+          ? `${latestDiv.hisseBasiTL.toLocaleString("tr-TR", { maximumFractionDigits: 4 })} TL`
+          : "nakit"
+      } temettü ödemesi (${
+        typeof latestDiv.verimPct === "number" ? `%${latestDiv.verimPct.toLocaleString("tr-TR")} verim` : "resmi kayıt"
+      }) yapılmıştır.`
+    : `${fullName} (${symbol}) şirketinin açıklanan tüm geçmiş ve güncel nakit temettü kararları, hisse başına brüt/net ödeme tutarları ve ödeme tarihleri bu sayfada resmi verilerle listelenmektedir.`;
+
+  const capitalAnswer = latestCap
+    ? `${symbol} hissesi için arşivde toplam ${capitalList.length} sermaye artırımı kaydı bulunmaktadır. En son ${latestCap.tarih || "güncel"} tarihinde "${latestCap.tip || "Sermaye Artırımı"}" işlemi gerçekleştirilmiştir.`
+    : `${symbol} hissesinin geçmiş tüm bedelli ve bedelsiz sermaye artırımı oranları, bölünme tarihleri ve yeni sermaye tutarları Sermaye Artırımları tablosunda yer almaktadır.`;
+
   const faqItems = [
     {
       question: `${symbol} temettü veriyor mu ve temettü tarihleri nasıl takip edilir?`,
-      answer: `${fullName} (${symbol}) şirketinin açıklanan tüm geçmiş ve güncel nakit temettü kararları, hisse başına brüt/net ödeme tutarları ve ödeme tarihleri bu sayfada resmi verilerle listelenmektedir.`,
+      answer: dividendAnswer,
     },
     {
       question: `${symbol} bedelsiz veya bedelli sermaye artırımı yaptı mı?`,
-      answer: `${symbol} hissesinin geçmiş tüm bedelli ve bedelsiz sermaye artırımı oranları, bölünme tarihleri ve yeni sermaye tutarları Sermaye Artırımları tablosunda yer almaktadır.`,
+      answer: capitalAnswer,
     },
     {
       question: `${symbol} temettü alabilmek için hisse ne zaman alınmalı?`,
@@ -145,6 +171,66 @@ export default async function StockTemettuPage({
         bilancoSummary={summary}
         calendarAlert={calendarAlert}
       />
+
+      {/* Googlebot için sunucu tarafında render edilen resmi temettü ve sermaye artırımı özeti */}
+      {(dividendsList.length > 0 || capitalList.length > 0) && (
+        <section
+          aria-label={`${symbol} Temettü ve Sermaye Artırımı Arşiv Tablosu`}
+          className="sr-only"
+        >
+          <h2>{fullName} ({symbol}) Temettü Geçmişi</h2>
+          {dividendsList.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>Hisse Başı (TL)</th>
+                  <th>Temettü Verimi (%)</th>
+                  <th>Kâr Dağıtma Oranı (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dividendsList.slice(0, 15).map((d, idx) => (
+                  <tr key={idx}>
+                    <td>{d.tarih || "-"}</td>
+                    <td>{typeof d.hisseBasiTL === "number" ? `${d.hisseBasiTL} TL` : "-"}</td>
+                    <td>{typeof d.verimPct === "number" ? `%${d.verimPct}` : "-"}</td>
+                    <td>{typeof d.dagitmaOraniPct === "number" ? `%${d.dagitmaOraniPct}` : "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {capitalList.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>İşlem Türü</th>
+                  <th>Bedelsiz Oranı (%)</th>
+                  <th>Bedelli Oranı (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {capitalList.slice(0, 15).map((c, idx) => (
+                  <tr key={idx}>
+                    <td>{c.tarih || "-"}</td>
+                    <td>{c.tip || "-"}</td>
+                    <td>
+                      {typeof c.bedelsizIcKaynakOranPct === "number"
+                        ? `%${c.bedelsizIcKaynakOranPct}`
+                        : "-"}
+                    </td>
+                    <td>
+                      {typeof c.bedelliOranPct === "number" ? `%${c.bedelliOranPct}` : "-"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
     </AdaptiveAppShell>
   );
 }

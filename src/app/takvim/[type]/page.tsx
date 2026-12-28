@@ -327,6 +327,7 @@ export default async function TakvimTypePage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
       ))}
+      <h1 className="sr-only">{cfg.title}</h1>
 
       {/* ÜST WIDGET: Yalnızca Temettü liderleri üstte */}
       {cfg.widgetCategory === "temettu" && (
@@ -548,6 +549,59 @@ export default async function TakvimTypePage({
       {/* ORTAK FİNAİ SSS AKORDEONU */}
       {faqItems.length > 0 && (
         <CalendarFaqSection title={faqTitle} items={faqItems} />
+      )}
+
+      {/* Sunucu tarafında Googlebot için yapısal takvim tablosu (Temettü & Sermaye Artırımı) */}
+      {cfg.slug === "temettu" && dividends.length > 0 && (
+        <section aria-label="2027 BIST Temettü Takvimi Tablosu" className="sr-only">
+          <h2>2027 Borsa İstanbul Temettü Dağıtım Tablosu</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Hisse</th>
+                <th>Tarih</th>
+                <th>Net Temettü (TL)</th>
+                <th>Verim (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dividends.slice(0, 30).map((d: any, i: number) => (
+                <tr key={i}>
+                  <td>{d?.symbol || d?.code || d?.t_bistkod || "-"}</td>
+                  <td>{d?.date || d?.paymentDate || d?.t_tarih || "-"}</td>
+                  <td>{d?.netAmount ?? d?.amount ?? d?.t_temt_net ?? "-"}</td>
+                  <td>{d?.yield ?? d?.dividendYield ?? d?.t_yuzde ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {cfg.slug === "sermaye-artirimi" && capitalIncreases.length > 0 && (
+        <section aria-label="2027 BIST Sermaye Artırımı Tablosu" className="sr-only">
+          <h2>2027 Borsa İstanbul Bedelsiz ve Bedelli Sermaye Artırımı Tablosu</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Hisse</th>
+                <th>Tür</th>
+                <th>Oran (%)</th>
+                <th>Durum / Tarih</th>
+              </tr>
+            </thead>
+            <tbody>
+              {capitalIncreases.slice(0, 30).map((c: any, i: number) => (
+                <tr key={i}>
+                  <td>{c?.symbol || c?.code || "-"}</td>
+                  <td>{c?.type || c?.method || "-"}</td>
+                  <td>{c?.bonusRate ?? c?.rightsRate ?? c?.rate ?? "-"}</td>
+                  <td>{c?.status || c?.spkApprovalDate || c?.date || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
     </AdaptiveAppShell>
   );
