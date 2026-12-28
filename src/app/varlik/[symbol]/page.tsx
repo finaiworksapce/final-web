@@ -110,9 +110,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'website',
       images: [
         {
-          url: '/icon-512.png',
-          width: 512,
-          height: 512,
+          url: '/og-finai.png',
+          width: 1200, height: 630,
           alt: `${subject} FinAI`,
         },
       ],

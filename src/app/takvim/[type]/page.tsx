@@ -162,7 +162,7 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
-      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: cfg.title }],
+      images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: cfg.title }],
     },
   };
 }

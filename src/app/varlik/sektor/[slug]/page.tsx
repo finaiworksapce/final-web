@@ -51,13 +51,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
-      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: `${def.name} Hisseleri` }],
+      images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: `${def.name} Hisseleri` }],
     },
     twitter: {
       card: "summary_large_image",
       title: `${title} | FinAI`,
       description: description.slice(0, 155),
-      images: ["/icon-512.png"],
+      images: ["/og-finai.png"],
     }
   };
 }

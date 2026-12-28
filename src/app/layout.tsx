@@ -37,19 +37,19 @@ export const metadata: Metadata = {
     url: "https://finaiworkspace.com",
     images: [
       {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "FinAI Logo",
+        url: "/og-finai.png",
+        width: 1200,
+        height: 630,
+        alt: "FinAI Workspace — Borsa İstanbul Canlı Veri, Bilanço ve Portföy Analizi",
       },
     ],
     siteName: "FinAI",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "FinAI | Borsa İstanbul (BIST) Portföy Takibi & Analiz",
     description: "BIST hisselerinizi tek ekranda takip edin. Portföyünüzü canlı seans verileri, maliyet analizi ve yapay zekâ destekli KAP bildirimleriyle inceleyin.",
-    images: ["/icon-512.png"],
+    images: ["/og-finai.png"],
   },
 };
 
