@@ -52,18 +52,19 @@ const VARLIK_FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "BIST Hisse Tarayıcı 2027: Canlı Fiyatlar ve En İyi Bilanço Liderleri",
+  title: "BIST Hisse Tarayıcı 2027: Canlı Fiyatlar ve Bilanço",
   description:
-    "Borsa İstanbul (BIST) hisselerini canlı fiyat, günlük değişim, hacim ve sektör filtreleriyle tarayın; 2026/3Ç en çok kâr açıklayan şirketlere ve tüm bilançolara tek tıkla ulaşın.",
+    "Borsa İstanbul hisselerini canlı fiyat, değişim, hacim ve sektör filtreleriyle tarayın; en yüksek kâr açıklayan şirketlere ve bilançolara tek tıkla ulaşın.",
   alternates: { canonical: `${baseUrl}/varlik` },
   openGraph: {
-    title: "FinAI Hisseler | BIST Hisseleri, Tarayıcı & Bilanço Liderleri",
+    title: "BIST Hisse Tarayıcı 2027: Canlı Fiyatlar ve Bilanço | FinAI",
     description:
       "BIST hisse tarayıcı, 2026/3Ç en çok kâr açıklayan şirketler, 22 sektör ve güncel mali tablo analizleri.",
     url: `${baseUrl}/varlik`,
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "FinAI BIST Hisse Tarayıcı" }],
   },
 };
 

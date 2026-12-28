@@ -41,5 +41,5 @@
 - [SASA Temettü ve Sermaye Artırımı](https://finaiworkspace.com/varlik/SASA/temettu): SASA nakit temettü geçmişi, bedelli ve bedelsiz sermaye artırımları.
 - [ASELS Sektör ve Rakipler](https://finaiworkspace.com/varlik/ASELS/rakipler): ASELSAN ile aynı sektördeki BIST rakiplerinin F/K ve PD/DD karşılaştırması.
 - [GARAN Ortaklık Yapısı](https://finaiworkspace.com/varlik/GARAN/ortaklik): Garanti BBVA ana hissedarları, fiili dolaşım ve yabancı oranı.
-- [Bankacılık Sektörü Bilançoları](https://finaiworkspace.com/varlik/sektor/banka): BIST bankacılık hisselerinin toplu bilanço ve kârlılık karşılaştırması.
+- [Bankacılık Sektörü Bilançoları](https://finaiworkspace.com/varlik/sektor/bankalar): BIST bankacılık hisselerinin toplu bilanço ve kârlılık karşılaştırması.
 - [Site Haritası](https://finaiworkspace.com/sitemap.xml): 3.220+ indekslenebilir FinAI sayfasının tam XML haritası.

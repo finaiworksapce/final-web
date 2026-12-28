@@ -40,8 +40,8 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/temettu`;
-  const title = `${symbol} 2027 Temettü Tarihi, Ne Kadar Verecek ve Bedelsiz Geçmişi`;
-  const description = `${fullName} (${symbol}) 2027 temettü ödeme tarihleri, hisse başı net kâr payı, temettü verimi ile bedelli ve bedelsiz sermaye artırımı geçmişi FinAI'da.`;
+  const title = `${symbol} 2027 Temettü Tarihi ve Bedelsiz Geçmişi`;
+  const description = `${fullName} (${symbol}) 2027 temettü ödeme tarihleri, hisse başı net kâr payı, temettü verimi ve sermaye artırımı geçmişi FinAI'da.`.slice(0, 155);
 
   return {
     title,
@@ -54,6 +54,7 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: `${symbol} Temettü Geçmişi` }],
     },
   };
 }

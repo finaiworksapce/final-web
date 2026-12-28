@@ -29,20 +29,21 @@ export async function generateMetadata({
   }
 
   const canonical = `${baseUrl}/akademi/${topic.slug}`;
-  const title = `${topic.title} | FinAi Akademi`;
-  const description = `${topic.description} FinAi Akademi ${topic.weekNumber}. Hafta interaktif finansal okuryazarlık dersi ve uygulama masası.`;
+  const title = topic.title;
+  const description = `${topic.description} FinAi Akademi ${topic.weekNumber}. Hafta interaktif finansal okuryazarlık dersi.`.slice(0, 155);
 
   return {
     title,
     description,
     alternates: { canonical },
     openGraph: {
-      title,
+      title: `${title} | FinAI`,
       description,
       url: canonical,
       siteName: "FinAI",
       locale: "tr_TR",
       type: "article",
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: topic.title }],
     },
   };
 }

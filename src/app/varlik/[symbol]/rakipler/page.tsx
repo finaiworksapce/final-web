@@ -38,8 +38,8 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/rakipler`;
-  const title = `${symbol} Ucuz mu Pahalı mı? F/K, PD/DD ve Sektör Rakipleri (2027)`;
-  const description = `${fullName} (${symbol}) hissesinin sektör rakiplerine göre F/K, PD/DD, FD/FAVÖK çarpanları, kârlılık oranları ve değerleme karşılaştırması FinAI'da.`;
+  const title = `${symbol} F/K, PD/DD ve Sektör Rakipleri (2027)`;
+  const description = `${fullName} (${symbol}) hissesinin sektör rakiplerine göre F/K, PD/DD, FD/FAVÖK çarpanları ve kârlılık karşılaştırması FinAI'da.`.slice(0, 155);
 
   return {
     title,
@@ -52,6 +52,7 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: `${symbol} Sektör Rakipleri` }],
     },
   };
 }

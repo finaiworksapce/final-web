@@ -9,24 +9,26 @@ export const revalidate = 180;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "2027 BIST Sektör Hisseleri: En Çok Yükselen Sektörler ve Çarpanlar",
+  title: "2027 BIST Sektör Hisseleri ve Canlı Getiriler",
   description:
-    "47 BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları, piyasa değeri dağılımı ve sektör rotasyonu.",
+    "47 BIST sektörünün canlı yıllık getirileri, günün en çok yükselen sektörleri, F/K ve PD/DD çarpanları, piyasa değeri dağılımı ve sektör rotasyonu.",
   alternates: { canonical: `${baseUrl}/sektorler` },
   openGraph: {
-    title: "BIST Sektör Analizi, Yıllık Getiriler ve Çarpanlar | FinAI",
+    title: "2027 BIST Sektör Hisseleri ve Canlı Getiriler | FinAI",
     description:
       "47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları, bilanço büyümesi ve sektör rotasyon radarı.",
     url: `${baseUrl}/sektorler`,
     siteName: "FinAI",
     locale: "tr_TR",
-    type: "website"
+    type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "FinAI BIST Sektör Analizi" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BIST Sektör Analizi, Yıllık Getiriler ve Çarpanlar | FinAI",
+    title: "2027 BIST Sektör Hisseleri ve Canlı Getiriler | FinAI",
     description:
-      "47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyonu."
+      "47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyonu.",
+    images: ["/icon-512.png"],
   }
 };
 

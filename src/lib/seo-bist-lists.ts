@@ -139,9 +139,9 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     h1: "BIST 30 Hisseleri (2027) — Canlı Fiyatlar, Çarpanlar ve Bilançolar",
     subtitle:
       "Borsa İstanbul'da piyasa değeri ve işlem hacmi en yüksek 30 lokomotif şirketin canlı fiyatları, F/K ve PD/DD oranları ile güncel bilanço özetleri.",
-    seoTitle: "BIST 30 Hisseleri 2027: Canlı Fiyatlar, F/K, PD/DD ve Bilançolar",
+    seoTitle: "BIST 30 Hisseleri 2027: Canlı Fiyatlar ve F/K",
     seoDescription:
-      "2027 BIST 30 hisseleri tam listesi. Borsa İstanbul'un en büyük 30 şirketinin canlı fiyatları, günlük değişimi, F/K, PD/DD oranları ve resmi bilanço verileri tek ekranda.",
+      "2027 BIST 30 hisseleri tam listesi. Borsa İstanbul'un en büyük 30 şirketinin canlı fiyatları, günlük değişimi, F/K, PD/DD ve bilanço verileri.",
     highlightColumnLabel: "Piyasa Değeri",
     methodologyNote:
       "BIST 30 endeksi; Borsa İstanbul Yıldız Pazar'da işlem gören, fiili dolaşımdaki piyasa değeri ve günlük ortalama işlem hacmi en yüksek 30 şirketten oluşur.",
@@ -170,9 +170,9 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     h1: "BIST 100 Hisseleri (2027) — Tam Liste, Canlı Fiyatlar ve Çarpanlar",
     subtitle:
       "Borsa İstanbul'un ana gösterge endeksinde öne çıkan en büyük 100 şirketin canlı seans verileri, değerleme çarpanları ve bilanço bağlantıları.",
-    seoTitle: "BIST 100 Hisseleri 2027: Tam Liste, Canlı Fiyatlar ve F/K Oranları",
+    seoTitle: "BIST 100 Hisseleri 2027: Tam Liste ve Çarpanlar",
     seoDescription:
-      "2027 BIST 100 hisseleri tam listesi. Piyasa değerine göre sıralı 100 Borsa İstanbul şirketinin canlı fiyatları, yıllık getirisi, F/K, PD/DD ve bilanço analizleri.",
+      "2027 BIST 100 hisseleri tam listesi. Piyasa değerine göre sıralı 100 Borsa İstanbul şirketinin canlı fiyatları, yıllık getirisi, F/K ve PD/DD oranları.",
     highlightColumnLabel: "Piyasa Değeri",
     methodologyNote:
       "Liste, Borsa İstanbul'da işlem gören şirketlerin güncel piyasa değeri sıralamasına göre en büyük 100 şirketi (BYF ve sertifikalar hariç) canlı verilerle derler.",
@@ -201,9 +201,9 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     h1: "BIST Temettü 25 Hisseleri (2027) — En Yüksek Temettü Verimli Şirketler",
     subtitle:
       "Düzenli kâr payı dağıtan ve temettü verimi en yüksek 25 Borsa İstanbul şirketinin güncel temettü verimleri, çarpanları ve ödeme geçmişleri.",
-    seoTitle: "BIST Temettü 25 Hisseleri 2027: En Yüksek Temettü Veren Hisseler",
+    seoTitle: "BIST Temettü 25 Hisseleri 2027: Verim ve Ödemeler",
     seoDescription:
-      "2027 BIST Temettü 25 hisseleri ve en yüksek temettü verimine sahip Borsa İstanbul şirketleri. Güncel temettü verimi %, F/K oranları ve geçmiş temettü ödemeleri.",
+      "2027 BIST Temettü 25 hisseleri ve en yüksek temettü verimli Borsa İstanbul şirketleri. Güncel temettü verimi %, F/K oranları ve ödeme geçmişleri.",
     highlightColumnLabel: "Temettü Verimi",
     methodologyNote:
       "Sıralama, güncel nakit temettü verimi (%0'dan büyük) ve düzenli temettü dağıtım geçmişi bulunan BIST şirketleri esas alınarak bilgilendirme amaçlı hazırlanmıştır.",
@@ -232,9 +232,9 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     h1: "En Ucuz BIST Hisseleri (2027) — En Düşük F/K ve PD/DD Oranlı Şirketler",
     subtitle:
       "Kâr açıklayan Borsa İstanbul şirketleri arasında fiyat/kazanç (F/K) ve piyasa değeri/defter değeri (PD/DD) çarpanlarına göre en iskontolu görünen 30 hisse.",
-    seoTitle: "En Ucuz BIST Hisseleri 2027: En Düşük F/K ve PD/DD Oranlı Şirketler",
+    seoTitle: "En Ucuz BIST Hisseleri 2027: Düşük F/K ve PD/DD",
     seoDescription:
-      "2027 yılı en düşük F/K ve PD/DD oranına sahip ucuz BIST hisseleri listesi. Kâr üreten iskontolu Borsa İstanbul şirketlerinin canlı çarpanları ve bilançoları.",
+      "2027 yılı en düşük F/K ve PD/DD oranına sahip ucuz BIST hisseleri listesi. Kâr üreten iskontolu Borsa İstanbul şirketlerinin canlı çarpanları.",
     highlightColumnLabel: "F/K Oranı",
     methodologyNote:
       "Yalnızca pozitif net kâr üreten, F/K oranı 1,5x ile 15x aralığında ve PD/DD oranı pozitif olan BIST şirketleri en düşük F/K'dan başlayarak sıralanmıştır. Yatırım tavsiyesi değildir.",
@@ -263,9 +263,9 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     h1: "Bedelsiz Potansiyeli En Yüksek Hisseler (2027) — Özsermaye Sıralaması",
     subtitle:
       "Ödenmiş sermayesine kıyasla özsermaye ve yedek akçe birikimi en yüksek olan Borsa İstanbul şirketlerinin güncel bedelsiz potansiyeli tablosu.",
-    seoTitle: "Bedelsiz Potansiyeli En Yüksek Hisseler 2027: Güncel Liste ve Oranlar",
+    seoTitle: "Bedelsiz Potansiyeli En Yüksek Hisseler (2027)",
     seoDescription:
-      "2027 bedelsiz sermaye artırımı potansiyeli en yüksek BIST hisseleri. Özsermaye / ödenmiş sermaye oranına göre sıralı şirketler, güncel fiyatlar ve bilanço detayları.",
+      "2027 bedelsiz sermaye artırımı potansiyeli en yüksek BIST hisseleri. Özsermaye / ödenmiş sermaye oranına göre sıralı şirketler ve güncel fiyatlar.",
     highlightColumnLabel: "Bedelsiz Potansiyeli",
     methodologyNote:
       "Bedelsiz potansiyeli, resmi bilançodaki son dönem özsermayenin ödenmiş sermayeye oranı baz alınarak [(Özsermaye − Ödenmiş Sermaye) / Ödenmiş Sermaye × 100] formülüyle hesaplanır. Şirketin bedelsiz karar alacağı garantisi vermez, yalnızca bilgilendirme amaçlıdır.",

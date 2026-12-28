@@ -976,6 +976,7 @@ export interface StaticKurumsalSeoData {
   odenmisSermayeTL?: number | null;
   halkaAciklikPct?: number | null;
   yabanciOraniPct?: number | null;
+  ortaklikYapisi?: Array<{ ortak?: string; payOraniPct?: number | null }>;
   temettuDagitimlari?: KurumsalTemettuRow[];
   sermayeArtirimlari?: KurumsalSermayeRow[];
 }

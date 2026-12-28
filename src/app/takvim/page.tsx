@@ -38,18 +38,19 @@ export const fetchCache = "force-cache";
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "2027 BIST Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Faiz Tarihleri",
+  title: "2027 BIST Piyasa Takvimi: Bilanço, Temettü ve Arz",
   description:
-    "Borsa İstanbul bilanço tarihleri, 2026 temettü ödemeleri, aktif halka arzlar ve kritik ekonomik veri gündemini FinAI Genel Piyasa Takvimi ile tek ekranda takip edin.",
+    "Borsa İstanbul 2027 bilanço, temettü, halka arz, sermaye artırımı ve ekonomik veri tarihlerini FinAI Piyasa Takvimi ile tek ekranda takip edin.",
   alternates: { canonical: `${baseUrl}/takvim` },
   openGraph: {
-    title: "FinAI Piyasa Takvimi | Bilanço, Temettü, Halka Arz & Ekonomi",
+    title: "2027 BIST Piyasa Takvimi: Bilanço, Temettü ve Arz | FinAI",
     description:
       "BIST bilanço, temettü, halka arz ve makroekonomik veri takvimi tek ekranda.",
     url: `${baseUrl}/takvim`,
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "FinAI BIST Piyasa Takvimi" }],
   },
 };
 

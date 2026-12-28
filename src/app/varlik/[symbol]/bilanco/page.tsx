@@ -66,19 +66,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : symbol;
   const shortName = cleanName.length > 20 ? cleanName.split(" ").slice(0, 2).join(" ") : cleanName;
 
-  const title = `${symbol} ${summary.latestPeriodShort} Bilanço: Net Kâr, Gelir Tablosu ve Mali Tablolar`;
-  const description = `${cleanName} (${symbol}) ${summary.periodRange} resmi BIST bilançosu (${summary.totalQuarters} çeyrek, ${summary.totalRows} kalem). ${summary.metaDescription}`;
+  const title = `${symbol} ${summary.latestPeriodShort} Bilanço ve Mali Tablolar`;
+  const companyLead = cleanName.toUpperCase() === symbol ? symbol : `${cleanName} (${symbol})`;
+  const description = `${companyLead} ${summary.periodRange} resmi BIST bilançosu (${summary.totalQuarters} çeyrek, ${summary.totalRows} kalem), gelir tablosu ve nakit akışı FinAI'da.`;
   const pageUrl = `https://finaiworkspace.com/varlik/${symbol}/bilanco`;
 
   return {
     title,
-    description: description.slice(0, 160),
+    description: description.slice(0, 155),
     alternates: {
       canonical: pageUrl,
     },
     openGraph: {
       title: `${title} | FinAI`,
-      description: description.slice(0, 160),
+      description: description.slice(0, 155),
       url: pageUrl,
       siteName: "FinAI",
       locale: "tr_TR",

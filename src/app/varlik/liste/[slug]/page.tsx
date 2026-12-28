@@ -40,17 +40,19 @@ export async function generateMetadata({
     description: def.seoDescription,
     alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: def.seoTitle,
+      title: `${def.seoTitle} | FinAI`,
       description: def.seoDescription,
       url: canonicalUrl,
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: def.seoTitle }],
     },
     twitter: {
       card: "summary_large_image",
-      title: def.seoTitle,
+      title: `${def.seoTitle} | FinAI`,
       description: def.seoDescription,
+      images: ["/icon-512.png"],
     },
   };
 }

@@ -13,9 +13,9 @@ export const revalidate = 3600;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "Ücretsiz Finansal Okuryazarlık, Tasarruf ve Yatırım Eğitimi",
+  title: "Ücretsiz Finansal Okuryazarlık ve Yatırım Eğitimi",
   description:
-    "Gelir-gider yönetimi, tasarruf nedir ve nasıl yapılır, 50/30/20 bütçe kuralı, borsa ve yatırım fonu temelleri — FinAi Akademi ile ücretsiz finansal okuryazarlık dersleri.",
+    "Gelir-gider yönetimi, tasarruf nedir, 50/30/20 bütçe kuralı ve borsa temelleri — FinAi Akademi ile ücretsiz finansal okuryazarlık dersleri.",
   alternates: { canonical: `${baseUrl}/akademi` },
   openGraph: {
     title: "FinAi Akademi | Finansal Okuryazarlık & Yatırım Eğitimi",
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "FinAi Akademi" }],
   },
 };
 

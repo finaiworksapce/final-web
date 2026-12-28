@@ -100,7 +100,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   ekonomi: {
     slug: "ekonomi",
     tab: "economic",
-    title: "Ekonomik Takvim 2027: TCMB Faiz, TÜİK Enflasyon ve Fed Saatleri",
+    title: "Ekonomik Takvim 2027: TCMB, TÜİK ve Fed Saatleri",
     description:
       "2027 TCMB faiz kararları, TÜİK enflasyon verileri, ABD Fed ve küresel makroekonomik açıklamaları canlı beklenti ve önem derecesiyle takip edin.",
     widgetCategory: "ekonomi",
@@ -108,7 +108,7 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   temettu: {
     slug: "temettu",
     tab: "dividends",
-    title: "2027 Temettü Takvimi: Hangi Hisse Ne Zaman, Ne Kadar Temettü Verecek?",
+    title: "2027 Temettü Takvimi: Tarihler ve Verim Oranları",
     description:
       "Borsa İstanbul şirketlerinin 2027 temettü dağıtım tarihleri, en yüksek temettü verimi oranları ve hisse başı brüt/net nakit tutarları tek tabloda.",
     widgetCategory: "temettu",
@@ -116,14 +116,14 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   bilanco: {
     slug: "bilanco",
     tab: "earnings",
-    title: "2026–2027 Bilanço Tarihleri: Hangi Hisse Ne Zaman Açıklayacak?",
+    title: "2027 Bilanço Takvimi: BIST Açıklama Tarihleri",
     description:
-      "Borsa İstanbul şirketlerinin 2026 yıl sonu ve 2027 bilanço açıklama tarihleri, son açıklanan bilançolar, net kâr/satış artışları ve resmi mali tablolar.",
+      "Borsa İstanbul şirketlerinin 2026 yıl sonu ve 2027 bilanço açıklama tarihleri, son açıklanan bilançolar, net kâr artışları ve resmi mali tablolar.",
   },
   "halka-arz": {
     slug: "halka-arz",
     tab: "ipo",
-    title: "2027 Halka Arz Takvimi: SPK Onaylı Yeni Halka Arzlar ve Talep Tarihleri",
+    title: "2027 Halka Arz Takvimi: SPK Onaylı Yeni Arzlar",
     description:
       "2027 SPK onaylı güncel halka arzlar, talep toplama tarihleri, halka arz fiyatları, lot dağılımı ve borsada işlem başlangıç takvimi.",
     widgetCategory: "halka-arz",
@@ -131,9 +131,9 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   "sermaye-artirimi": {
     slug: "sermaye-artirimi",
     tab: "capital",
-    title: "2027 Bedelsiz ve Bedelli Sermaye Artırımı Takvimi: SPK Onayları",
+    title: "2027 Bedelsiz ve Bedelli Sermaye Artırımı Takvimi",
     description:
-      "2027 Borsa İstanbul bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları, rüçhan tutarları, SPK onayları ve kullanım tarihleri tek ekranda.",
+      "2027 Borsa İstanbul bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları, rüçhan tutarları ve SPK onay tarihleri tek ekranda.",
   },
 };
 
@@ -162,6 +162,7 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: cfg.title }],
     },
   };
 }

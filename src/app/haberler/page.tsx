@@ -8,18 +8,19 @@ export const revalidate = 1800;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "Son Dakika Borsa İstanbul, Ekonomi ve KAP Şirket Haberleri (2027)",
+  title: "Son Dakika Borsa İstanbul ve Ekonomi Haberleri 2027",
   description:
-    "Borsa İstanbul, makro ekonomi, altın & emtia, küresel piyasalar ve kripto para dünyasından en güncel gelişmeleri FinAI Haberler sayfasında canlı takip edin.",
+    "Borsa İstanbul, makro ekonomi, altın, emtia ve küresel piyasalardan en güncel şirket haberlerini FinAI Haberler sayfasında canlı takip edin.",
   alternates: { canonical: `${baseUrl}/haberler` },
   openGraph: {
-    title: "FinAI Haberler | Finans Dünyasından En Güncel Gelişmeler",
+    title: "Son Dakika Borsa İstanbul ve Ekonomi Haberleri 2027 | FinAI",
     description:
       "Borsa İstanbul, ekonomi, şirket haberleri, emtia ve küresel piyasalardan son dakika haber akışı.",
     url: `${baseUrl}/haberler`,
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "FinAI Piyasa Haberleri" }],
   },
 };
 

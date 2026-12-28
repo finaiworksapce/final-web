@@ -13,24 +13,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://finaiworkspace.com';
   const manifest = loadBilancoManifestSync();
 
-  // Gerçek bilanço arşiv güncelleme tarihi (Google yapay olarak her istekte değişen new Date() değerini yok sayar)
+  // Gerçek bilanço arşiv güncelleme tarihi ve günlük BIST piyasa güncelleme tarihi
   const bilancoLastMod = manifest?.generatedAt
     ? new Date(manifest.generatedAt)
-    : new Date('2026-12-03T12:00:00.000Z');
-  const staticLastMod = new Date('2026-12-15T12:00:00.000Z');
+    : new Date('2026-12-29T09:00:00.000Z');
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const dailyMarketLastMod = new Date(`${todayIso}T09:00:00.000Z`);
+  const staticLastMod = new Date('2026-12-29T00:00:00.000Z');
 
   // Ana Sayfa, Hub ve Yalnızca İndekslenebilir Statik Sayfalar (/legal/* noindex olduğu için hariç)
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 1.0 },
-    { url: `${baseUrl}/varlik`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.95 },
-    { url: `${baseUrl}/sektorler`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.92 },
-    { url: `${baseUrl}/haberler`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/takvim`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${baseUrl}/takvim/bilanco`, lastModified: bilancoLastMod, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/takvim/temettu`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${baseUrl}/takvim/sermaye-artirimi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${baseUrl}/takvim/halka-arz`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${baseUrl}/takvim/ekonomi`, lastModified: staticLastMod, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${baseUrl}`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${baseUrl}/varlik`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${baseUrl}/sektorler`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.92 },
+    { url: `${baseUrl}/haberler`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/takvim`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/bilanco`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/takvim/temettu`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/sermaye-artirimi`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/halka-arz`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${baseUrl}/takvim/ekonomi`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/akademi`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${baseUrl}/ornek-portfoy`, lastModified: staticLastMod, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/about`, lastModified: staticLastMod, changeFrequency: 'monthly', priority: 0.5 },
@@ -47,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Özel Yüksek Hacimli BIST Hisse Listeleri (/varlik/liste/[slug])
   const bistListPages: MetadataRoute.Sitemap = SEO_BIST_LISTS.map((list) => ({
     url: `${baseUrl}/varlik/liste/${list.slug}`,
-    lastModified: bilancoLastMod,
+    lastModified: dailyMarketLastMod,
     changeFrequency: 'daily',
     priority: 0.92,
   }));
