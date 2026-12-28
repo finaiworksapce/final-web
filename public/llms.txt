@@ -11,6 +11,14 @@
 - [Örnek Portföy Stratejileri](https://finaiworkspace.com/ornek-portfoy): Risk profiline göre muhafazakâr, dengeli ve büyüme odaklı BIST yatırım dağılımları.
 - [Hakkımızda](https://finaiworkspace.com/about): FinAI platformu hakkında kurumsal bilgiler.
 
+## Özel BIST Hisse Listeleri (2027)
+
+- [BIST 30 Hisseleri](https://finaiworkspace.com/varlik/liste/bist-30): Borsa İstanbul'un en büyük 30 lokomotif şirketinin canlı fiyatları, F/K, PD/DD ve bilanço bağlantıları.
+- [BIST 100 Hisseleri](https://finaiworkspace.com/varlik/liste/bist-100): Piyasa değerine göre sıralı 100 BIST şirketinin tam listesi ve değerleme çarpanları.
+- [BIST Temettü 25 Hisseleri](https://finaiworkspace.com/varlik/liste/temettu-25): En yüksek temettü verimine sahip 25 Borsa İstanbul şirketi ve ödeme geçmişleri.
+- [En Ucuz BIST Hisseleri](https://finaiworkspace.com/varlik/liste/en-ucuz-hisseler): Kâr açıklayan şirketler arasında en düşük F/K ve PD/DD oranına sahip 30 hisse.
+- [Bedelsiz Potansiyeli En Yüksek Hisseler](https://finaiworkspace.com/varlik/liste/bedelsiz-potansiyeli): Özsermaye / ödenmiş sermaye gücüne göre en yüksek bedelsiz potansiyelli 30 BIST şirketi.
+
 ## Piyasa Takvimleri
 
 - [Genel Piyasa Takvimi](https://finaiworkspace.com/takvim): Bilanço, temettü, halka arz ve ekonomik veri gündemi tek ekranda.
@@ -34,4 +42,4 @@
 - [ASELS Sektör ve Rakipler](https://finaiworkspace.com/varlik/ASELS/rakipler): ASELSAN ile aynı sektördeki BIST rakiplerinin F/K ve PD/DD karşılaştırması.
 - [GARAN Ortaklık Yapısı](https://finaiworkspace.com/varlik/GARAN/ortaklik): Garanti BBVA ana hissedarları, fiili dolaşım ve yabancı oranı.
 - [Bankacılık Sektörü Bilançoları](https://finaiworkspace.com/varlik/sektor/banka): BIST bankacılık hisselerinin toplu bilanço ve kârlılık karşılaştırması.
-- [Site Haritası](https://finaiworkspace.com/sitemap.xml): 3.214 indekslenebilir FinAI sayfasının tam XML haritası.
+- [Site Haritası](https://finaiworkspace.com/sitemap.xml): 3.220+ indekslenebilir FinAI sayfasının tam XML haritası.

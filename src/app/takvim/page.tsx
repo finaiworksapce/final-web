@@ -38,7 +38,7 @@ export const fetchCache = "force-cache";
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "2026 BIST Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Faiz Tarihleri",
+  title: "2027 BIST Piyasa Takvimi: Bilanço, Temettü, Halka Arz ve Faiz Tarihleri",
   description:
     "Borsa İstanbul bilanço tarihleri, 2026 temettü ödemeleri, aktif halka arzlar ve kritik ekonomik veri gündemini FinAI Genel Piyasa Takvimi ile tek ekranda takip edin.",
   alternates: { canonical: `${baseUrl}/takvim` },

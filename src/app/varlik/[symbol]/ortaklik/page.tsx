@@ -38,7 +38,7 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/ortaklik`;
-  const title = `${symbol} Kimin? Ortaklık Yapısı, Ana Hissedarlar ve Halka Açıklık (2026)`;
+  const title = `${symbol} Kimin? Ortaklık Yapısı, Ana Hissedarlar ve Halka Açıklık (2027)`;
   const description = `${fullName} (${symbol}) kimin? Güncel ortaklık yapısı, ana hissedar payları, fiili dolaşım (halka açıklık) ve yabancı takas oranını FinAI ile inceleyin.`;
 
   return {

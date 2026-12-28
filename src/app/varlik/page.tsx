@@ -9,6 +9,7 @@ import {
   formatCompactTry,
   formatSignedPct,
 } from "@/lib/seo-bilanco-helper";
+import { SEO_BIST_LISTS } from "@/lib/seo-bist-lists";
 import hubSummaryData from "@/data/bilanco-hub-summary.json";
 
 export const revalidate = 1800;
@@ -51,7 +52,7 @@ const VARLIK_FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "BIST Hisse Tarayıcı 2026: Canlı Fiyatlar ve En İyi Bilanço Liderleri",
+  title: "BIST Hisse Tarayıcı 2027: Canlı Fiyatlar ve En İyi Bilanço Liderleri",
   description:
     "Borsa İstanbul (BIST) hisselerini canlı fiyat, günlük değişim, hacim ve sektör filtreleriyle tarayın; 2026/3Ç en çok kâr açıklayan şirketlere ve tüm bilançolara tek tıkla ulaşın.",
   alternates: { canonical: `${baseUrl}/varlik` },
@@ -246,6 +247,29 @@ export default function VarlikPage() {
       </h1>
 
       <VarlikDataPageClient />
+
+      {/* Popüler BIST Özel Listeleri — Hızlı Erişim Şeridi */}
+      <div className="w-full px-3 sm:px-5 md:px-6 pb-5">
+        <section
+          aria-label="Popüler BIST Hisse Listeleri"
+          className="w-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0B132B] px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-2.5 shadow-sm"
+        >
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+            Özel BIST Listeleri:
+          </span>
+          {SEO_BIST_LISTS.map((list) => (
+            <Link
+              key={list.slug}
+              href={`/varlik/liste/${list.slug}`}
+              prefetch={false}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#0E1E38] hover:text-white hover:border-blue-900 px-3.5 py-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-200 transition-all"
+            >
+              <span>{list.shortLabel}</span>
+              <ArrowUpRight className="w-3 h-3 opacity-70" />
+            </Link>
+          ))}
+        </section>
+      </div>
 
       {/* 2026 Son Çeyreklik BIST Bilanço Liderleri — SSS Üstünde */}
       <div className="w-full px-3 sm:px-5 md:px-6 pb-8">

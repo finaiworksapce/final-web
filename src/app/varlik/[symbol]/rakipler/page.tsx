@@ -38,7 +38,7 @@ export async function generateMetadata({
 
   const fullName = SEO_STOCK_NAMES[symbol] || `${symbol} A.Ş.`;
   const pageUrl = `${BASE_URL}/varlik/${symbol}/rakipler`;
-  const title = `${symbol} Ucuz mu Pahalı mı? F/K, PD/DD ve Sektör Rakipleri (2026)`;
+  const title = `${symbol} Ucuz mu Pahalı mı? F/K, PD/DD ve Sektör Rakipleri (2027)`;
   const description = `${fullName} (${symbol}) hissesinin sektör rakiplerine göre F/K, PD/DD, FD/FAVÖK çarpanları, kârlılık oranları ve değerleme karşılaştırması FinAI'da.`;
 
   return {

@@ -9,7 +9,7 @@ export const revalidate = 180;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "2026 BIST Sektör Hisseleri: En Çok Yükselen Sektörler ve Çarpanlar",
+  title: "2027 BIST Sektör Hisseleri: En Çok Yükselen Sektörler ve Çarpanlar",
   description:
     "47 BIST sektörünün canlı yıllık getirileri, günün en çok yükselen ve düşen sektörleri, F/K ve PD/DD çarpanları, piyasa değeri dağılımı ve sektör rotasyonu.",
   alternates: { canonical: `${baseUrl}/sektorler` },

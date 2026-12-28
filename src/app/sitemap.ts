@@ -7,6 +7,7 @@ import {
   loadBilancoManifestSync,
 } from '@/lib/seo-bilanco-helper';
 import { getActiveAcademyTopics } from '@/data/academy/unit-1';
+import { SEO_BIST_LISTS } from '@/lib/seo-bist-lists';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://finaiworkspace.com';
@@ -41,6 +42,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: staticLastMod,
     changeFrequency: 'monthly',
     priority: 0.8,
+  }));
+
+  // Özel Yüksek Hacimli BIST Hisse Listeleri (/varlik/liste/[slug])
+  const bistListPages: MetadataRoute.Sitemap = SEO_BIST_LISTS.map((list) => ({
+    url: `${baseUrl}/varlik/liste/${list.slug}`,
+    lastModified: bilancoLastMod,
+    changeFrequency: 'daily',
+    priority: 0.92,
   }));
 
   // 22 Ana BIST Sektör Bilanço Karşılaştırma Sayfası (/varlik/sektor/[slug])
@@ -109,6 +118,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...staticPages,
+    ...bistListPages,
     ...academyPages,
     ...sectorPages,
     ...stockPages,
