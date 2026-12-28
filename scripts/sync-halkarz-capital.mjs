@@ -258,12 +258,34 @@ async function main() {
         signal: AbortSignal.timeout(15000),
     });
 
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status} from ${SOURCE_URL}`);
-    }
+    let sourceUpdatedAt = null;
+    let items = [];
 
-    const html = await response.text();
-    const { sourceUpdatedAt, items } = parseHalkarzCapitalHtml(html);
+    if (response.ok) {
+        const html = await response.text();
+        const parsed = parseHalkarzCapitalHtml(html);
+        sourceUpdatedAt = parsed.sourceUpdatedAt;
+        items = parsed.items;
+    } else {
+        console.warn(
+            `[FinAi Capital Sync] Direct fetch returned HTTP ${response.status}; falling back to https://finaiworkspace.com/api/halkarz-capital ...`
+        );
+        const fallbackRes = await fetch("https://finaiworkspace.com/api/halkarz-capital", {
+            headers: {
+                "User-Agent": "FinAi-Capital-Sync/1.0",
+                Accept: "application/json",
+            },
+            signal: AbortSignal.timeout(20000),
+        });
+        if (!fallbackRes.ok) {
+            throw new Error(
+                `HTTP ${response.status} from ${SOURCE_URL} and HTTP ${fallbackRes.status} from fallback API`
+            );
+        }
+        const fallbackJson = await fallbackRes.json();
+        items = Array.isArray(fallbackJson?.data) ? fallbackJson.data : [];
+        sourceUpdatedAt = fallbackJson?.sourceUpdatedAt || fallbackJson?.updatedAt || null;
+    }
 
     if (items.length < 10) {
         throw new Error(
