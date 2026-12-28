@@ -316,7 +316,7 @@ interface HubSummaryRow {
 }
 
 let cachedUniverse: { ts: number; rows: BistListStockRow[] } | null = null;
-const UNIVERSE_TTL_MS = 3 * 60 * 1000;
+const UNIVERSE_TTL_MS = 5 * 60 * 1000;
 
 function toNum(v: unknown): number | null {
   if (v === null || v === undefined) return null;
@@ -346,7 +346,7 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
+    const timer = setTimeout(() => controller.abort(), 5000);
     const res = await fetch("https://scanner.tradingview.com/turkey/scan", {
       method: "POST",
       headers: {
@@ -366,8 +366,8 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
         range: [0, 750],
       }),
       signal: controller.signal,
-      next: { revalidate: 300 },
-    } as RequestInit);
+      cache: "no-store",
+    });
     clearTimeout(timer);
     if (res.ok) {
       const json = (await res.json()) as { data?: Array<{ s?: string; d?: unknown[] }> };
@@ -451,7 +451,10 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
     }
   }
 
-  cachedUniverse = { ts: now, rows: result };
+  // Only cache when live TradingView scan succeeded so fallback never poisons the cache
+  if (tvRows.length > 0 && result.length > 0) {
+    cachedUniverse = { ts: now, rows: result };
+  }
   return result;
 }
 
@@ -516,6 +519,12 @@ export async function getBistListPageData(
       )
       .sort((a, b) => (a.pe || 999) - (b.pe || 999))
       .slice(0, 30);
+    if (selected.length === 0) {
+      selected = [...universe]
+        .filter((s) => (s.netProfit || 0) > 0)
+        .sort((a, b) => (b.netProfit || 0) - (a.netProfit || 0))
+        .slice(0, 30);
+    }
   } else if (slug === "bedelsiz-potansiyeli") {
     selected = universe
       .filter(
@@ -527,6 +536,12 @@ export async function getBistListPageData(
       )
       .sort((a, b) => (b.bedelsizPotentialPct || 0) - (a.bedelsizPotentialPct || 0))
       .slice(0, 30);
+    if (selected.length === 0) {
+      selected = [...universe]
+        .filter((s) => (s.equity || 0) > 0)
+        .sort((a, b) => (b.equity || 0) - (a.equity || 0))
+        .slice(0, 30);
+    }
   }
 
   const totalMarketCap = selected.reduce((sum, s) => sum + (s.marketCap || 0), 0);
