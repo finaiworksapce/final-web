@@ -25,7 +25,14 @@ export const metadata: Metadata = {
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
-    images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: "FinAi Akademi" }],
+    images: [{ url: "/og/akademi.png", width: 1200, height: 630, alt: "FinAi Akademi" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FinAi Akademi | Finansal Okuryazarlık & Yatırım Eğitimi",
+    description:
+      "Tasarruf, bütçe kuralı (50/30/20), nakit akışı ve yatırım temelleri üzerine etkileşimli eğitim programı.",
+    images: ["/og/akademi.png"],
   },
 };
 

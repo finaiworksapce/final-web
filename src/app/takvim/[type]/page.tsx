@@ -137,6 +137,14 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   },
 };
 
+const TAKVIM_OG_MAP: Record<TakvimSlug, string> = {
+  temettu: "/og/temettu-takvimi.png",
+  bilanco: "/og/bilanco-takvimi.png",
+  "halka-arz": "/og/halka-arz.png",
+  "sermaye-artirimi": "/og/sermaye-artirimi.png",
+  ekonomi: "/og/ekonomi-takvimi.png",
+};
+
 export function generateStaticParams() {
   return (Object.keys(TAKVIM_CONFIG) as TakvimSlug[]).map((type) => ({ type }));
 }
@@ -162,7 +170,13 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "website",
-      images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: cfg.title }],
+      images: [{ url: TAKVIM_OG_MAP[cfg.slug], width: 1200, height: 630, alt: cfg.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${cfg.title} | FinAI`,
+      description: cfg.description,
+      images: [TAKVIM_OG_MAP[cfg.slug]],
     },
   };
 }

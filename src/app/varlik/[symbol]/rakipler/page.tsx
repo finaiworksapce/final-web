@@ -5,13 +5,17 @@ import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import {
   SEO_STOCK_NAMES,
   extractBilancoSeoSummary,
+  formatCompactTry,
   getPriorityStaticStockSymbols,
   getSymbolCalendarAlerts,
   isNonCorporateInstrument,
   loadStaticBilancoForSeo,
 } from "@/lib/seo-bilanco-helper";
+import { getCanonicalSector } from "@/lib/canonical-sectors";
+import hubSummaryData from "@/data/bilanco-hub-summary.json";
 
 export const revalidate = 3600;
+export const fetchCache = "force-cache";
 
 const BASE_URL = "https://finaiworkspace.com";
 
@@ -86,14 +90,24 @@ export default async function StockRakiplerPage({
     ? extractBilancoSeoSummary(bilancoDataset, fullName)
     : null;
 
+  const canonicalSector = getCanonicalSector(symbol);
+  const allHubRows = ((hubSummaryData as { rows?: Array<{ symbol: string; sector?: string; netProfit?: number | null; revenue?: number | null; equity?: number | null; latestPeriod?: string }> })?.rows || []);
+  const sectorPeers = allHubRows
+    .filter((r) => r.symbol && r.symbol !== symbol && getCanonicalSector(r.symbol).slug === canonicalSector.slug)
+    .sort((a, b) => (b.netProfit || 0) - (a.netProfit || 0))
+    .slice(0, 12);
+  const topPeerSymbols = sectorPeers.slice(0, 5).map((p) => p.symbol).join(", ");
+
   const faqItems = [
     {
       question: `${symbol} hangi sektörde yer alıyor ve en yakın rakipleri hangileri?`,
-      answer: `${fullName} (${symbol}) hissesi ile aynı BIST sektöründe işlem gören benzer şirketlerin piyasa değeri, değerleme çarpanları ve finansal performansları bu sayfada yan yana karşılaştırılmaktadır.`,
+      answer: topPeerSymbols
+        ? `${fullName} (${symbol}), Borsa İstanbul ${canonicalSector.name} sektöründe yer almaktadır. Aynı sektördeki başlıca BIST rakipleri arasında ${topPeerSymbols} bulunmaktadır.`
+        : `${fullName} (${symbol}) hissesi ile aynı BIST sektöründe işlem gören benzer şirketlerin piyasa değeri, değerleme çarpanları ve finansal performansları bu sayfada yan yana karşılaştırılmaktadır.`,
     },
     {
       question: `${symbol} sektör ortalamasına göre ucuz mu pahalı mı nasıl anlaşılır?`,
-      answer: `Şirketin F/K, PD/DD ve FD/FAVÖK oranlarını yukarıdaki tabloda sektör medyanı ve rakipleriyle kıyaslayarak görece iskontolu veya primli işlem görüp görmediğini analiz edebilirsiniz.`,
+      answer: `Şirketin F/K, PD/DD ve FD/FAVÖK oranlarını yukarıdaki tabloda ${canonicalSector.name} sektör medyanı ve rakipleriyle kıyaslayarak görece iskontolu veya primli işlem görüp görmediğini analiz edebilirsiniz.`,
     },
     {
       question: `Sektör karşılaştırması yaparken tek başına F/K oranına bakmak yeterli mi?`,
@@ -146,6 +160,35 @@ export default async function StockRakiplerPage({
         bilancoSummary={summary}
         calendarAlert={calendarAlert}
       />
+
+      {sectorPeers.length > 0 && (
+        <section
+          aria-label={`${symbol} ${canonicalSector.name} Sektör Rakipleri Tablosu`}
+          className="sr-only"
+        >
+          <h2>{fullName} ({symbol}) — {canonicalSector.name} Sektörü Rakipleri</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Rakip Hisse</th>
+                <th>Son Dönem</th>
+                <th>Net Kâr</th>
+                <th>Özsermaye</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sectorPeers.map((peer) => (
+                <tr key={peer.symbol}>
+                  <td>{peer.symbol}</td>
+                  <td>{peer.latestPeriod || "-"}</td>
+                  <td>{formatCompactTry(peer.netProfit)}</td>
+                  <td>{formatCompactTry(peer.equity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </AdaptiveAppShell>
   );
 }

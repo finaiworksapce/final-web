@@ -43,7 +43,13 @@ export async function generateMetadata({
       siteName: "FinAI",
       locale: "tr_TR",
       type: "article",
-      images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: topic.title }],
+      images: [{ url: "/og/akademi.png", width: 1200, height: 630, alt: topic.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | FinAI`,
+      description,
+      images: ["/og/akademi.png"],
     },
   };
 }

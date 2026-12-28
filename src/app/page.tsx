@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     absolute: "FinAI | Borsa İstanbul (BIST) Portföy Takibi & Analiz",
   },
   description:
-    "Borsa İstanbul hisselerinizi canlı seans verileri, kâr/zarar ve maliyet analiziyle tek ekranda takip edin. FinAI ile KAP bildirimlerini yapay zekâ destekli analizlerle inceleyin.",
+    "Borsa İstanbul hisselerinizi canlı seans verileri, kâr/zarar, maliyet analizi ve yapay zekâ destekli KAP bildirimleriyle tek ekranda takip edin.",
   alternates: {
     canonical: "https://finaiworkspace.com/",
   },

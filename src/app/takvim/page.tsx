@@ -8,6 +8,7 @@ import { GET as getCapitalIncreases } from "@/app/api/halkarz-capital/route";
 import { getScheduledEarningsFeed } from "@/lib/earnings-calendar-feed";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import CalendarPageClient from "@/components/calendar/CalendarPageClient";
+import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
 import {
   getCapitalPhase,
   getEconomicImpactLevel,
@@ -52,7 +53,32 @@ export const metadata: Metadata = {
     type: "website",
     images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: "FinAI BIST Piyasa Takvimi" }],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "2027 BIST Piyasa Takvimi: Bilanço, Temettü ve Arz | FinAI",
+    description:
+      "BIST bilanço, temettü, halka arz, sermaye artırımı ve ekonomik veri takvimi tek ekranda.",
+    images: ["/og-finai.png"],
+  },
 };
+
+const GENEL_TAKVIM_FAQ = [
+  {
+    question: "2027 Borsa İstanbul Piyasa Takvimi hangi verileri kapsar?",
+    answer:
+      "FinAI Genel Piyasa Takvimi; BIST şirketlerinin beklenen bilanço tarihleri, kesinleşen nakit temettü ödemeleri, SPK onaylı halka arzlar, bedelsiz/bedelli sermaye artırımları ile TCMB, TÜİK ve Fed ekonomik veri açıklamalarını tek ekranda birleştirir.",
+  },
+  {
+    question: "Sadece temettü veya sadece bedelsiz sermaye artırımı takvimini nasıl görürüm?",
+    answer:
+      "Üstteki sekmelerden veya sayfadaki özet kartlardan doğrudan Temettü Takvimi, Sermaye Artırımı Takvimi, Bilanço Takvimi, Halka Arz Takvimi veya Ekonomik Takvim sayfalarına tek tıkla geçebilirsiniz.",
+  },
+  {
+    question: "Takvimdeki tarihler ne sıklıkla güncellenir?",
+    answer:
+      "KAP bildirimleri, SPK haftalık bültenleri ve küresel ekonomik veri akışı doğrultusunda takvim kayıtları gün içinde düzenli olarak yenilenir.",
+  },
+];
 
 export default async function TakvimPage() {
   const [earnings, dividends, ipos, economicEvents, capitalIncreases] = await Promise.all([
@@ -145,9 +171,14 @@ export default async function TakvimPage() {
         className="w-full px-4 sm:px-6 md:px-8 pt-2 pb-10"
       >
         <div className="w-full bg-gradient-to-r from-[#02041A] via-[#040989] to-[#0E1E38] border border-blue-900/50 rounded-3xl p-5 sm:p-7 shadow-xl space-y-4 text-white">
-          <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-            Bu Hafta Borsa İstanbul ve Piyasalarda Öne Çıkanlar
-          </h2>
+          <div className="space-y-1">
+            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+              Bu Hafta Borsa İstanbul ve Piyasalarda Öne Çıkanlar
+            </h2>
+            <p className="text-xs text-blue-100/80">
+              Bilanço açıklamaları, kesinleşen nakit temettü ödemeleri, SPK onaylı sermaye artırımları, halka arzlar ve yüksek önemli makroekonomik veriler tek özette.
+            </p>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {weeklyCards.map((c) => (
               <Link
@@ -167,6 +198,11 @@ export default async function TakvimPage() {
           </div>
         </div>
       </section>
+
+      <FinAiFaqAccordion
+        title="BIST Piyasa Takvimi Hakkında Sıkça Sorulan Sorular"
+        items={GENEL_TAKVIM_FAQ}
+      />
     </AdaptiveAppShell>
   );
 }

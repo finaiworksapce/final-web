@@ -20,7 +20,14 @@ export const metadata: Metadata = {
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
-    images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: "FinAI Piyasa Haberleri" }],
+    images: [{ url: "/og/haberler.png", width: 1200, height: 630, alt: "FinAI Piyasa Haberleri" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Son Dakika Borsa İstanbul ve Ekonomi Haberleri 2027 | FinAI",
+    description:
+      "Borsa İstanbul, ekonomi, şirket haberleri, emtia ve küresel piyasalardan son dakika haber akışı.",
+    images: ["/og/haberler.png"],
   },
 };
 

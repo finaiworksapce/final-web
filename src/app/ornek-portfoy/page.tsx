@@ -20,7 +20,14 @@ export const metadata: Metadata = {
     siteName: "FinAI",
     locale: "tr_TR",
     type: "website",
-    images: [{ url: "/og-finai.png", width: 1200, height: 630, alt: "FinAI Örnek Portföy" }],
+    images: [{ url: "/og/ornek-portfoy.png", width: 1200, height: 630, alt: "FinAI Örnek Portföy" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "2027 Örnek Yatırım, Temettü ve Fon Portföyü Dağılımı | FinAI",
+    description:
+      "BIST hisse, temettü ve yatırım fonu örnek portföy dağılımı simülasyonu.",
+    images: ["/og/ornek-portfoy.png"],
   },
 };
 
