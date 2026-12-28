@@ -82,16 +82,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : `${symbol} Canlı Fiyatı ve Piyasa Grafiği`;
     description = `${fullName} (${symbol}) canlı piyasa fiyatı, anlık değişim grafiği ve teknik piyasa verileri FinAi'da.`.slice(0, 155);
   } else {
-    const shortName = cleanCompanyName.length > 22
+    const shortName = cleanCompanyName.length > 18
       ? cleanCompanyName.split(' ').slice(0, 2).join(' ')
       : cleanCompanyName;
     title = shortName && shortName.toUpperCase() !== symbol
-      ? `${symbol} Hisse Fiyatı ve Grafik (${shortName})`
-      : `${symbol} Hisse Fiyatı, Canlı Grafik ve Analiz`;
+      ? `${symbol} Hisse Fiyatı, Grafik ve Yorum (${shortName})`
+      : `${symbol} Hisse Fiyatı, Canlı Grafik ve Yorum`;
     const subject = fullName === symbol ? `${symbol} hissesi` : `${fullName} (${symbol})`;
     description = bilancoSummary
       ? bilancoSummary.metaDescription.slice(0, 155)
-      : `${subject} canlı hisse fiyatı, anlık grafik, değerleme çarpanları (F/K, PD/DD) ve yapay zekâ destekli şirket analizi FinAI'da.`.slice(0, 155);
+      : `${subject} canlı hisse fiyatı, grafik, temel yorum, F/K ve PD/DD çarpanları ile güncel şirket verileri FinAI'da.`.slice(0, 155);
   }
 
   const socialTitle = `${title} | FinAI`;

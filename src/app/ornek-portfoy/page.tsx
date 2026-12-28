@@ -8,14 +8,14 @@ export const revalidate = 3600;
 const baseUrl = "https://finaiworkspace.com";
 
 export const metadata: Metadata = {
-  title: "2027 Örnek BIST Portföyü: Sana Özel Dağılım",
+  title: "2027 Örnek Yatırım, Temettü ve Fon Portföyü Dağılımı",
   description:
-    "Muhafazakâr, dengeli ve büyüme odaklı örnek yatırım portföylerini inceleyin; 10 soruda risk profilinize uygun BIST hisse ve fon dağılımını görün.",
+    "Risk profilinize göre örnek yatırım portföyü, örnek temettü portföyü ve fon dağılımını 10 soruda ücretsiz simüle edin.",
   alternates: { canonical: `${baseUrl}/ornek-portfoy` },
   openGraph: {
-    title: "2027 Örnek BIST Portföyü: Sana Özel Dağılım | FinAI",
+    title: "2027 Örnek Yatırım, Temettü ve Fon Portföyü Dağılımı | FinAI",
     description:
-      "BIST hisse, fon ve varlık dağılımı örnek portföy simülasyonu.",
+      "BIST hisse, temettü ve yatırım fonu örnek portföy dağılımı simülasyonu.",
     url: `${baseUrl}/ornek-portfoy`,
     siteName: "FinAI",
     locale: "tr_TR",

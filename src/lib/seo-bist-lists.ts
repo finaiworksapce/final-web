@@ -136,10 +136,10 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     slug: "bist-30",
     shortLabel: "BIST 30",
     badge: "Borsa İstanbul Ana Endeks",
-    h1: "BIST 30 Hisseleri (2027) — Canlı Fiyatlar, Çarpanlar ve Bilançolar",
+    h1: "BIST 30 Hisseleri Hangileri? (2027 Canlı Fiyatlar ve F/K)",
     subtitle:
       "Borsa İstanbul'da piyasa değeri ve işlem hacmi en yüksek 30 lokomotif şirketin canlı fiyatları, F/K ve PD/DD oranları ile güncel bilanço özetleri.",
-    seoTitle: "BIST 30 Hisseleri 2027: Canlı Fiyatlar ve F/K",
+    seoTitle: "BIST 30 Hisseleri Hangileri? (2027 Canlı Liste)",
     seoDescription:
       "2027 BIST 30 hisseleri tam listesi. Borsa İstanbul'un en büyük 30 şirketinin canlı fiyatları, günlük değişimi, F/K, PD/DD ve bilanço verileri.",
     highlightColumnLabel: "Piyasa Değeri",
@@ -167,10 +167,10 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     slug: "bist-100",
     shortLabel: "BIST 100",
     badge: "Borsa İstanbul Gösterge Endeks",
-    h1: "BIST 100 Hisseleri (2027) — Tam Liste, Canlı Fiyatlar ve Çarpanlar",
+    h1: "BIST 100 Hisseleri Hangileri? (2027 Tam Liste ve Çarpanlar)",
     subtitle:
       "Borsa İstanbul'un ana gösterge endeksinde öne çıkan en büyük 100 şirketin canlı seans verileri, değerleme çarpanları ve bilanço bağlantıları.",
-    seoTitle: "BIST 100 Hisseleri 2027: Tam Liste ve Çarpanlar",
+    seoTitle: "BIST 100 Hisseleri Hangileri? (2027 Tam Liste)",
     seoDescription:
       "2027 BIST 100 hisseleri tam listesi. Piyasa değerine göre sıralı 100 Borsa İstanbul şirketinin canlı fiyatları, yıllık getirisi, F/K ve PD/DD oranları.",
     highlightColumnLabel: "Piyasa Değeri",
@@ -198,10 +198,10 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     slug: "temettu-25",
     shortLabel: "Temettü 25",
     badge: "Düzenli Nakit Temettü",
-    h1: "BIST Temettü 25 Hisseleri (2027) — En Yüksek Temettü Verimli Şirketler",
+    h1: "BIST Temettü 25 — 2027 En Yüksek Temettü Veren Hisseler",
     subtitle:
       "Düzenli kâr payı dağıtan ve temettü verimi en yüksek 25 Borsa İstanbul şirketinin güncel temettü verimleri, çarpanları ve ödeme geçmişleri.",
-    seoTitle: "BIST Temettü 25 Hisseleri 2027: Verim ve Ödemeler",
+    seoTitle: "2027 En Yüksek Temettü Veren Hisseler (Temettü 25)",
     seoDescription:
       "2027 BIST Temettü 25 hisseleri ve en yüksek temettü verimli Borsa İstanbul şirketleri. Güncel temettü verimi %, F/K oranları ve ödeme geçmişleri.",
     highlightColumnLabel: "Temettü Verimi",
@@ -229,10 +229,10 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     slug: "en-ucuz-hisseler",
     shortLabel: "En Ucuz Hisseler",
     badge: "Düşük F/K & PD/DD Tarama",
-    h1: "En Ucuz BIST Hisseleri (2027) — En Düşük F/K ve PD/DD Oranlı Şirketler",
+    h1: "BIST'te En Ucuz Hisseler Hangileri? (2027 Düşük F/K ve PD/DD)",
     subtitle:
       "Kâr açıklayan Borsa İstanbul şirketleri arasında fiyat/kazanç (F/K) ve piyasa değeri/defter değeri (PD/DD) çarpanlarına göre en iskontolu görünen 30 hisse.",
-    seoTitle: "En Ucuz BIST Hisseleri 2027: Düşük F/K ve PD/DD",
+    seoTitle: "BIST En Ucuz Hisseler Hangileri? (2027 Düşük F/K)",
     seoDescription:
       "2027 yılı en düşük F/K ve PD/DD oranına sahip ucuz BIST hisseleri listesi. Kâr üreten iskontolu Borsa İstanbul şirketlerinin canlı çarpanları.",
     highlightColumnLabel: "F/K Oranı",
@@ -260,10 +260,10 @@ export const SEO_BIST_LISTS: readonly BistListDefinition[] = [
     slug: "bedelsiz-potansiyeli",
     shortLabel: "Bedelsiz Potansiyeli",
     badge: "Özsermaye / Sermaye Gücü",
-    h1: "Bedelsiz Potansiyeli En Yüksek Hisseler (2027) — Özsermaye Sıralaması",
+    h1: "Bedelsiz Potansiyeli En Yüksek Hisseler (2027 Güncel Liste)",
     subtitle:
       "Ödenmiş sermayesine kıyasla özsermaye ve yedek akçe birikimi en yüksek olan Borsa İstanbul şirketlerinin güncel bedelsiz potansiyeli tablosu.",
-    seoTitle: "Bedelsiz Potansiyeli En Yüksek Hisseler (2027)",
+    seoTitle: "Bedelsiz Bölünecek ve Potansiyeli Yüksek Hisseler",
     seoDescription:
       "2027 bedelsiz sermaye artırımı potansiyeli en yüksek BIST hisseleri. Özsermaye / ödenmiş sermaye oranına göre sıralı şirketler ve güncel fiyatlar.",
     highlightColumnLabel: "Bedelsiz Potansiyeli",

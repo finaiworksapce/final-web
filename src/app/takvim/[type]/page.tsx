@@ -108,32 +108,32 @@ const TAKVIM_CONFIG: Record<TakvimSlug, TakvimMetaConfig> = {
   temettu: {
     slug: "temettu",
     tab: "dividends",
-    title: "2027 Temettü Takvimi: Tarihler ve Verim Oranları",
+    title: "2027 Temettü Verecek Hisseler ve Takvim Tarihleri",
     description:
-      "Borsa İstanbul şirketlerinin 2027 temettü dağıtım tarihleri, en yüksek temettü verimi oranları ve hisse başı brüt/net nakit tutarları tek tabloda.",
+      "2027 temettü verecek hisseler, kesinleşen temettü tarihleri, en yüksek temettü verimi oranları ve hisse başı net kâr payı tutarları tek tabloda.",
     widgetCategory: "temettu",
   },
   bilanco: {
     slug: "bilanco",
     tab: "earnings",
-    title: "2027 Bilanço Takvimi: BIST Açıklama Tarihleri",
+    title: "2027 Bilanço Tarihleri: Hangi Hisse Ne Zaman?",
     description:
       "Borsa İstanbul şirketlerinin 2026 yıl sonu ve 2027 bilanço açıklama tarihleri, son açıklanan bilançolar, net kâr artışları ve resmi mali tablolar.",
   },
   "halka-arz": {
     slug: "halka-arz",
     tab: "ipo",
-    title: "2027 Halka Arz Takvimi: SPK Onaylı Yeni Arzlar",
+    title: "2027 Halka Arz Takvimi: Halka Arz Olacak Şirketler",
     description:
-      "2027 SPK onaylı güncel halka arzlar, talep toplama tarihleri, halka arz fiyatları, lot dağılımı ve borsada işlem başlangıç takvimi.",
+      "Bu hafta halka arz var mı? 2027 SPK onaylı halka arz olacak şirketler, talep toplama tarihleri, halka arz fiyatları ve lot dağılımı listesi.",
     widgetCategory: "halka-arz",
   },
   "sermaye-artirimi": {
     slug: "sermaye-artirimi",
     tab: "capital",
-    title: "2027 Bedelsiz ve Bedelli Sermaye Artırımı Takvimi",
+    title: "2027 Bedelsiz Bölünecek Hisseler ve Sermaye Artırımı",
     description:
-      "2027 Borsa İstanbul bedelsiz, bedelli ve tahsisli sermaye artırımı başvuruları, oranları, rüçhan tutarları ve SPK onay tarihleri tek ekranda.",
+      "2027 bedelsiz ve bedelli sermaye artırımı yapacak şirketler, bölünme oranları, rüçhan tutarları ve SPK onay tarihleri FinAI takviminde.",
   },
 };
 
