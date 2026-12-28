@@ -366,7 +366,6 @@ async function getBistUniverse(): Promise<BistListStockRow[]> {
         range: [0, 750],
       }),
       signal: controller.signal,
-      cache: "no-store",
     });
     clearTimeout(timer);
     if (res.ok) {
