@@ -18,7 +18,13 @@ import { NavKapEmblem } from "@/components/layout/SidebarNavIcons";
 
 type KapTab = "all" | "portfolio" | "favorites";
 
-export function DashboardKapFeedWidget() {
+export interface DashboardKapFeedWidgetProps {
+  compact?: boolean;
+}
+
+export function DashboardKapFeedWidget({
+  compact = false,
+}: DashboardKapFeedWidgetProps) {
   const {
     watchlistSymbolSet,
     portfolioSymbolSet,
@@ -164,23 +170,20 @@ export function DashboardKapFeedWidget() {
   ];
 
   return (
-    <div className="bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px] group relative overflow-hidden">
+    <div
+      className={`bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden ${
+        compact
+          ? "h-[250px] min-[360px]:h-[260px] xl:h-[270px] 2xl:h-[280px]"
+          : "h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px]"
+      }`}
+    >
       {/* 1. Üst Başlık & Sekmeler */}
       <div className="relative z-10 shrink-0">
         <div className="flex items-center justify-between pb-2.5 border-b border-[#D6E4FF]/50 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#D6E4FF]/30 dark:bg-white/10 border border-[#D6E4FF]/60 dark:border-white/15 flex items-center justify-center text-[#040989] dark:text-[#93C5FD] shrink-0">
-              <NavKapEmblem className="w-4 h-4" />
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-                KAP Haber Akışı & Takip
-              </h3>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Canlı
-              </span>
-            </div>
+            <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
+              KAP Haber Akışı & Takip
+            </h3>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -204,7 +207,7 @@ export function DashboardKapFeedWidget() {
         </div>
 
         {/* Filtre Sekmeleri: Önemli KAP | Portföyüm | Favorilerim */}
-        <div className="flex items-center gap-1 min-[360px]:gap-1.5 overflow-x-auto py-2 min-[360px]:py-2.5 custom-scrollbar">
+        <div className={`flex items-center gap-1 min-[360px]:gap-1.5 overflow-x-auto custom-scrollbar ${compact ? "py-1.5" : "py-2 min-[360px]:py-2.5"}`}>
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -267,13 +270,17 @@ export function DashboardKapFeedWidget() {
                 <div
                   key={item.id}
                   onClick={() => setSelected(item)}
-                  className="flex items-center justify-between gap-2.5 py-2 px-1.5 hover:bg-[#D6E4FF]/25 dark:hover:bg-white/5 rounded-xl transition-colors cursor-pointer group/row"
+                  className={`flex items-center justify-between gap-2 px-1.5 hover:bg-[#D6E4FF]/25 dark:hover:bg-white/5 rounded-xl transition-colors cursor-pointer group/row ${
+                    compact ? "py-1.5" : "py-2"
+                  }`}
                 >
                   {/* Sol: Logo */}
-                  <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <StockLogo
                       symbol={primarySymbol}
-                      className="w-8 h-8 ring-1 ring-slate-200/80 dark:ring-white/15 shadow-xs shrink-0"
+                      className={`${
+                        compact ? "w-7 h-7" : "w-8 h-8"
+                      } ring-1 ring-slate-200/80 dark:ring-white/15 shadow-xs shrink-0`}
                     />
                   </div>
 

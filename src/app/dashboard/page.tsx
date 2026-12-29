@@ -14,7 +14,6 @@ import { FinAiAkademiWidget } from "@/components/dashboard/FinAiAkademiWidget";
 import { DashboardKapFeedWidget } from "@/components/dashboard/DashboardKapFeedWidget";
 import { DailyAgendaWidget } from "@/components/dashboard/DailyAgendaWidget";
 import { LatestNewsWidget } from "@/components/dashboard/LatestNewsWidget";
-import { WatchlistSummaryWidget } from "@/components/dashboard/WatchlistSummaryWidget";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import Link from "next/link";
 
@@ -238,24 +237,19 @@ export default function DashboardPage() {
                             <div id="finai-widget-allocation" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-3 2xl:col-span-3">
                                 <DynamicAssetAllocationContainer />
                             </div>
-                            <div id="finai-widget-academy" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-4 2xl:col-span-4">
-                                <FinAiAkademiWidget />
+                            <div id="finai-widget-kap-feed" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-4 2xl:col-span-4">
+                                <DashboardKapFeedWidget compact />
                             </div>
                         </div>
                     )}
 
-                    {/* 1.5. FAVORİ TAKİP RADARI (%100) */}
-                    <div id="finai-widget-watchlist" className="w-full">
-                        <WatchlistSummaryWidget />
-                    </div>
-
-                    {/* 2. İKİNCİ BÖLÜM: KAP HABER AKIŞI & FAVORİ TAKİP (%58) & GÜNLÜK AJANDA (%42) */}
+                    {/* 2. İKİNCİ BÖLÜM: GÜNLÜK AJANDA (%42) & FİNAİ AKADEMİ (%58) */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 xl:gap-6 items-stretch w-full">
-                        <div id="finai-widget-kap-feed" className="flex flex-col min-w-0 lg:col-span-7">
-                            <DashboardKapFeedWidget />
-                        </div>
                         <div id="finai-widget-agenda" className="flex flex-col min-w-0 lg:col-span-5">
                             <DailyAgendaWidget />
+                        </div>
+                        <div id="finai-widget-academy" className="flex flex-col min-w-0 lg:col-span-7">
+                            <FinAiAkademiWidget expanded />
                         </div>
                     </div>
 

@@ -88,24 +88,24 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         placement: "bottom",
       },
       {
-        element: "#finai-widget-academy",
-        title: "Finansal Okuryazarlık & Akademi",
-        description:
-          "Bütçe yönetiminden hisse senedi ve şirket ortaklığına uzanan adım adım interaktif eğitim haritandır. Her hafta yeni bir modülü tamamlayarak finansal okuryazarlığını geliştirebilir ve tasarruflarını bilinçli yatırımlara dönüştürmeyi öğrenebilirsin.",
-        placement: "left",
-      },
-      {
         element: "#finai-widget-kap-feed",
         title: "Canlı KAP Akışı & Favori Takip",
         description:
           "Borsa İstanbul şirketlerinin resmi KAP bildirimlerini canlı olarak buradan izleyebilir, portföyündeki veya favorilere eklediğin hisselerin kritik açıklamalarını anında okuyabilirsin. Herhangi bir bildirime tıkladığında resmi metin ve tablolar doğrudan açılır.",
-        placement: "right",
+        placement: "left",
       },
       {
         element: "#finai-widget-agenda",
         title: "Günlük Ajanda & Kritik Gelişmeler",
         description:
           "Takvim sayfandaki bugün içerisinde açıklanacak önemli şirket ve ekonomi gelişmelerini senin için bu kısımda kısayol olarak özetler. Takip ettiğin şirketlerin bugünkü bilanço açıklamaları, temettü ödemeleri veya kritik KAP bildirimleri doğrudan bu karta düşer. Detaylı takvime gitmeden günün en kritik olaylarını anında yakalamanı sağlar.",
+        placement: "right",
+      },
+      {
+        element: "#finai-widget-academy",
+        title: "Finansal Okuryazarlık & Akademi",
+        description:
+          "Bütçe yönetiminden hisse senedi ve şirket ortaklığına uzanan adım adım interaktif eğitim haritandır. Her hafta yeni bir modülü tamamlayarak finansal okuryazarlığını geliştirebilir ve tasarruflarını bilinçli yatırımlara dönüştürmeyi öğrenebilirsin.",
         placement: "left",
       },
       {

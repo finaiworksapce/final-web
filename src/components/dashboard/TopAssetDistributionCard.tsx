@@ -167,9 +167,6 @@ export function TopAssetDistributionCard() {
             {/* 1. Üst Başlık */}
             <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/50">
                 <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-[#D6E4FF]/30 border border-[#D6E4FF]/60 flex items-center justify-center text-[#040989] shrink-0">
-                        <PieChart className="w-3.5 h-3.5 text-[#040989]" />
-                    </div>
                     <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] tracking-tight">
                         Varlık Dağılımı
                     </h3>
