@@ -6,6 +6,8 @@ on:
     - cron: "59 20 * * *"
     # 18:00 UTC (21:00 TRT, Hafta içi günde 1 kez) — KAP sonrası bilanço & SEO sayfa tazeleme
     - cron: "0 18 * * 1-5"
+    # 06:00–19:00 UTC (09:00–22:00 TRT, Hafta içi saat başı) — Mynet KAP File Storage senkronizasyonu
+    - cron: "0 6-19 * * 1-5"
   workflow_dispatch:
     inputs:
       endpoint:
@@ -15,6 +17,7 @@ on:
         options:
           - /api/cron/daily-snapshot
           - /api/cron/bilanco-seo-sync
+          - /api/cron/sync-mynet-kap
 
 jobs:
   trigger-cron:
@@ -60,6 +63,9 @@ jobs:
               ;;
             "0 18 * * 1-5")
               call_endpoint "/api/cron/bilanco-seo-sync"
+              ;;
+            "0 6-19 * * 1-5")
+              call_endpoint "/api/cron/sync-mynet-kap"
               ;;
             *)
               echo "Bilinmeyen schedule: ${{ github.event.schedule }}"
