@@ -57,7 +57,7 @@ type DateRangeKey = 'all' | 'today' | '7d' | '30d';
 const ITEMS_PER_PAGE = 25;
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
   { key: 'all', label: 'Tümü' },
-  { key: 'today', label: 'Bugün' },
+  { key: 'today', label: 'Son 24 Saat' },
   { key: '7d', label: 'Son 7 Gün' },
   { key: '30d', label: 'Son 30 Gün' },
 ];
@@ -163,6 +163,8 @@ export default function KapFeedPageClient() {
   // Selected disclosure detail reader + mobile modal state
   const [selectedItem, setSelectedItem] = useState<MynetKapItem | null>(null);
   const [pendingUrlKapId, setPendingUrlKapId] = useState<string | null>(null);
+  const pendingUrlKapIdRef = useRef<string | null>(null);
+  const pinnedKapIdRef = useRef<string | null>(null);
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [detail, setDetail] = useState<KapDetailResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -217,7 +219,9 @@ export default function KapFeedPageClient() {
       setPage(pageParam);
     }
     if (idParam && /^(?:[a-f0-9]{24}|\d{5,12})$/i.test(idParam.trim())) {
-      setPendingUrlKapId(idParam.trim());
+      const cleanId = idParam.trim();
+      pendingUrlKapIdRef.current = cleanId;
+      setPendingUrlKapId(cleanId);
     }
     setHydrated(true);
   }, []);
@@ -265,18 +269,37 @@ export default function KapFeedPageClient() {
     };
   }, [isCatOpen, mobileModalOpen]);
 
-  // Lock BOTH <html> and <body> scroll when mobile detail sheet is open (eliminates double scrollbars!)
+  // Hard-lock background scroll (including wheel over modal header/backdrop) when mobile sheet is open
   useEffect(() => {
-    if (!mobileModalOpen || typeof document === 'undefined') return;
+    if (!mobileModalOpen || typeof document === 'undefined' || typeof window === 'undefined') return;
+    const scrollY = window.scrollY;
     const html = document.documentElement;
     const body = document.body;
     const prevHtmlOverflow = html.style.overflow;
     const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+
     html.style.overflow = 'hidden';
     body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+
     return () => {
       html.style.overflow = prevHtmlOverflow;
       body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      window.scrollTo(0, scrollY);
     };
   }, [mobileModalOpen]);
 
@@ -308,7 +331,8 @@ export default function KapFeedPageClient() {
         if (dateRange !== 'all') params.set('range', dateRange);
         if (selectedMonth !== 'all') params.set('month', selectedMonth);
         if (appliedQuery.trim()) params.set('q', appliedQuery.trim());
-        if (pendingUrlKapId) params.set('id', pendingUrlKapId);
+        const requestedId = pendingUrlKapIdRef.current;
+        if (requestedId) params.set('id', requestedId);
         if (forceRefresh) {
           params.set('refresh', '1');
           params.set('nocache', '1');
@@ -356,21 +380,30 @@ export default function KapFeedPageClient() {
           }
         }
 
-        setSelectedItem((prev) => {
-          if (pendingUrlKapId) {
-            const fromPage = list.find((x) => x.id === pendingUrlKapId);
-            const resolved = fromPage || pinnedItem;
-            setPendingUrlKapId(null);
-            if (resolved) {
-              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                setMobileModalOpen(true);
-              }
-              return resolved;
+        if (requestedId) {
+          pendingUrlKapIdRef.current = null;
+          setPendingUrlKapId(null);
+          const fromPage = list.find((x) => x.id === requestedId);
+          const resolved = fromPage || pinnedItem;
+          if (resolved) {
+            pinnedKapIdRef.current = resolved.id;
+            setSelectedItem(resolved);
+            if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+              setMobileModalOpen(true);
             }
+          } else {
+            pinnedKapIdRef.current = null;
+            setSelectedItem(list[0] || null);
           }
-          if (prev && list.some((x) => x.id === prev.id)) return prev;
-          return list[0] || null;
-        });
+        } else {
+          setSelectedItem((prev) => {
+            if (prev && (list.some((x) => x.id === prev.id) || (pinnedKapIdRef.current && prev.id === pinnedKapIdRef.current))) {
+              return prev;
+            }
+            pinnedKapIdRef.current = null;
+            return list[0] || null;
+          });
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setError(err instanceof Error ? err.message : 'KAP akışına erişilemedi.');
@@ -387,7 +420,6 @@ export default function KapFeedPageClient() {
       dateRange,
       selectedMonth,
       appliedQuery,
-      pendingUrlKapId,
       showRefreshNotice,
       fetchWithTransientRetry,
     ]
@@ -455,7 +487,7 @@ export default function KapFeedPageClient() {
       setDetailLoading(true);
       setDetailError(null);
       try {
-        const res = await fetchWithTransientRetry(`/api/finai/kap-feed/${kapId}?v=7`, {
+        const res = await fetchWithTransientRetry(`/api/finai/kap-feed/${kapId}?v=8`, {
           signal: controller.signal,
         });
         const json = (await res.json().catch(() => null)) as any;
@@ -491,6 +523,7 @@ export default function KapFeedPageClient() {
   }, [selectedItem, detailRetryTick, fetchWithTransientRetry]);
 
   const handleSelectItem = useCallback((item: MynetKapItem) => {
+    pinnedKapIdRef.current = null;
     setSelectedItem(item);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setMobileModalOpen(true);
@@ -498,6 +531,7 @@ export default function KapFeedPageClient() {
   }, []);
 
   const applyTickerFilter = useCallback((sym: string) => {
+    pinnedKapIdRef.current = null;
     setSearchInput(sym);
     setAppliedQuery(sym);
     setSelectedCategory('all');
@@ -541,6 +575,7 @@ export default function KapFeedPageClient() {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      timeZone: 'Europe/Istanbul',
     });
   };
 
@@ -1430,7 +1465,7 @@ export default function KapFeedPageClient() {
       {/* MOBİL / TABLET (<1024px, 700px FinAi Mobil Standardı): Tek Scroll + Önceki/Sonraki Geçişli Tam Ekran Detay Modalı */}
       {mobileModalOpen && selectedItem && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-slate-950/65 backdrop-blur-[2px] flex flex-col"
+          className="fixed inset-0 z-50 lg:hidden bg-slate-950/65 backdrop-blur-[2px] flex flex-col overscroll-none"
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.header}

@@ -443,13 +443,10 @@ interface CachedArchiveView {
 }
 
 const monthMemoryCache = new Map<string, CachedMonth>();
-const inFlightMonthPromises = new Map<string, Promise<MynetKapItem[]>>();
 let indexMemoryCache: { data: KapArchiveIndex; fetchedAt: number } | null = null;
-let inFlightIndexPromise: Promise<KapArchiveIndex | null> | null = null;
 let archiveViewCache: CachedArchiveView | null = null;
 
 const detailMemoryCache = new Map<string, { data: KapDetailResult; fetchedAt: number }>();
-const inFlightDetailPromises = new Map<string, Promise<KapDetailResult>>();
 
 const MEMORY_TTL_MS = 2 * 60 * 1000; // 2 minutes
 const DETAIL_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -476,25 +473,16 @@ export async function getKapArchiveIndex(forceRefresh = false): Promise<KapArchi
   if (!forceRefresh && indexMemoryCache && Date.now() - indexMemoryCache.fetchedAt < MEMORY_TTL_MS) {
     return indexMemoryCache.data;
   }
-  if (!forceRefresh && inFlightIndexPromise) {
-    return inFlightIndexPromise;
+  try {
+    const bytes = await storageDownloadBytes(INDEX_PATH, forceRefresh);
+    if (!bytes) return null;
+    const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as KapArchiveIndex;
+    indexMemoryCache = { data: parsed, fetchedAt: Date.now() };
+    return parsed;
+  } catch (err) {
+    console.warn('[KAP Storage Index Read Warning]:', err instanceof Error ? err.message : err);
+    return null;
   }
-  const run = (async () => {
-    try {
-      const bytes = await storageDownloadBytes(INDEX_PATH, forceRefresh);
-      if (!bytes) return null;
-      const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as KapArchiveIndex;
-      indexMemoryCache = { data: parsed, fetchedAt: Date.now() };
-      return parsed;
-    } catch (err) {
-      console.warn('[KAP Storage Index Read Warning]:', err instanceof Error ? err.message : err);
-      return null;
-    } finally {
-      if (!forceRefresh) inFlightIndexPromise = null;
-    }
-  })();
-  if (!forceRefresh) inFlightIndexPromise = run;
-  return run;
 }
 
 export async function getKapMonthItems(monthKey: string, forceRefresh = false): Promise<MynetKapItem[]> {
@@ -502,27 +490,17 @@ export async function getKapMonthItems(monthKey: string, forceRefresh = false): 
   if (!forceRefresh && cached && Date.now() - cached.fetchedAt < MEMORY_TTL_MS) {
     return cached.items;
   }
-  if (!forceRefresh) {
-    const pending = inFlightMonthPromises.get(monthKey);
-    if (pending) return pending;
+  try {
+    const bytes = await storageDownloadBytes(`months/${monthKey}.json.gz`, forceRefresh);
+    if (!bytes) return [];
+    const jsonStr = await gzipDecompressUtf8(bytes);
+    const items = JSON.parse(jsonStr) as MynetKapItem[];
+    monthMemoryCache.set(monthKey, { items, fetchedAt: Date.now() });
+    return items;
+  } catch (err) {
+    console.warn(`[KAP Storage Month Read Warning ${monthKey}]:`, err instanceof Error ? err.message : err);
+    return [];
   }
-  const run = (async () => {
-    try {
-      const bytes = await storageDownloadBytes(`months/${monthKey}.json.gz`, forceRefresh);
-      if (!bytes) return [];
-      const jsonStr = await gzipDecompressUtf8(bytes);
-      const items = JSON.parse(jsonStr) as MynetKapItem[];
-      monthMemoryCache.set(monthKey, { items, fetchedAt: Date.now() });
-      return items;
-    } catch (err) {
-      console.warn(`[KAP Storage Month Read Warning ${monthKey}]:`, err instanceof Error ? err.message : err);
-      return [];
-    } finally {
-      inFlightMonthPromises.delete(monthKey);
-    }
-  })();
-  if (!forceRefresh) inFlightMonthPromises.set(monthKey, run);
-  return run;
 }
 
 export async function saveKapMonthItems(monthKey: string, items: MynetKapItem[]): Promise<number> {
@@ -765,7 +743,7 @@ export async function syncMynetKapArchive(options?: {
 
 const AUTO_SYNC_STALE_MS = 10 * 60 * 1000; // 10 dakika
 const MANUAL_REFRESH_COOLDOWN_MS = 2 * 60 * 1000; // 2 dakika (Yenile butonu koruması)
-let activeAutoSyncPromise: Promise<void> | null = null;
+let lastAutoSyncAttemptMs = 0;
 
 export interface KapFreshnessStatus {
   synced: boolean;
@@ -791,22 +769,21 @@ export async function ensureKapArchiveFreshWithStatus(options?: { force?: boolea
       };
     }
 
-    if (!activeAutoSyncPromise) {
-      activeAutoSyncPromise = syncMynetKapArchive({
-        sinceDate: idx?.sinceDate || '2026-12-01T00:00:00+03:00',
-        maxBatches: 15, // Hızlı artımlı senkronizasyon (en fazla 300 yeni kayıt/istek)
-        preCacheDetails: false,
-      })
-        .then(() => undefined)
-        .catch((err) => {
-          console.warn('[KAP Self-Healing Auto-Sync Warning]:', err instanceof Error ? err.message : err);
-        })
-        .finally(() => {
-          activeAutoSyncPromise = null;
-        });
+    // Plain timestamp guard (never share a Promise across Cloudflare Worker requests!)
+    const now = Date.now();
+    if (!force && now - lastAutoSyncAttemptMs < 30_000) {
+      return { synced: false, status: 'fresh', cooldownRemainingSec: 0 };
     }
+    lastAutoSyncAttemptMs = now;
 
-    await activeAutoSyncPromise;
+    await syncMynetKapArchive({
+      sinceDate: idx?.sinceDate || '2026-12-01T00:00:00+03:00',
+      maxBatches: 15, // Hızlı artımlı senkronizasyon (en fazla 300 yeni kayıt/istek)
+      preCacheDetails: false,
+    }).catch((err) => {
+      console.warn('[KAP Self-Healing Auto-Sync Warning]:', err instanceof Error ? err.message : err);
+    });
+
     return { synced: true, status: 'synced', cooldownRemainingSec: 0 };
   } catch (err) {
     console.warn('[KAP Freshness Check Warning]:', err instanceof Error ? err.message : err);
@@ -947,18 +924,9 @@ async function loadIndexedArchiveRecords(index: KapArchiveIndex | null, month?: 
 function getDateRangeCutoffIso(range?: string): string | null {
   if (!range || range === 'all') return null;
   const nowMs = Date.now();
-  if (range === 'today') {
-    // Start of current day in TRT (UTC+3)
-    const trtNow = new Date(nowMs + 3 * 3600 * 1000);
-    const startTrtUtcMs = Date.UTC(
-      trtNow.getUTCFullYear(),
-      trtNow.getUTCMonth(),
-      trtNow.getUTCDate(),
-      0,
-      0,
-      0
-    ) - 3 * 3600 * 1000;
-    return new Date(startTrtUtcMs).toISOString();
+  if (range === 'today' || range === '24h') {
+    // Rolling 24 hours (prevents misleading 0-item state after midnight TRT when BIST is closed)
+    return new Date(nowMs - 24 * 3600 * 1000).toISOString();
   }
   if (range === '7d') {
     return new Date(nowMs - 7 * 24 * 3600 * 1000).toISOString();
@@ -1068,10 +1036,10 @@ export async function queryKapArchive(params: {
 }
 
 // =========================================================================
-// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v7)
+// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v8)
 // =========================================================================
 
-const DETAIL_ARCHIVE_PREFIX = 'details/v7';
+const DETAIL_ARCHIVE_PREFIX = 'details/v8';
 
 /**
  * Genel geçer KAP form kalıpları (mevcut ve yeni gelecek tüm bildirimlerden kesin olarak silinir)
@@ -1170,23 +1138,30 @@ function isTechnicalTaxonomyCell(text: string): boolean {
   return /^(oda_|ifrs-full_|kap-fr_)[A-Za-z0-9_]+\|?/i.test(text.trim());
 }
 
+/**
+ * KAP XBRL formlarında şirketin cevabını boş bıraktığı tek başına soru satırlarını yakalar
+ * (ör. "Değerleme Raporu Düzenlendi mi?", "Karşı Taraf ... İlişkili Taraf mıdır?").
+ */
+function isUnansweredKapFormQuestion(text: string): boolean {
+  const t = text.trim();
+  if (!t.endsWith('?') || t.length > 260) return false;
+  return /(?:var mı|yok mu|mı|mi|mu|mü|mıdır|midir|mudur|müdür|nedir|nelerdir|bulunmakta mıdır|düzenlendi mi|alındı mı|yapıldı mı|oluştu mu|mevcut mudur|söz konusu mudur)\?$/i.test(
+    t
+  );
+}
+
 export async function fetchKapDetailText(kapId: string, forceRefresh = false): Promise<KapDetailResult> {
   const cleanId = kapId.replace(/[^a-zA-Z0-9]/g, '');
 
-  // 1. Fast in-memory cache check
+  // 1. Fast in-memory plain-data cache check (Cloudflare Worker safe — no cross-request Promises!)
   if (!forceRefresh) {
     const cached = detailMemoryCache.get(cleanId);
     if (cached && Date.now() - cached.fetchedAt < DETAIL_TTL_MS) {
       return cached.data;
     }
-
-    // Single-flight deduplication prevents concurrent identical cheerio parses (Cloudflare Worker 1102 guard)
-    const pending = inFlightDetailPromises.get(cleanId);
-    if (pending) return pending;
   }
 
-  const task = (async (): Promise<KapDetailResult> => {
-    // 2. Permanent Supabase File Storage check (0 bytes in Postgres DB — Mynet is NEVER hit again!)
+  // 2. Permanent Supabase File Storage check (0 bytes in Postgres DB — Mynet is NEVER hit again!)
     if (!forceRefresh) {
       try {
         const archivedBytes = await storageDownloadBytes(`${DETAIL_ARCHIVE_PREFIX}/${cleanId}.json.gz`);
@@ -1312,6 +1287,7 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
       if (clean.length < 14) return null;
       if (isLikelyEnglishText(clean)) return null;
       if (isBoilerplateKapText(clean)) return null;
+      if (isUnansweredKapFormQuestion(clean)) return null;
       if (/^(oda_|ifrs-full_|kap-fr_|CONSOLIDATION_METHOD)/i.test(clean)) return null;
       if (tableHeaderSet.has(toTurkishLower(clean))) return null;
       const key = toTurkishLower(clean.slice(0, 75));
@@ -1669,14 +1645,4 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
 
     setDetailCache(cleanId, { ...result, fromArchive: true });
     return result;
-  })();
-
-  if (!forceRefresh) {
-    inFlightDetailPromises.set(cleanId, task);
-  }
-  try {
-    return await task;
-  } finally {
-    inFlightDetailPromises.delete(cleanId);
-  }
 }

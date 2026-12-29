@@ -68,7 +68,7 @@ export default function LiveKapSectionWidget() {
       setDetailLoading(true);
       setDetailError(null);
       try {
-        const res = await fetch(`/api/finai/kap-feed/${id}?v=7`, {
+        const res = await fetch(`/api/finai/kap-feed/${id}?v=8`, {
           signal: controller.signal,
         });
         const json = (await res.json().catch(() => null)) as any;
