@@ -32,14 +32,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useUser } from "@/components/providers/UserProvider";
-import { AuthComponent } from "@/components/ui/sign-up";
 import { FinAiLogo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalSearch } from "@/components/GlobalSearch";
 
 export interface DashboardChromeProps {
   children: React.ReactNode;
-  /** True on private /dashboard/* routes (shows AuthComponent when logged out). False inside AdaptiveAppShell. */
+  /** True on private /dashboard/* routes (redirects to /login when logged out). False inside AdaptiveAppShell. */
   requireAuth?: boolean;
   /** Hide top header bar and FinancialTicker (used on stock detail pages that have their own dedicated chrome). */
   hideTopBar?: boolean;
@@ -159,6 +158,25 @@ export function DashboardChrome({
 
   const { isAuthenticated, authState, userName, avatarUrl, isDataLoaded } = useUser();
 
+  const isDev = process.env.NODE_ENV === "development";
+  const isMock =
+    isDev ||
+    (typeof window !== "undefined" &&
+      window.location.href.includes("mockUser=true"));
+  const shouldRedirectToLogin =
+    requireAuth && !isMock && authState === "UNAUTHENTICATED" && isAuthenticated === false;
+
+  useEffect(() => {
+    if (!shouldRedirectToLogin) return;
+    const queryString = searchParams?.toString();
+    const targetPath = queryString ? `${pathname}?${queryString}` : pathname;
+    const nextParam =
+      targetPath && targetPath.startsWith("/") && !targetPath.startsWith("/login")
+        ? `?next=${encodeURIComponent(targetPath)}`
+        : "";
+    router.replace(`/login${nextParam}`);
+  }, [shouldRedirectToLogin, pathname, searchParams, router]);
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push("/");
@@ -195,16 +213,10 @@ export function DashboardChrome({
   }, []);
 
   if (requireAuth) {
-    const isDev = process.env.NODE_ENV === "development";
-    const isMock =
-      isDev ||
-      (typeof window !== "undefined" &&
-        window.location.href.includes("mockUser=true"));
-
-    if (!isMock && authState === "UNAUTHENTICATED" && isAuthenticated === false) {
+    if (shouldRedirectToLogin) {
       return (
-        <div className="min-h-screen bg-white relative flex items-center justify-center">
-          <AuthComponent brandName="FinAi" className="w-full" />
+        <div className="min-h-screen bg-white flex items-center justify-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#040989]"></div>
         </div>
       );
     }
@@ -420,9 +432,9 @@ export function DashboardChrome({
             }}
             className={`hidden md:flex fixed top-0 left-0 h-[100dvh] ${
               isDesktopSidebarOpen ? "w-80" : "w-24"
-            } z-50 border-r border-[#0E1E38]/30 bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] shadow-xl md:shadow-2xl flex-col transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none overflow-hidden pointer-events-auto`}
+            } z-50 border-r border-[#0E1E38]/30 finai-brand-navy-gradient shadow-xl md:shadow-2xl flex-col transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none overflow-hidden pointer-events-auto`}
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
+            <div className="absolute inset-0 finai-brand-navy-sheen pointer-events-none z-0" />
 
             <div className="p-3 md:px-4 md:py-4 flex items-center justify-between gap-2 h-14 md:h-20 shrink-0 border-b border-white/10 relative z-10 bg-transparent transition-[background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden">
               <div

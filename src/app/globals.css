@@ -64,6 +64,16 @@
   --font-inter: 'Zodiak', serif;
   --font-outfit: 'Zodiak', serif;
   --font-space-grotesk: 'Zodiak', serif;
+  --finai-brand-navy-gradient: linear-gradient(180deg, #02041A 0%, #040989 50%, #02041A 100%);
+  --finai-brand-navy-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+}
+
+.finai-brand-navy-gradient {
+  background-image: var(--finai-brand-navy-gradient);
+}
+
+.finai-brand-navy-sheen {
+  background-image: var(--finai-brand-navy-sheen);
 }
 
 *, *::before, *::after {

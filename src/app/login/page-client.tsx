@@ -32,6 +32,11 @@ function LoginContent() {
   const [isLoading, setIsLoading] = useState(false);
   
   const initialTab = searchParams.get('tab');
+  const rawNext = searchParams.get('next');
+  const safeNextPath =
+    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/login')
+      ? rawNext
+      : '/dashboard';
   const [isLoginMode, setIsLoginMode] = useState(initialTab !== 'register');
 
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
@@ -47,17 +52,20 @@ function LoginContent() {
       document.title = "E-posta Doğrulama | FinAI";
       return;
     }
+    const nextSuffix = rawNext && safeNextPath !== "/dashboard"
+      ? `next=${encodeURIComponent(safeNextPath)}`
+      : "";
     if (isForgotPasswordMode) {
       document.title = "Şifremi Unuttum | FinAI";
-      window.history.replaceState(null, "", "/login?tab=forgot");
+      window.history.replaceState(null, "", `/login?tab=forgot${nextSuffix ? `&${nextSuffix}` : ""}`);
     } else if (!isLoginMode) {
       document.title = "Kayıt Ol | FinAI";
-      window.history.replaceState(null, "", "/login?tab=register");
+      window.history.replaceState(null, "", `/login?tab=register${nextSuffix ? `&${nextSuffix}` : ""}`);
     } else {
       document.title = "Giriş Yap | FinAI";
-      window.history.replaceState(null, "", "/login");
+      window.history.replaceState(null, "", nextSuffix ? `/login?${nextSuffix}` : "/login");
     }
-  }, [isLoginMode, isForgotPasswordMode, isVerifyingOtp]);
+  }, [isLoginMode, isForgotPasswordMode, isVerifyingOtp, rawNext, safeNextPath]);
 
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
 
@@ -65,11 +73,11 @@ function LoginContent() {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        router.replace("/dashboard");
+        router.replace(safeNextPath);
       }
     };
     checkSession();
-  }, [router]);
+  }, [router, safeNextPath]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -260,7 +268,7 @@ function LoginContent() {
             }
             throw error;
           }
-          router.replace("/dashboard");
+          router.replace(safeNextPath);
       } else {
           const firstName = formData.get("firstName") as string;
           const lastName = formData.get("lastName") as string;
@@ -348,7 +356,11 @@ function LoginContent() {
       features={platformFeatures}
       onSignIn={handleAuth}
       onResetPassword={handleResetPassword}
-      onToggleMode={() => setIsLoginMode(!isLoginMode)}
+      onToggleMode={() => {
+        setEmailValue("");
+        setEmailError("");
+        setIsLoginMode((prev) => !prev);
+      }}
       isLoginMode={isLoginMode}
       emailValue={emailValue}
       onEmailChange={setEmailValue}

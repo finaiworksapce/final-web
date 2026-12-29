@@ -1,9 +1,9 @@
 "use client";
 
 // Dashboard v1.3.1 - Refined Top Section Faithful to Design Reference
-import { AuthComponent } from "@/components/ui/sign-up";
 import { TrendingUp, Activity, Newspaper, Loader2, ArrowRight, Plus, Search, Calendar } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUser } from "@/components/providers/UserProvider";
 
@@ -19,6 +19,7 @@ import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import Link from "next/link";
 
 export default function DashboardPage() {
+    const router = useRouter();
     const isDev = process.env.NODE_ENV === 'development';
     const { user, email: userEmail, userName, isAuthenticated, authState, isDataLoaded, globalNews, myAssets = [], prices = {} } = useUser();
     const [news, setNews] = useState<any[]>([]);
@@ -86,8 +87,20 @@ export default function DashboardPage() {
         }
     }, [isDataLoaded]);
 
-    if (!isDev && authState === 'UNAUTHENTICATED' && isAuthenticated === false && isDataLoaded) {
-        return <AuthComponent />;
+    const shouldRedirectToLogin = !isDev && authState === 'UNAUTHENTICATED' && isAuthenticated === false && isDataLoaded;
+
+    useEffect(() => {
+        if (shouldRedirectToLogin) {
+            router.replace("/login?next=%2Fdashboard");
+        }
+    }, [shouldRedirectToLogin, router]);
+
+    if (shouldRedirectToLogin) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#040989]"></div>
+            </div>
+        );
     }
 
     return (

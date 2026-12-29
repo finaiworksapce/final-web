@@ -209,6 +209,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({
     onSignIn?.(e);
   };
 
+  // Sekme değişiminde form durumunu ve hata mesajını temizle
+  React.useEffect(() => {
+    setPasswordValue("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setFormError("");
+  }, [isLoginMode, isForgotPasswordMode]);
+
   const handleLegalApprove = () => {
     if (legalTab === 'terms') {
       setHasApprovedTerms(true);
@@ -225,17 +233,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({
     }
 
     setIsLegalModalOpen(false);
+    setTermsAccepted(true);
 
-    if ((legalTab === 'terms' ? true : hasApprovedTerms) && 
-        (legalTab === 'kvkk' ? true : hasApprovedKVKK)) {
-      setTermsAccepted(true);
-      if (isAutoFlow && pendingSubmitEvent) {
-          const event = pendingSubmitEvent;
-          setTimeout(() => {
-              onSignIn?.(event);
-              setPendingSubmitEvent(null);
-          }, 150);
-      }
+    if (isAutoFlow && pendingSubmitEvent) {
+      const event = pendingSubmitEvent;
+      setTimeout(() => {
+        onSignIn?.(event);
+        setPendingSubmitEvent(null);
+      }, 150);
     }
   };
 
@@ -590,15 +595,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({
       </section>
 
       {/* =========================================================================
-          SAĞ KOLON: DEEP NAVY MARKA VİTRİNİ & EDİTORYAL PANEL (ÇERÇEVESİZ, 0 AI SLOP)
+          SAĞ KOLON: DEEP NAVY MARKA VİTRİNİ & EDİTORYAL PANEL (MENÜ İLE SENKRONİZE)
           ========================================================================= */}
-      <section className="hidden lg:flex flex-1 relative bg-[#0E1E38] text-white p-12 xl:p-16 flex-col justify-between overflow-hidden select-none">
+      <section className="hidden lg:flex flex-1 relative finai-brand-navy-gradient text-white p-12 xl:p-16 flex-col justify-between overflow-hidden select-none">
         
-        {/* Zarif Arka Plan Işıltısı */}
-        <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-[#004BFA]/20 rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute -bottom-32 -left-32 w-[400px] h-[400px] bg-[#78B8F5]/10 rounded-full blur-[140px] pointer-events-none" />
+        {/* Menü ile Senkronize Üst Işık Geçişi */}
+        <div className="absolute inset-0 finai-brand-navy-sheen pointer-events-none z-0" />
 
-        {/* Üst: 3D Logo ve Marka (Sağa Hizalı) */}
+        {/* Üst: Logo ve Marka (Sağa Hizalı) */}
         <div className="relative z-10 flex items-center justify-end">
           <div className="flex items-center gap-3">
             <motion.img 
@@ -607,7 +611,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
               transition={{ duration: 0.8, ease: "easeOut" }}
               src="/logo.png" 
               alt="FinAi Logo" 
-              className="w-12 h-12 object-contain drop-shadow-[0_10px_25px_rgba(0,75,250,0.35)]" 
+              className="w-12 h-12 object-contain drop-shadow-sm" 
             />
             <span className="text-2xl font-bold tracking-tight text-white clash-title">FinAi</span>
           </div>
@@ -619,39 +623,39 @@ export const SignInPage: React.FC<SignInPageProps> = ({
             <h2 className="text-3xl xl:text-4xl font-normal text-white tracking-tight leading-snug clash-title">
               "Piyasa gürültüsünü rasyonel verilere, yatırımlarınızı bilinçli kararlara dönüştürün."
             </h2>
-            <p className="text-base text-white/70 font-normal leading-relaxed">
+            <p className="text-base text-white/80 font-normal leading-relaxed">
               Borsa İstanbul piyasasında hisse portföyünüzü canlı seans verileriyle takip edin, 
               matematiksel korelasyonlar ve yapay zeka analizleriyle kontrolü elinize alın.
             </p>
           </div>
 
           {/* Somut Analitik Kabiliyetler (Çerçevesiz, Doğrudan Bilgi) */}
-          <div className="space-y-4 pt-6 border-t border-white/10">
+          <div className="space-y-4 pt-6 border-t border-white/15">
             <div className="flex items-start gap-3.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#004BFA] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#78B8F5] mt-2 shrink-0" />
               <div>
                 <h4 className="text-sm font-semibold text-white">Canlı Portföy Konsolidasyonu</h4>
-                <p className="text-xs text-white/60 leading-relaxed mt-0.5">
+                <p className="text-xs text-white/75 leading-relaxed mt-0.5">
                   BIST 100 hisselerinizi ve şirket çarpanlarınızı tek ekranda güncel fiyatlarla yönetin.
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#004BFA] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#78B8F5] mt-2 shrink-0" />
               <div>
                 <h4 className="text-sm font-semibold text-white">Korelasyon & Risk Dağılımı</h4>
-                <p className="text-xs text-white/60 leading-relaxed mt-0.5">
+                <p className="text-xs text-white/75 leading-relaxed mt-0.5">
                   Varlıklarınız arasındaki matematiksel ilişkileri ve senaryo dayanıklılıklarını analiz edin.
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#004BFA] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#78B8F5] mt-2 shrink-0" />
               <div>
                 <h4 className="text-sm font-semibold text-white">Akıllı KAP & Bilanço Bildirimleri</h4>
-                <p className="text-xs text-white/60 leading-relaxed mt-0.5">
+                <p className="text-xs text-white/75 leading-relaxed mt-0.5">
                   Yatırımlarınızı doğrudan etkileyebilecek şirket bildirimlerini ve temettü takvimini anında yakalayın.
                 </p>
               </div>
@@ -660,8 +664,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({
         </div>
 
         {/* Alt: Yasal Uyarı Notu */}
-        <div className="relative z-10 pt-6 border-t border-white/10">
-          <p className="text-[11px] text-white/50 leading-relaxed">
+        <div className="relative z-10 pt-6 border-t border-white/15">
+          <p className="text-[11px] text-white/65 leading-relaxed">
             ⚠️ 6362 sayılı Sermaye Piyasası Kanunu uyarınca yatırım danışmanlığı faaliyeti yürütülmemektedir. 
             Sunulan veriler ve analizler kullanıcıları bilgilendirme amaçlıdır.
           </p>
