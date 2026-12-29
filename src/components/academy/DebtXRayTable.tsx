@@ -143,7 +143,7 @@ const SCENARIO_CARDS: DebtScenarioCard[] = [
     baseClassification: 'bad',
     sourceRef: 'SEC Roadmap & OECD/INFE Bütçe Kapasitesi',
     baseInsight:
-      'Otomobil kredi taksitinin yanında yakıt, kasko, MTV ve bakım gideri de doğurur. Gelir üretmiyorsa ve aylık gelirin büyük dilimini yutuyorsa yatırım motorunu yıllarca durdurur.',
+      'Otomobil kredi taksitinin yanında yakıt, kasko, MTV ve bakım gideri de doğurur. Gelir üretmiyorsa ve aylık gelirin büyük dilimini yutuyorsa birikim ve yatırım kapasiteni yıllarca durdurur.',
     overloadWarning:
       'Bu taksit tek başına aylık gelirinin çok büyük bir kısmını yutuyor; yakıt ve sigorta eklendiğinde bütçe açığı kaçınılmaz olur.',
   },
@@ -959,7 +959,7 @@ export function DebtXRayTable() {
             </div>
             <div>
               <span className="text-sm font-semibold text-[#0E1E38] block">
-                Aktif Borcum Yok (Bağışıklık Modu)
+                Aktif Borcum Yok (Borçsuz Plan)
               </span>
               <span className="text-[11px] text-slate-500">
                 Güvenli taksit tavanımı ve borç kırmızı çizgilerimi kilitle
