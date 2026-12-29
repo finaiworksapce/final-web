@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, ArrowRight, ArrowLeft } from "lucide-react";
@@ -19,15 +19,52 @@ interface DashboardTourProps {
 }
 
 const STORAGE_KEY = "finai_dashboard_tour_seen";
+const MOBILE_BREAKPOINT = 700;
+const SCROLL_BLOCK_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
+
+function sameRect(a: DOMRect | null, b: DOMRect): boolean {
+  return (
+    !!a &&
+    Math.abs(a.left - b.left) < 1 &&
+    Math.abs(a.top - b.top) < 1 &&
+    Math.abs(a.width - b.width) < 1 &&
+    Math.abs(a.height - b.height) < 1
+  );
+}
 
 export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTourProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [windowDimensions, setWindowDimensions] = useState({ width: 1440, height: 900 });
+  const [measuredTextHeight, setMeasuredTextHeight] = useState(240);
   const [isMounted, setIsMounted] = useState(false);
-  const rafScrollRef = useRef<number | null>(null);
-  const isMobile = windowDimensions.width < 768;
+  const [textBoxEl, setTextBoxEl] = useState<HTMLDivElement | null>(null);
+  const textBoxRef = useRef<HTMLDivElement | null>(null);
+  const handleTextBoxRef = useCallback((node: HTMLDivElement | null) => {
+    textBoxRef.current = node;
+    setTextBoxEl(node);
+  }, []);
+  const lockedScrollYRef = useRef<number | null>(null);
+  const scrollLockStylesRef = useRef<{
+    htmlOverflow: string;
+    htmlOverscroll: string;
+    bodyOverflow: string;
+    bodyOverscroll: string;
+    bodyPaddingRight: string;
+  } | null>(null);
+  const isScrollLockedRef = useRef(false);
+  const hasAutoStartedRef = useRef(false);
+  const isMobile = windowDimensions.width <= MOBILE_BREAKPOINT;
 
   useEffect(() => {
     setIsMounted(true);
@@ -41,14 +78,14 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         title: "Portföyünün Finansal Nabzı",
         description:
           "Sahip olduğun tüm hisse senedi, fon ve nakit varlıklarının güncel toplam değerini tek bakışta buradan izleyebilirsin. Günlük kâr/zarar durumunu ve genel getiri oranını anlık olarak takip ederek portföyünün performansını ölçebilirsin. Detaylı varlık listene ve işlem geçmişine ulaşmak için kartlara tıklayabilirsin.",
-        placement: "right", // Sağ taraftaki geniş alana yerleşir
+        placement: "right",
       },
       {
         element: "#finai-widget-allocation",
         title: "Risk ve Varlık Dağılımı",
         description:
           "Portföyünün hisse, yatırım fonu, emtia ve nakit arasındaki oransal ağırlığını gösterir. Finansal okuryazarlığın temel kuralı tüm birikimi tek bir enstrümana bağlamamaktır; buradaki dağılım grafiği risk dengeni anında kontrol etmeni sağlar. Bu widget'ın üzerine bastığın zaman ise seni doğrudan detaylı Portföy sayfana yönlendirir.",
-        placement: "bottom", // Salih Bey'in talebi: Kartın hemen altına yerleşecek
+        placement: "bottom",
       },
       {
         element: "#finai-widget-academy",
@@ -125,7 +162,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
   );
 
   // Doğrudan portföy durumuna göre adımları belirle (DOM mevcudiyeti öncelikli)
-  const steps = useMemo(() => {
+  const resolveActiveSteps = useCallback(() => {
     if (typeof document !== "undefined") {
       if (document.querySelector("#finai-widget-summary")) {
         return stepsWithAssets;
@@ -137,20 +174,116 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     return hasActiveAssets ? stepsWithAssets : stepsWithoutAssets;
   }, [hasActiveAssets, stepsWithAssets, stepsWithoutAssets]);
 
-  // Window resize listener
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowDimensions({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+  const steps = useMemo(() => resolveActiveSteps(), [resolveActiveSteps]);
+
+  // Programatik kaydırma kilidi yardımcısı: rehber açıkken kullanıcı kaydırmasını tamamen kilitler
+  const applyScrollLockStyles = useCallback(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    const html = document.documentElement;
+    const body = document.body;
+
+    if (!scrollLockStylesRef.current) {
+      const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+      scrollLockStylesRef.current = {
+        htmlOverflow: html.style.overflow,
+        htmlOverscroll: html.style.overscrollBehavior,
+        bodyOverflow: body.style.overflow,
+        bodyOverscroll: body.style.overscrollBehavior,
+        bodyPaddingRight: body.style.paddingRight,
+      };
+      if (scrollbarWidth > 0) {
+        const computedPadding = parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+        body.style.paddingRight = `${computedPadding + scrollbarWidth}px`;
+      }
+    }
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+    isScrollLockedRef.current = true;
   }, []);
 
-  // Hedef elementi bul ve rect hesapla (yalnızca anlamlı değişimde state güncelle)
+  const releaseScrollLockStyles = useCallback(() => {
+    if (typeof document === "undefined") return;
+    const prev = scrollLockStylesRef.current;
+    if (!prev) return;
+    const html = document.documentElement;
+    const body = document.body;
+
+    html.style.overflow = prev.htmlOverflow;
+    html.style.overscrollBehavior = prev.htmlOverscroll;
+    body.style.overflow = prev.bodyOverflow;
+    body.style.overscrollBehavior = prev.bodyOverscroll;
+    body.style.paddingRight = prev.bodyPaddingRight;
+    scrollLockStylesRef.current = null;
+    isScrollLockedRef.current = false;
+    lockedScrollYRef.current = null;
+  }, []);
+
+  // Seçili widget'ı ekranın merkezine al (üstte/altta metin alanı varsa metnin tamamı sığacak pay bırakır)
+  const centerElementAndMeasure = useCallback(
+    (step: StepConfig | undefined) => {
+      if (!step || typeof document === "undefined" || typeof window === "undefined") return;
+      const el = document.querySelector(step.element) as HTMLElement | null;
+      if (!el) return;
+
+      const winWidth = window.innerWidth;
+      const winHeight = window.innerHeight;
+      const isDesktop = winWidth >= 1024;
+      const rectBefore = el.getBoundingClientRect();
+      const docTop = rectBefore.top + window.scrollY;
+      const elHeight = rectBefore.height;
+      const maxScrollY = Math.max(0, document.documentElement.scrollHeight - winHeight);
+
+      // Varsayılan hedef: seçili widget'ı dikeyde ekranın tam merkezine getir
+      let desiredTopInViewport = (winHeight - elHeight) / 2;
+
+      // Metin widget'ın üstüne/altına yerleşiyorsa, metnin tamamının kaydırmadan sığması için güvenli boşluk bırak
+      const safeEdge = isDesktop ? 24 : 16;
+      const gap = isDesktop ? 28 : 16;
+      const textReserve = Math.min(measuredTextHeight + gap + safeEdge, winHeight * 0.48);
+
+      if (!isDesktop) {
+        if (elHeight + textReserve > winHeight - safeEdge) {
+          // Çok uzun widget: üstteki yazının tamamı görünsün diye widget'ı metnin hemen altına hizala
+          desiredTopInViewport = Math.min(textReserve, Math.max(safeEdge, winHeight - elHeight - safeEdge));
+        } else {
+          // Metin üstte kalacak kadar pay bırakıp widget'ı görsel merkezde tut
+          desiredTopInViewport = Math.max(textReserve, (winHeight - elHeight) / 2);
+        }
+      } else if (step.placement === "top") {
+        // Üstteki metnin tamamı kaydırmadan ekranda kalsın
+        desiredTopInViewport = Math.max(textReserve, (winHeight - elHeight) / 2);
+      } else if (step.placement === "bottom") {
+        // Alttaki metin ekrandan taşmasın
+        const maxBottomWidgetTop = winHeight - elHeight - textReserve;
+        desiredTopInViewport = Math.max(safeEdge, Math.min((winHeight - elHeight) / 2, maxBottomWidgetTop));
+      }
+
+      const targetScrollY = Math.max(0, Math.min(maxScrollY, docTop - desiredTopInViewport));
+      lockedScrollYRef.current = targetScrollY;
+
+      // Kilit açık değilse doğrudan kaydır; kilitli ise senkron aç-kaydır-kapat ile tüm tarayıcılarda kesin konumlandır
+      const wasLocked = isScrollLockedRef.current;
+      if (wasLocked) {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+      }
+      window.scrollTo({ top: targetScrollY, behavior: "instant" as ScrollBehavior });
+      lockedScrollYRef.current = window.scrollY;
+      if (wasLocked) {
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+      }
+
+      const rectAfter = el.getBoundingClientRect();
+      setTargetRect((prev) => (sameRect(prev, rectAfter) ? prev : rectAfter));
+    },
+    [measuredTextHeight]
+  );
+
+  // Hedef elementi yeniden ölç (resize/layout yerleşimi için)
   const updateTargetRect = useCallback(() => {
     if (!isOpen || steps.length === 0) return;
     const step = steps[currentStepIndex];
@@ -159,65 +292,162 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     const el = document.querySelector(step.element);
     if (el) {
       const rect = el.getBoundingClientRect();
-      setTargetRect((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.left - rect.left) < 1 &&
-          Math.abs(prev.top - rect.top) < 1 &&
-          Math.abs(prev.width - rect.width) < 1 &&
-          Math.abs(prev.height - rect.height) < 1
-        ) {
-          return prev;
-        }
-        return rect;
-      });
+      setTargetRect((prev) => (sameRect(prev, rect) ? prev : rect));
     }
   }, [isOpen, steps, currentStepIndex]);
 
-  // Adım değiştiğinde kaydır ve gereksiz 60fps re-render olmadan birkaç noktada ölç
+  // Rehber açıkken sayfa kaydırmasını tamamen kilitle (fare tekeri, dokunmatik, klavye, scrollbar)
   useEffect(() => {
+    if (!isOpen) return;
+
+    applyScrollLockStyles();
+
+    const canScrollTextBox = (deltaY: number, target: EventTarget | null) => {
+      const box = textBoxRef.current;
+      if (!box || !(target instanceof Node) || !box.contains(target)) return false;
+      if (box.scrollHeight <= box.clientHeight + 1) return false;
+      if (deltaY < 0 && box.scrollTop > 0) return true;
+      if (deltaY > 0 && box.scrollTop + box.clientHeight < box.scrollHeight - 1) return true;
+      return false;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (canScrollTextBox(e.deltaY, e.target)) return;
+      e.preventDefault();
+    };
+
+    let lastTouchY: number | null = null;
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        lastTouchY = e.touches[0].clientY;
+      }
+    };
+    const handleTouchMove = (e: TouchEvent) => {
+      const currentY = e.touches.length === 1 ? e.touches[0].clientY : null;
+      const deltaY = lastTouchY !== null && currentY !== null ? lastTouchY - currentY : 0;
+      lastTouchY = currentY;
+      if (canScrollTextBox(deltaY, e.target)) return;
+      e.preventDefault();
+    };
+
+    const handleScrollKeyBlock = (e: KeyboardEvent) => {
+      if (SCROLL_BLOCK_KEYS.has(e.key)) {
+        const box = textBoxRef.current;
+        if (box && document.activeElement && box.contains(document.activeElement)) {
+          return;
+        }
+        e.preventDefault();
+      }
+    };
+
+    const handleScrollPin = () => {
+      if (
+        isScrollLockedRef.current &&
+        lockedScrollYRef.current !== null &&
+        Math.abs(window.scrollY - lockedScrollYRef.current) > 1
+      ) {
+        window.scrollTo({ top: lockedScrollYRef.current, behavior: "instant" as ScrollBehavior });
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("keydown", handleScrollKeyBlock, { passive: false });
+    window.addEventListener("scroll", handleScrollPin, { passive: true });
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("keydown", handleScrollKeyBlock);
+      window.removeEventListener("scroll", handleScrollPin);
+      releaseScrollLockStyles();
+    };
+  }, [isOpen, applyScrollLockStyles, releaseScrollLockStyles]);
+
+  // Pencere boyutu değiştiğinde boyutları güncelle ve aktif widget'ı yeniden merkezle
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowDimensions({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+      if (isOpen && steps[currentStepIndex]) {
+        centerElementAndMeasure(steps[currentStepIndex]);
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [isOpen, currentStepIndex, steps, centerElementAndMeasure]);
+
+  // Adım değiştiğinde widget'ı ekranın merkezine al ve sabit tut
+  useLayoutEffect(() => {
     if (!isOpen || steps.length === 0) return;
     const step = steps[currentStepIndex];
     if (!step) return;
 
+    centerElementAndMeasure(step);
+
     const el = document.querySelector(step.element);
-    if (el) {
-      el.scrollIntoView({ behavior: isMobile ? "auto" : "smooth", block: "center" });
-      updateTargetRect();
+    let resizeObserver: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        centerElementAndMeasure(step);
+      });
+      resizeObserver.observe(el);
     }
 
-    const t1 = window.setTimeout(updateTargetRect, isMobile ? 80 : 180);
-    const t2 = window.setTimeout(updateTargetRect, isMobile ? 260 : 480);
-    const t3 = isMobile ? null : window.setTimeout(updateTargetRect, 780);
+    const t1 = window.setTimeout(() => centerElementAndMeasure(step), 120);
+    const t2 = window.setTimeout(() => updateTargetRect(), 320);
 
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      if (t3 !== null) window.clearTimeout(t3);
+      if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [isOpen, currentStepIndex, steps, isMobile, updateTargetRect]);
+  }, [isOpen, currentStepIndex, steps, centerElementAndMeasure, updateTargetRect]);
 
-  // Scroll ve Resize anında rAF ile kısıtlanmış (throttled) koordinat senkronizasyonu
-  useEffect(() => {
-    if (!isOpen) return;
-    const scheduleUpdate = () => {
-      if (rafScrollRef.current !== null) return;
-      rafScrollRef.current = requestAnimationFrame(() => {
-        rafScrollRef.current = null;
-        updateTargetRect();
-      });
-    };
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      if (rafScrollRef.current !== null) {
-        cancelAnimationFrame(rafScrollRef.current);
-        rafScrollRef.current = null;
+  // Metin bloğunun gerçek yüksekliğini ölç (AnimatePresence geçişleri dahil sıfır taşma)
+  useLayoutEffect(() => {
+    if (!isOpen || !textBoxEl) return;
+
+    const measure = () => {
+      const h = Math.ceil(textBoxEl.getBoundingClientRect().height) + 4;
+      if (h > 40) {
+        setMeasuredTextHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
       }
     };
-  }, [isOpen, updateTargetRect]);
+    measure();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(measure);
+      ro.observe(textBoxEl);
+      return () => ro.disconnect();
+    }
+  }, [isOpen, textBoxEl, windowDimensions.width, windowDimensions.height]);
+
+  const handleClose = useCallback(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, "true");
+    } catch {}
+    setIsOpen(false);
+  }, []);
+
+  const handleNext = useCallback(() => {
+    if (currentStepIndex < steps.length - 1) {
+      setCurrentStepIndex((prev) => prev + 1);
+    } else {
+      handleClose();
+    }
+  }, [currentStepIndex, steps.length, handleClose]);
+
+  const handlePrev = useCallback(() => {
+    if (currentStepIndex > 0) {
+      setCurrentStepIndex((prev) => prev - 1);
+    }
+  }, [currentStepIndex]);
 
   // Klavye kontrolleri
   useEffect(() => {
@@ -233,55 +463,25 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, currentStepIndex, steps.length]);
+  }, [isOpen, handleClose, handleNext, handlePrev]);
 
-  const handleNext = () => {
-    if (currentStepIndex < steps.length - 1) {
-      setCurrentStepIndex((prev) => prev + 1);
-    } else {
-      handleClose();
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentStepIndex > 0) {
-      setCurrentStepIndex((prev) => prev - 1);
-    }
-  };
-
-  const handleClose = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, "true");
-    } catch {}
-    setIsOpen(false);
-  };
-
-  // Butona basıldığında veya otomatik açılışta ilk hedefe odaklanma
+  // Butona basıldığında veya otomatik açılışta ilk hedefi merkezle ve turu başlat
   const handleStart = useCallback(() => {
-    let activeSteps = steps;
-    if (typeof document !== "undefined") {
-      if (document.querySelector("#finai-widget-summary")) {
-        activeSteps = stepsWithAssets;
-      } else if (document.querySelector("#finai-widget-sample-portfolio")) {
-        activeSteps = stepsWithoutAssets;
-      }
-    }
-
+    const activeSteps = resolveActiveSteps();
     setCurrentStepIndex(0);
     const firstStep = activeSteps[0];
-    if (firstStep && typeof document !== "undefined") {
-      const el = document.querySelector(firstStep.element);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        setTargetRect(el.getBoundingClientRect());
-      }
+    if (firstStep) {
+      centerElementAndMeasure(firstStep);
     }
     setIsOpen(true);
-  }, [steps, stepsWithAssets, stepsWithoutAssets]);
+  }, [resolveActiveSteps, centerElementAndMeasure]);
 
-  // Yeni kayıt olan kullanıcılar için otomatik karşılama tutorial'ı
+  const handleStartRef = useRef(handleStart);
+  handleStartRef.current = handleStart;
+
+  // Yeni kayıt olan kullanıcılar için otomatik karşılama tutorial'ı (sayfa yüklemesinde yalnızca 1 kez)
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || hasAutoStartedRef.current) return;
 
     try {
       const urlParams = new URLSearchParams(window.location.search);
@@ -289,19 +489,21 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
       const hasSeen = localStorage.getItem(STORAGE_KEY);
 
       if (hasSeen === "true" && !forceTour) {
+        hasAutoStartedRef.current = true;
         return;
       }
 
-      // Sayfa ve widget DOM elemanlarının yerleşmesi için kısa bir bekleme
       const timer = setTimeout(() => {
-        handleStart();
+        if (hasAutoStartedRef.current) return;
+        hasAutoStartedRef.current = true;
+        handleStartRef.current();
       }, 750);
 
       return () => clearTimeout(timer);
     } catch {
       // localStorage erişim kısıtlamasında sessizce geç
     }
-  }, [handleStart]);
+  }, []);
 
   // Tıklama spotlight kesik alanı içindeyse kapatma
   const handleBackdropClick = (e: React.MouseEvent) => {
@@ -321,141 +523,153 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
 
   const currentStep = steps[currentStepIndex];
 
-  // Kutusuz tipografi yerleşim koordinatları (Akıllı Boş Alan Hesaplaması)
-  const textPositionStyles = useMemo(() => {
+  // Kutusuz tipografi yerleşim koordinatları (Ölçülen Yükseklik & Sıfır Taşma Garantili)
+  const textPositionStyles = useMemo<React.CSSProperties>(() => {
     const { width: winWidth, height: winHeight } = windowDimensions;
     const isDesktop = winWidth >= 1024;
+    const safeTop = isDesktop ? 24 : 16;
+    const safeBottom = isDesktop ? 24 : 16;
+    const safeSide = isDesktop ? 32 : 16;
+    const gap = isDesktop ? 28 : 16;
+    const maxViewportHeight = Math.max(120, winHeight - safeTop - safeBottom);
+    const effectiveHeight = Math.min(measuredTextHeight, maxViewportHeight);
+
+    const clampTop = (desiredTop: number, containerMaxHeight = maxViewportHeight) => {
+      const h = Math.min(measuredTextHeight, containerMaxHeight);
+      return Math.max(safeTop, Math.min(desiredTop, winHeight - safeBottom - h));
+    };
 
     if (!targetRect || !currentStep) {
       return {
-        position: "fixed" as const,
+        position: "fixed",
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
-        maxWidth: 600,
+        maxWidth: Math.min(600, winWidth - safeSide * 2),
+        maxHeight: maxViewportHeight,
+        overflowY: "auto",
       };
     }
 
-    // Mobil ve dar ekranlar: Widget altına veya üstüne oturur
-    if (!isDesktop) {
-      const bottomSpace = winHeight - targetRect.bottom;
-      if (bottomSpace > 280) {
+    // Yardımcı: Dikey yerleştirme (üst veya alt — ekran sınırlarını asla aşmaz)
+    const placeAboveOrBelow = (preferred: "top" | "bottom"): React.CSSProperties => {
+      const widthLimit = isDesktop
+        ? Math.min(760, winWidth - safeSide * 2)
+        : Math.max(200, winWidth - safeSide * 2);
+      const leftPos = isDesktop
+        ? Math.max(safeSide, Math.min(targetRect.left, winWidth - safeSide - widthLimit))
+        : safeSide;
+
+      const spaceAbove = Math.max(0, targetRect.top - gap - safeTop);
+      const spaceBelow = Math.max(0, winHeight - safeBottom - (targetRect.bottom + gap));
+
+      const placeAbove =
+        preferred === "top"
+          ? spaceAbove >= effectiveHeight || spaceAbove >= spaceBelow
+          : spaceBelow < effectiveHeight && spaceAbove > spaceBelow;
+
+      if (placeAbove) {
+        // Metnin tamamı üstte kaydırmadan görünsün: eğer boşluk yeterliyse widget'ın hemen üstüne,
+        // yetmezse güvenli üst sınır (safeTop) ile widget arasına tam sığdır
+        const boxMaxHeight = Math.max(120, Math.min(maxViewportHeight, spaceAbove));
+        const topPos = Math.max(safeTop, targetRect.top - gap - Math.min(effectiveHeight, boxMaxHeight));
         return {
-          position: "fixed" as const,
-          top: targetRect.bottom + 20,
-          left: 16,
-          right: 16,
-          maxWidth: "calc(100vw - 32px)",
-        };
-      } else {
-        return {
-          position: "fixed" as const,
-          bottom: winHeight - targetRect.top + 20,
-          left: 16,
-          right: 16,
-          maxWidth: "calc(100vw - 32px)",
+          position: "fixed",
+          top: topPos,
+          left: leftPos,
+          right: isDesktop ? undefined : safeSide,
+          maxWidth: widthLimit,
+          maxHeight: spaceAbove >= effectiveHeight ? maxViewportHeight : Math.max(120, spaceAbove),
+          overflowY: "auto",
         };
       }
+
+      const topPos = clampTop(targetRect.bottom + gap, Math.max(120, spaceBelow));
+      return {
+        position: "fixed",
+        top: topPos,
+        left: leftPos,
+        right: isDesktop ? undefined : safeSide,
+        maxWidth: widthLimit,
+        maxHeight: spaceBelow >= effectiveHeight ? maxViewportHeight : Math.max(120, spaceBelow),
+        overflowY: "auto",
+      };
+    };
+
+    // Mobil ve tablet (<1024px): Üst veya alt boşluğa tam sığdır
+    if (!isDesktop) {
+      return placeAboveOrBelow(currentStep.placement === "bottom" ? "bottom" : "top");
     }
 
     const placement = currentStep.placement;
 
     // 1. SAĞ YERLEŞİM (Toplam Varlık Değeri & Market Grafikleri İçin)
     if (placement === "right") {
-      const rightAvailableSpace = winWidth - targetRect.right;
-      if (rightAvailableSpace >= 340) {
-        const leftPos = targetRect.right + 36;
-        const availableWidth = Math.min(620, winWidth - leftPos - 36);
-        const topPos = Math.max(80, Math.min(targetRect.top, winHeight - 380));
+      const rightAvailableSpace = winWidth - targetRect.right - gap - safeSide;
+      if (rightAvailableSpace >= 320) {
+        const leftPos = targetRect.right + gap;
+        const availableWidth = Math.min(580, rightAvailableSpace);
+        const centeredTop = targetRect.top + (targetRect.height - effectiveHeight) / 2;
         return {
-          position: "fixed" as const,
-          top: topPos,
+          position: "fixed",
+          top: clampTop(centeredTop),
           left: leftPos,
           maxWidth: availableWidth,
-        };
-      } else {
-        const topPos = Math.min(targetRect.bottom + 24, winHeight - 320);
-        const leftPos = Math.max(24, Math.min(targetRect.left, winWidth - 650));
-        return {
-          position: "fixed" as const,
-          top: topPos,
-          left: leftPos,
-          maxWidth: Math.min(650, winWidth - 48),
+          maxHeight: maxViewportHeight,
+          overflowY: "auto",
         };
       }
+      return placeAboveOrBelow("top");
     }
 
-    // 2. SOL YERLEŞİM (Aylık Rapor & Ajanda İçin: Widget'ın Hemen Soluna Yakın Konum)
+    // 2. SOL YERLEŞİM (Akademi & Ajanda İçin)
     if (placement === "left") {
-      const leftAvailableSpace = targetRect.left;
-      if (leftAvailableSpace >= 340) {
-        const rightPos = winWidth - targetRect.left + 36;
-        const availableWidth = Math.min(560, targetRect.left - 60);
-        const topPos = Math.max(80, Math.min(targetRect.top + 8, winHeight - 380));
+      const leftAvailableSpace = targetRect.left - gap - safeSide;
+      if (leftAvailableSpace >= 320) {
+        const rightPos = winWidth - targetRect.left + gap;
+        const availableWidth = Math.min(540, leftAvailableSpace);
+        const centeredTop = targetRect.top + (targetRect.height - effectiveHeight) / 2;
         return {
-          position: "fixed" as const,
-          top: topPos,
+          position: "fixed",
+          top: clampTop(centeredTop),
           right: rightPos,
           maxWidth: availableWidth,
-        };
-      } else {
-        const topPos = Math.min(targetRect.bottom + 24, winHeight - 320);
-        const leftPos = Math.max(24, Math.min(targetRect.left, winWidth - 650));
-        return {
-          position: "fixed" as const,
-          top: topPos,
-          left: leftPos,
-          maxWidth: Math.min(650, winWidth - 48),
+          maxHeight: maxViewportHeight,
+          overflowY: "auto",
         };
       }
+      return placeAboveOrBelow("top");
     }
 
-    // 3. ALT YERLEŞİM (Varlık Dağılımı İçin: Salih Bey'in Talebi)
+    // 3. ALT YERLEŞİM (Varlık Dağılımı İçin)
     if (placement === "bottom") {
-      const topPos = targetRect.bottom + 24;
-      const leftPos = Math.max(32, Math.min(targetRect.left, winWidth - 680));
-      return {
-        position: "fixed" as const,
-        top: topPos,
-        left: leftPos,
-        maxWidth: Math.min(680, winWidth - leftPos - 32),
-      };
+      const spaceBelow = winHeight - safeBottom - (targetRect.bottom + gap);
+      const rightAvailableSpace = winWidth - targetRect.right - gap - safeSide;
+      if (spaceBelow >= effectiveHeight) {
+        return placeAboveOrBelow("bottom");
+      }
+      if (rightAvailableSpace >= 340) {
+        const leftPos = targetRect.right + gap;
+        const centeredTop = targetRect.top + (targetRect.height - effectiveHeight) / 2;
+        return {
+          position: "fixed",
+          top: clampTop(centeredTop),
+          left: leftPos,
+          maxWidth: Math.min(580, rightAvailableSpace),
+          maxHeight: maxViewportHeight,
+          overflowY: "auto",
+        };
+      }
+      return placeAboveOrBelow("bottom");
     }
 
     // 4. ÜST YERLEŞİM (Son Haberler %100 Genişlik İçin)
     if (placement === "top") {
-      const availableTopSpace = targetRect.top;
-      if (availableTopSpace >= 240) {
-        const bottomPos = winHeight - targetRect.top + 28;
-        const leftPos = Math.max(32, Math.min(targetRect.left, winWidth - 680));
-        return {
-          position: "fixed" as const,
-          bottom: bottomPos,
-          left: leftPos,
-          maxWidth: Math.min(660, winWidth - leftPos - 32),
-        };
-      } else {
-        const topPos = Math.min(targetRect.bottom + 28, winHeight - 320);
-        const leftPos = Math.max(32, Math.min(targetRect.left, winWidth - 680));
-        return {
-          position: "fixed" as const,
-          top: topPos,
-          left: leftPos,
-          maxWidth: Math.min(660, winWidth - leftPos - 32),
-        };
-      }
+      return placeAboveOrBelow("top");
     }
 
-    // Yedek Varsayılan
-    const topPos = Math.min(targetRect.bottom + 28, winHeight - 320);
-    const leftPos = Math.max(32, Math.min(targetRect.left, winWidth - 680));
-    return {
-      position: "fixed" as const,
-      top: topPos,
-      left: leftPos,
-      maxWidth: Math.min(660, winWidth - leftPos - 32),
-    };
-  }, [targetRect, currentStep, windowDimensions]);
+    return placeAboveOrBelow("top");
+  }, [targetRect, currentStep, windowDimensions, measuredTextHeight]);
 
   return (
     <>
@@ -478,13 +692,13 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         createPortal(
           <AnimatePresence>
             {isOpen && currentStep && (
-              <div className="fixed inset-0 z-[99999] pointer-events-auto overflow-hidden">
+              <div className="fixed inset-0 z-[99999] pointer-events-auto overflow-hidden overscroll-none touch-none">
                 {/* 1. Spotlight Katmanı: Mobilde ultra hafif box-shadow çerçevesi, masaüstünde SVG gradyan maske */}
                 {isMobile ? (
                   <>
                     <div
                       className="fixed inset-0 pointer-events-auto"
-                      style={{ backgroundColor: targetRect ? "transparent" : "rgba(2, 4, 26, 0.90)" }}
+                      style={{ backgroundColor: targetRect ? "transparent" : "rgba(2, 4, 26, 0.95)" }}
                       onClick={handleBackdropClick}
                     />
                     {targetRect && (
@@ -494,7 +708,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                           transform: `translate3d(${targetRect.left - 6}px, ${targetRect.top - 6}px, 0)`,
                           width: targetRect.width + 12,
                           height: targetRect.height + 12,
-                          boxShadow: "0 0 0 9999px rgba(2, 4, 26, 0.90)",
+                          boxShadow: "0 0 0 9999px rgba(2, 4, 26, 0.95)",
                         }}
                       />
                     )}
@@ -518,9 +732,9 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                             }}
                             transition={{
                               type: "spring",
-                              stiffness: 110,
-                              damping: 20,
-                              mass: 0.85,
+                              stiffness: 95,
+                              damping: 18,
+                              mass: 0.9,
                             }}
                             rx="24"
                             fill="black"
@@ -528,11 +742,11 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                         )}
                       </mask>
 
-                      {/* Toplam Varlık Değeri ile Birebir Aynı Gradyan */}
+                      {/* Toplam Varlık Değeri & Menü ile Birebir Aynı Gradyan */}
                       <linearGradient id="finaiTourGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#02041A" stopOpacity="0.94" />
-                        <stop offset="45%" stopColor="#040989" stopOpacity="0.88" />
-                        <stop offset="100%" stopColor="#02041A" stopOpacity="0.94" />
+                        <stop offset="0%" stopColor="#02041A" stopOpacity="0.96" />
+                        <stop offset="45%" stopColor="#040989" stopOpacity="0.93" />
+                        <stop offset="100%" stopColor="#02041A" stopOpacity="0.96" />
                       </linearGradient>
                     </defs>
 
@@ -560,9 +774,9 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                         }}
                         transition={{
                           type: "spring",
-                          stiffness: 110,
-                          damping: 20,
-                          mass: 0.85,
+                          stiffness: 95,
+                          damping: 18,
+                          mass: 0.9,
                         }}
                         rx="24"
                         fill="none"
@@ -584,32 +798,33 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                 {/* 3. KUTUSUZ, DOĞRUDAN ALANA YERLEŞEN ZARİF TİPOGRAFİ METİN ALANI */}
                 <AnimatePresence mode="wait">
                   <motion.div
+                    ref={handleTextBoxRef}
                     key={`tour-step-${currentStepIndex}`}
                     initial={{ opacity: 0, y: isMobile ? 8 : 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: isMobile ? -8 : -14, transition: { duration: isMobile ? 0.12 : 0.2 } }}
-                    transition={{ duration: isMobile ? 0.18 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: isMobile ? 0.18 : 0.4, ease: [0.22, 1, 0.36, 1] }}
                     style={textPositionStyles}
                     onClick={(e) => e.stopPropagation()}
-                    className="z-[100000] space-y-4 pointer-events-auto select-none"
+                    className="z-[100000] space-y-2.5 sm:space-y-3 pointer-events-auto select-none overscroll-contain touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {/* Başlık (Kutusuz, doğrudan gradyan üzerinde) */}
-                    <h3 className="text-2xl sm:text-3xl lg:text-4xl font-normal text-white clash-title tracking-tight leading-tight">
+                    <h3 className="text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] font-normal text-white clash-title tracking-tight leading-tight">
                       {currentStep.title}
                     </h3>
 
                     {/* Açıklama Paragrafı (Kutusuz, berrak beyaz kontrast) */}
-                    <p className="text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed font-normal font-clash">
+                    <p className="text-[13px] sm:text-sm lg:text-[15.5px] text-white/90 leading-snug sm:leading-relaxed font-normal font-clash">
                       {currentStep.description}
                     </p>
 
                     {/* Şık Gezinme Butonları */}
-                    <div className="flex items-center gap-3 pt-2 flex-wrap">
+                    <div className="flex items-center gap-2.5 sm:gap-3 pt-1 flex-wrap">
                       {currentStepIndex > 0 && (
                         <button
                           type="button"
                           onClick={handlePrev}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer backdrop-blur-md shadow-xs"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer backdrop-blur-md shadow-xs"
                         >
                           <ArrowLeft className="w-4 h-4" />
                           <span>Önceki</span>
@@ -619,7 +834,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#004BFA]/30 hover:shadow-xl transition-all cursor-pointer group"
+                        className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#004BFA]/30 hover:shadow-xl transition-all cursor-pointer group"
                       >
                         <span>{currentStepIndex < steps.length - 1 ? "Sonraki Adım" : "Turu Tamamla"}</span>
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -627,7 +842,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                     </div>
 
                     {/* İlerleme Çizgisi / Noktalar */}
-                    <div className="flex items-center gap-1.5 pt-1">
+                    <div className="flex items-center gap-1.5 pt-0.5">
                       {steps.map((_, idx) => (
                         <button
                           key={idx}

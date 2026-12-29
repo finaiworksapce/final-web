@@ -114,8 +114,9 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
               </div>
 
               {/* BU HAFTANIN ODAK WIDGET'I */}
-              <div className="w-full p-5 sm:p-6 xl:p-8 bg-[#0E1E38] text-white rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl shadow-[#0E1E38]/10 border border-white/10">
-                <div className="space-y-2 flex-1 pr-0 md:pr-4">
+              <div className="w-full p-5 sm:p-6 xl:p-8 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl shadow-[#0E1E38]/20 border border-white/10 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
+                <div className="space-y-2 flex-1 pr-0 md:pr-4 relative z-10">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#004BFA]/25 border border-[#5B80FF]/40 text-[11px] font-semibold uppercase tracking-wider text-[#78B8F5]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#5B80FF] animate-pulse" />
                     <span>{focusWidget.allActiveCompleted ? "Ünite İlerlemesi" : "Bu Haftanın Odağı"}</span>
@@ -130,7 +131,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
 
                 <Link
                   href={focusTargetTopic?.slug ? `/akademi/${focusTargetTopic.slug}` : "/akademi"}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 xl:px-6 xl:py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg shrink-0 cursor-pointer group"
+                  className="relative z-10 min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 xl:px-6 xl:py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg shrink-0 cursor-pointer group"
                 >
                   <span>{focusWidget.buttonLabel}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -216,9 +217,9 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
           {/* SAĞ KOLON: %30 DERİN LACİVERT VİTRİN & 12 HAFTALIK İLERLEME */}
           <aside
             aria-label="1. Ünite Konu Başlıkları"
-            className="w-full lg:w-[30%] bg-[#0E1E38] text-white p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-between relative overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10"
+            className="w-full lg:w-[30%] bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-between relative overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10"
           >
-            
+            <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
             <div className="absolute -top-32 -right-32 w-[450px] h-[450px] bg-[#004BFA]/20 rounded-full blur-[140px] pointer-events-none" />
             <div className="absolute -bottom-32 -left-32 w-[350px] h-[350px] bg-[#78B8F5]/10 rounded-full blur-[140px] pointer-events-none" />
 
