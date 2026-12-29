@@ -1,4 +1,4 @@
-export type WhitelistedSource = 'cnbce' | 'paramedya' | 'investing';
+export type WhitelistedSource = 'cnbce' | 'paramedya' | 'investing' | 'mynet_kap';
 
 export interface RawNewsItem {
   id: string;

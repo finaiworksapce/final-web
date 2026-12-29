@@ -25,6 +25,7 @@ import { useUser } from "@/components/providers/UserProvider";
 import { EnrichedNewsItem } from "@/app/api/news/route";
 import { NewsHeroCard } from "@/components/news/NewsHeroCard";
 import { NewsCard } from "@/components/news/NewsCard";
+import LiveKapSectionWidget from "@/components/kap/LiveKapSectionWidget";
 
 const CATEGORY_OPTIONS = [
     { id: 'all', label: 'Tüm Haberler', sectionTitle: 'Günün Tüm Haberleri', icon: Newspaper },
@@ -223,8 +224,13 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
                     </h1>
 
                     {/* Açıklama & Sağda Yenile */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
-
+                    <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                        <Link
+                            href="/kap-haberleri"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0E1E38] hover:bg-[#102240] dark:bg-[#004BFA] rounded-lg text-xs font-semibold text-white transition-colors self-start sm:self-auto shrink-0"
+                        >
+                            <span>Canlı KAP Akışı</span>
+                        </Link>
                         <button
                             onClick={() => fetchNewsData(true)}
                             disabled={refreshing || loading}
@@ -263,6 +269,9 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
                                 subNews={subStories}
                             />
                         )}
+
+                        {/* 3.5 RESMİ KAP BİLDİRİM AKIŞI (Supabase File Storage Arşivi) */}
+                        <LiveKapSectionWidget />
 
                         {/* 4. GÜNÜN TÜM HABERLERİ */}
                         <div className="space-y-5" id="all-news">

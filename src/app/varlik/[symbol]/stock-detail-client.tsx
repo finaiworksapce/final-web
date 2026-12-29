@@ -48,6 +48,7 @@ import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
 import StockBilancoSeoSummary from "@/components/StockBilancoSeoSummary";
 import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
+import KapTablesRenderer from "@/components/kap/KapTablesRenderer";
 import type { BilancoDataset } from "@/lib/bilanco-service";
 import {
   formatCompactTry,
@@ -326,8 +327,36 @@ export default function StockDetailClient({
   const [newsList, setNewsList] = useState<any[]>([]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<any>(null);
+  const [kapDetailData, setKapDetailData] = useState<any>(null);
+  const [kapDetailLoading, setKapDetailLoading] = useState(false);
   const [newsCategoryFilter, setNewsCategoryFilter] = useState<string>("all");
   const [newsSearchQuery, setNewsSearchQuery] = useState<string>("");
+
+  // Load full official KAP text whenever a KAP disclosure is opened in modal
+  useEffect(() => {
+    if (!selectedArticle?.kapId) {
+      setKapDetailData(null);
+      setKapDetailLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setKapDetailLoading(true);
+    setKapDetailData(null);
+    fetch(`/api/finai/kap-feed/${selectedArticle.kapId}?v=5`)
+      .then((r) => r.json() as Promise<any>)
+      .then((json: any) => {
+        if (!cancelled && json?.success && json.data) {
+          setKapDetailData(json.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setKapDetailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedArticle?.kapId]);
 
   // Dividend history state
   const [dividendList, setDividendList] = useState<any[]>([]);
@@ -926,7 +955,7 @@ export default function StockDetailClient({
       {/* ========================================================================= */}
       <div ref={sidebarSlotRef} className="w-64 shrink-0 hidden md:block">
         <aside
-          style={{ left: `${sidebarLeft}px`, top: isDashboardRoute ? "64px" : "0px" }}
+          style={{ left: `${sidebarLeft}px`, top: "64px" }}
           className="fixed bottom-0 w-64 overflow-y-auto bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white p-5 space-y-6 flex flex-col justify-between shadow-2xl z-30"
         >
         <div className="space-y-6">
@@ -1034,7 +1063,7 @@ export default function StockDetailClient({
       {/* ========================================================================= */}
       {/* 2. ORTA VE SAĞ İÇERİK ALANI (CLEAN #F8FAFC) */}
       {/* ========================================================================= */}
-      <main className="flex-1 bg-[#F8FAFC] dark:bg-[#02041A] min-h-screen px-4 pb-6 pt-[env(safe-area-inset-top,0px)] sm:px-6 md:p-8 space-y-5 md:space-y-6 text-[#0E1E38] dark:text-[#F5F7FA] max-w-full overflow-x-clip">
+      <main className="flex-1 min-w-0 bg-[#F8FAFC] dark:bg-[#02041A] min-h-screen px-4 pb-6 pt-[env(safe-area-inset-top,0px)] sm:px-6 md:p-8 space-y-5 md:space-y-6 text-[#0E1E38] dark:text-[#F5F7FA] max-w-full overflow-x-clip">
         
         {/* MOBİL SABİT ÜST ŞERİT + AÇILIR BÖLÜM SEÇİCİ (Yatay kaydırmasız) */}
         <div className="md:hidden sticky top-0 z-30 -mx-4 px-3 py-2 bg-[#F8FAFC]/95 dark:bg-[#02041A]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800">
@@ -1207,7 +1236,7 @@ export default function StockDetailClient({
                     </h1>
                     <h2 className="text-xs sm:text-[13px] font-normal text-white mt-1 line-clamp-1 truncate" title={fullName}>{fullName}</h2>
                     <p className="text-[11px] sm:text-xs text-blue-200/80 font-normal mt-0.5">
-                      Borsa İstanbul {companyData?.sector || (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul"} sektörü yapay zekâ destekli finansal değerlendirmesi
+                      Borsa İstanbul {(sectorMapping as Record<string, string>)[symbol] || companyData?.sector || "Borsa İstanbul"} sektörü yapay zekâ destekli finansal değerlendirmesi
                     </p>
                   </div>
                 </div>
@@ -1240,7 +1269,7 @@ export default function StockDetailClient({
               <div className="space-y-3 pt-1 text-xs sm:text-[13px] font-normal leading-relaxed text-slate-200">
                 <p>
                   <strong className="text-white font-semibold">{fullName} ({symbol})</strong>, Borsa İstanbul bünyesinde{" "}
-                  <span className="text-sky-200 font-semibold">{companyData?.sector || (sectorMapping as Record<string, string>)[symbol] || "Borsa İstanbul"}</span> sektöründe işlem görmektedir. Şirket payları son seans itibarıyla{" "}
+                  <span className="text-sky-200 font-semibold">{(sectorMapping as Record<string, string>)[symbol] || companyData?.sector || "Borsa İstanbul"}</span> sektöründe işlem görmektedir. Şirket payları son seans itibarıyla{" "}
                   <strong className="text-white">{stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} TL` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} TL` : "güncel piyasa fiyatı")}</strong> seviyesinden işlem görmüş olup, çeyreklik bilanço kârlılığı, özsermaye büyümesi ve nakit akım tabloları FinAi algoritmaları tarafından düzenli olarak analiz edilmektedir.
                 </p>
                 <p>
@@ -1317,7 +1346,7 @@ export default function StockDetailClient({
                 <div className="flex flex-wrap items-center gap-4 text-white">
                   <span className="flex items-center gap-1.5 text-white">
                     <Globe className="w-3.5 h-3.5 text-white" />
-                    {companyData?.country || "Türkiye"}{companyData?.city ? ` • ${companyData.city}` : ""}
+                    {(companyData?.country === "Turkey" ? "Türkiye" : companyData?.country) || "Türkiye"}{companyData?.city ? ` • ${companyData.city === "Istanbul" ? "İstanbul" : companyData.city === "Izmir" ? "İzmir" : companyData.city}` : ""}
                   </span>
                   {companyData?.employees != null && (
                     <span className="flex items-center gap-1.5 text-white">
@@ -1597,7 +1626,14 @@ export default function StockDetailClient({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <Link
+                    href="/kap-haberleri"
+                    className="text-xs font-normal px-3 py-1.5 rounded-xl bg-blue-900/80 hover:bg-blue-800 border border-blue-700 text-blue-100 flex items-center gap-1.5 transition-colors"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-blue-200" />
+                    Tüm KAP Akışı
+                  </Link>
                   <span className="text-xs font-normal px-3 py-1.5 rounded-xl bg-blue-900/80 border border-blue-700 text-blue-100 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     Canlı Akış Aktif
@@ -1701,9 +1737,20 @@ export default function StockDetailClient({
                         {article.title}
                       </h4>
 
-                      <p className="text-xs text-slate-500 font-medium line-clamp-3 leading-relaxed">
-                        {article.summary || article.content}
-                      </p>
+                      {(() => {
+                        const rawSummary = (article.summary || article.content || "").trim();
+                        const rawTitle = (article.title || "").trim();
+                        if (!rawSummary || rawSummary.toLowerCase() === rawTitle.toLowerCase()) return null;
+                        const cleaned = rawSummary.toLowerCase().startsWith(rawTitle.toLowerCase())
+                          ? rawSummary.slice(rawTitle.length).replace(/^[\s:–—-]+/, "")
+                          : rawSummary;
+                        if (!cleaned) return null;
+                        return (
+                          <p className="text-xs text-slate-500 font-medium line-clamp-3 leading-relaxed">
+                            {cleaned}
+                          </p>
+                        );
+                      })()}
                     </div>
 
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -1843,7 +1890,7 @@ export default function StockDetailClient({
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 0 }}
-              className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 max-w-2xl w-full shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto"
+              className="bg-white border border-slate-200 rounded-xl p-6 md:p-8 max-w-4xl w-full shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto"
             >
               <button 
                 onClick={() => setSelectedArticle(null)}
@@ -1866,13 +1913,63 @@ export default function StockDetailClient({
                 </h3>
               </div>
 
-              <div className="space-y-4 text-slate-800 text-sm font-semibold leading-relaxed bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-                {selectedArticle.content?.split('\n\n').map((paragraph: string, idx: number) => (
-                  <p key={idx}>{paragraph}</p>
-                )) || <p>{selectedArticle.summary}</p>}
+              <div className="space-y-4 text-slate-800 text-sm leading-relaxed bg-slate-50 p-5 rounded-xl border border-slate-200/80">
+                {selectedArticle.kapId ? (
+                  kapDetailLoading ? (
+                    <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                      <RefreshCw className="w-4 h-4 animate-spin text-[#004BFA]" />
+                      <span>Resmi KAP bildirim metni yükleniyor...</span>
+                    </div>
+                  ) : kapDetailData ? (
+                    <div className="space-y-5">
+                      {kapDetailData.summaryInfo && (
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-semibold uppercase text-slate-500">Özet Bilgi</span>
+                          <p className="text-sm font-medium text-[#0E1E38] leading-relaxed">
+                            {kapDetailData.summaryInfo}
+                          </p>
+                        </div>
+                      )}
+                      <KapTablesRenderer tables={kapDetailData.tables} maxInitialRows={20} />
+                      {kapDetailData.keyValues && kapDetailData.keyValues.length > 0 && (
+                        <dl className="divide-y divide-slate-200/80 text-xs">
+                          {kapDetailData.keyValues.slice(0, 14).map((kv: any, idx: number) => (
+                            <div key={idx} className="py-2 grid grid-cols-12 gap-2">
+                              <dt className="col-span-5 text-slate-500 font-medium">{kv.label}</dt>
+                              <dd className="col-span-7 text-[#0E1E38] font-normal">{kv.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {kapDetailData.paragraphs && kapDetailData.paragraphs.length > 0 && (
+                        <div className="space-y-2 text-xs text-slate-700 font-normal">
+                          {kapDetailData.paragraphs.slice(0, 10).map((p: string, idx: number) => (
+                            <p key={idx}>{p}</p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-600">{selectedArticle.summary || selectedArticle.content}</p>
+                  )
+                ) : (
+                  selectedArticle.content?.split('\n\n').map((paragraph: string, idx: number) => (
+                    <p key={idx} className="font-normal">{paragraph}</p>
+                  )) || <p className="font-normal">{selectedArticle.summary}</p>
+                )}
               </div>
 
-              <div className="flex items-center justify-end pt-2">
+              <div className="flex items-center justify-between gap-3 pt-2">
+                {selectedArticle.url ? (
+                  <a
+                    href={selectedArticle.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-[#004BFA] hover:underline"
+                  >
+                    Orijinal Kaynağı Aç →
+                  </a>
+                ) : <span />}
                 <button 
                   onClick={() => setSelectedArticle(null)}
                   className="px-6 py-2.5 rounded-xl bg-[#0E1E38] hover:bg-blue-800 text-white text-xs font-normal transition-all shadow-md"

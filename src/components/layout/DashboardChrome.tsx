@@ -373,6 +373,12 @@ export function DashboardChrome({
         pathname.startsWith("/haberler") || pathname.startsWith("/dashboard/news"),
     },
     {
+      icon: FileText,
+      label: "KAP Akışı",
+      href: "/kap-haberleri",
+      isActive: pathname.startsWith("/kap-haberleri"),
+    },
+    {
       icon: Bell,
       label: "Bildirimler",
       href: "/dashboard/notifications",

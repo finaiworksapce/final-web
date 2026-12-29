@@ -2,17 +2,19 @@ import { NarrativeEngineParams, NarrativeEngineResult, RawNewsItem, ProcessedNew
 import { fetchCnbceNews } from './sources/cnbce';
 import { fetchParamedyaNews } from './sources/paramedya';
 import { fetchInvestingNews } from './sources/investing';
+import { fetchMynetKapNews } from './sources/mynet-kap';
 import { filterAndDeduplicateNews } from './filters/noise-filter';
 import { getSectorPeers, evaluatePeerBenchmark } from './attribution/peer-benchmark';
 import { evaluateInverseLogic } from './attribution/inverse-logic';
 import { synthesizeNarrative } from './synthesizer/gemini-synthesizer';
 
 export class FinAiNarrativeEngine {
-  public static readonly VERSION = '1.3.0-itemized-summaries';
+  public static readonly VERSION = '1.4.0-mynet-kap-integrated';
   public static readonly WHITELISTED_DOMAINS = [
     'cnbce.com',
     'tr.investing.com',
-    'paramedya.com'
+    'paramedya.com',
+    'finans.mynet.com/borsa/kaphaberleri'
   ];
 
   /**
@@ -24,15 +26,17 @@ export class FinAiNarrativeEngine {
     const mode = params.mode || 'MONTHLY_REPORT';
     const { sectorName, peerSymbols } = getSectorPeers(cleanSymbol);
 
-    // 1. Fetch raw news in parallel from the 3 Whitelisted Sources
+    // 1. Fetch raw news in parallel from the 4 Whitelisted Sources
     const query = cleanSymbol;
-    const [cnbceNews, paramedyaNews, investingNews] = await Promise.all([
+    const [mynetKapNews, cnbceNews, paramedyaNews, investingNews] = await Promise.all([
+      fetchMynetKapNews(query),
       fetchCnbceNews(query),
       fetchParamedyaNews(query),
       fetchInvestingNews(query)
     ]);
 
     const allRawNews: RawNewsItem[] = [
+      ...mynetKapNews,
       ...cnbceNews,
       ...paramedyaNews,
       ...investingNews

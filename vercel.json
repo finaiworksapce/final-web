@@ -1,1 +1,28 @@
-{}
+{
+    "crons": [
+        {
+            "path": "/api/cron/daily-morning-summary",
+            "schedule": "0 5 * * *"
+        },
+        {
+            "path": "/api/cron/portfolio-email",
+            "schedule": "0 9 * * *"
+        },
+        {
+            "path": "/api/cron/daily-snapshot",
+            "schedule": "59 20 * * *"
+        },
+        {
+            "path": "/api/cron/update-calendar",
+            "schedule": "0 9 * * *"
+        },
+        {
+            "path": "/api/cron/refresh-market-data",
+            "schedule": "30 19 * * 1-5"
+        },
+        {
+            "path": "/api/cron/sync-mynet-kap",
+            "schedule": "0 10,16 * * 1-5"
+        }
+    ]
+}

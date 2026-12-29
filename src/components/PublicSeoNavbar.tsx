@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, GraduationCap, Layers, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
+import { BarChart3, CalendarClock, FileText, GraduationCap, Layers, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export interface PublicSeoNavbarProps {
@@ -38,6 +38,12 @@ const NAV_LINKS = [
     label: "Haberler",
     icon: Newspaper,
     match: (p: string) => p === "/haberler" || p.startsWith("/haberler/"),
+  },
+  {
+    href: "/kap-haberleri",
+    label: "KAP Akışı",
+    icon: FileText,
+    match: (p: string) => p === "/kap-haberleri" || p.startsWith("/kap-haberleri/"),
   },
   {
     href: "/akademi",
