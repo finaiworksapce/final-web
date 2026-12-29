@@ -45,6 +45,169 @@ const CATEGORY_PRIORITY: Record<string, number> = {
     earnings: 4
 };
 
+function resolveCountryCode(raw: string): string {
+    const val = (raw || "").trim();
+    if (!val) return "TR";
+    // Unicode regional indicator emoji -> 2-letter ISO code (e.g. 🇹🇷 -> TR)
+    const chars = Array.from(val);
+    if (chars.length >= 2) {
+        const c0 = chars[0].codePointAt(0) || 0;
+        const c1 = chars[1].codePointAt(0) || 0;
+        if (c0 >= 0x1f1e6 && c0 <= 0x1f1ff && c1 >= 0x1f1e6 && c1 <= 0x1f1ff) {
+            return String.fromCharCode(65 + (c0 - 0x1f1e6), 65 + (c1 - 0x1f1e6));
+        }
+    }
+    const upper = val.toUpperCase();
+    if (upper.includes("TURK") || upper === "TR" || upper === "TRY") return "TR";
+    if (upper.includes("USA") || upper === "US" || upper === "USD" || upper.includes("ABD")) return "US";
+    if (upper === "EU" || upper === "EUR" || upper.includes("EURO") || upper.includes("AVRUPA")) return "EU";
+    if (upper === "GB" || upper === "UK" || upper === "GBP" || upper.includes("ING")) return "GB";
+    if (upper === "DE" || upper.includes("ALM") || upper.includes("GERM")) return "DE";
+    if (upper === "JP" || upper === "JPY" || upper.includes("JAP")) return "JP";
+    if (upper === "CN" || upper === "CNY" || upper.includes("CIN") || upper.includes("ÇİN") || upper.includes("CHIN")) return "CN";
+    if (upper === "CH" || upper === "CHF") return "CH";
+    if (upper === "FR") return "FR";
+    if (upper === "CA" || upper === "CAD") return "CA";
+    if (upper === "AU" || upper === "AUD") return "AU";
+    if (upper === "IT") return "IT";
+    return upper.slice(0, 2);
+}
+
+function CountryFlagSvg({ value }: { value: string }) {
+    const code = resolveCountryCode(value);
+    const baseClass = "w-6 h-4 rounded-[3px] shadow-xs ring-1 ring-slate-900/10 shrink-0 overflow-hidden";
+
+    switch (code) {
+        case "TR":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Türkiye">
+                    <rect width="24" height="16" fill="#E30A17" />
+                    <circle cx="9.6" cy="8" r="4.2" fill="#FFFFFF" />
+                    <circle cx="10.8" cy="8" r="3.35" fill="#E30A17" />
+                    <polygon
+                        points="14.9,8 16.45,8.5 15.5,7.18 15.5,8.82 16.45,7.5"
+                        fill="#FFFFFF"
+                        transform="rotate(-15 15.4 8)"
+                    />
+                </svg>
+            );
+        case "US":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="ABD">
+                    <rect width="24" height="16" fill="#FFFFFF" />
+                    <rect y="0" width="24" height="1.23" fill="#B22234" />
+                    <rect y="2.46" width="24" height="1.23" fill="#B22234" />
+                    <rect y="4.92" width="24" height="1.23" fill="#B22234" />
+                    <rect y="7.38" width="24" height="1.23" fill="#B22234" />
+                    <rect y="9.84" width="24" height="1.23" fill="#B22234" />
+                    <rect y="12.3" width="24" height="1.23" fill="#B22234" />
+                    <rect y="14.77" width="24" height="1.23" fill="#B22234" />
+                    <rect width="10.5" height="8.6" fill="#3C3B6E" />
+                    <g fill="#FFFFFF">
+                        <circle cx="2.2" cy="2" r="0.55" /><circle cx="5.2" cy="2" r="0.55" /><circle cx="8.2" cy="2" r="0.55" />
+                        <circle cx="3.7" cy="4.2" r="0.55" /><circle cx="6.7" cy="4.2" r="0.55" />
+                        <circle cx="2.2" cy="6.4" r="0.55" /><circle cx="5.2" cy="6.4" r="0.55" /><circle cx="8.2" cy="6.4" r="0.55" />
+                    </g>
+                </svg>
+            );
+        case "EU":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Avrupa Birliği">
+                    <rect width="24" height="16" fill="#003399" />
+                    <g fill="#FFCC00">
+                        <circle cx="12" cy="3.5" r="0.7" />
+                        <circle cx="14.2" cy="4.1" r="0.7" />
+                        <circle cx="15.8" cy="5.7" r="0.7" />
+                        <circle cx="16.4" cy="8" r="0.7" />
+                        <circle cx="15.8" cy="10.3" r="0.7" />
+                        <circle cx="14.2" cy="11.9" r="0.7" />
+                        <circle cx="12" cy="12.5" r="0.7" />
+                        <circle cx="9.8" cy="11.9" r="0.7" />
+                        <circle cx="8.2" cy="10.3" r="0.7" />
+                        <circle cx="7.6" cy="8" r="0.7" />
+                        <circle cx="8.2" cy="5.7" r="0.7" />
+                        <circle cx="9.8" cy="4.1" r="0.7" />
+                    </g>
+                </svg>
+            );
+        case "GB":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Birleşik Krallık">
+                    <rect width="24" height="16" fill="#012169" />
+                    <path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFFFFF" strokeWidth="2.8" />
+                    <path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" strokeWidth="1.2" />
+                    <path d="M12,0 V16 M0,8 H24" stroke="#FFFFFF" strokeWidth="4.2" />
+                    <path d="M12,0 V16 M0,8 H24" stroke="#C8102E" strokeWidth="2.4" />
+                </svg>
+            );
+        case "DE":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Almanya">
+                    <rect y="0" width="24" height="5.34" fill="#111111" />
+                    <rect y="5.33" width="24" height="5.34" fill="#DD0000" />
+                    <rect y="10.66" width="24" height="5.34" fill="#FFCE00" />
+                </svg>
+            );
+        case "JP":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Japonya">
+                    <rect width="24" height="16" fill="#FFFFFF" />
+                    <circle cx="12" cy="8" r="4.5" fill="#BC002D" />
+                </svg>
+            );
+        case "CN":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Çin">
+                    <rect width="24" height="16" fill="#DE2910" />
+                    <circle cx="5.2" cy="5.2" r="2" fill="#FFDE00" />
+                    <circle cx="9.2" cy="3" r="0.65" fill="#FFDE00" />
+                    <circle cx="10.3" cy="4.8" r="0.65" fill="#FFDE00" />
+                    <circle cx="10.3" cy="6.8" r="0.65" fill="#FFDE00" />
+                    <circle cx="9.1" cy="8.4" r="0.65" fill="#FFDE00" />
+                </svg>
+            );
+        case "CH":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="İsviçre">
+                    <rect width="24" height="16" fill="#DA291C" />
+                    <rect x="10.4" y="3.5" width="3.2" height="9" fill="#FFFFFF" />
+                    <rect x="7.5" y="6.4" width="9" height="3.2" fill="#FFFFFF" />
+                </svg>
+            );
+        case "FR":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Fransa">
+                    <rect x="0" width="8" height="16" fill="#002395" />
+                    <rect x="8" width="8" height="16" fill="#FFFFFF" />
+                    <rect x="16" width="8" height="16" fill="#ED2939" />
+                </svg>
+            );
+        case "IT":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="İtalya">
+                    <rect x="0" width="8" height="16" fill="#009246" />
+                    <rect x="8" width="8" height="16" fill="#FFFFFF" />
+                    <rect x="16" width="8" height="16" fill="#CE2B37" />
+                </svg>
+            );
+        case "CA":
+            return (
+                <svg viewBox="0 0 24 16" className={baseClass} aria-label="Kanada">
+                    <rect x="0" width="6" height="16" fill="#FF0000" />
+                    <rect x="6" width="12" height="16" fill="#FFFFFF" />
+                    <rect x="18" width="6" height="16" fill="#FF0000" />
+                    <polygon points="12,4 13.4,7.5 16,7 14,9.5 15,11.5 12.4,10.8 12.4,13 11.6,13 11.6,10.8 9,11.5 10,9.5 8,7 10.6,7.5" fill="#FF0000" />
+                </svg>
+            );
+        default:
+            return (
+                <span className="inline-flex items-center justify-center w-6 h-4 rounded-[3px] bg-[#D6E4FF]/60 text-[#040989] text-[9px] font-bold tracking-tight shrink-0">
+                    {code}
+                </span>
+            );
+    }
+}
+
 export function DailyAgendaWidget() {
     const [activeCategory, setActiveCategory] = useState<string>('all');
     const [loading, setLoading] = useState(false);
@@ -332,8 +495,8 @@ export function DailyAgendaWidget() {
                                         </span>
                                     ) : null}
                                     {item.category === 'economic' ? (
-                                        <span className="text-sm shrink-0 min-w-[28px] text-center inline-block">
-                                            {item.symbolOrCountry}
+                                        <span className="inline-flex items-center justify-center shrink-0 min-w-[28px]">
+                                            <CountryFlagSvg value={item.symbolOrCountry} />
                                         </span>
                                     ) : (
                                         <div className="flex items-center justify-center shrink-0">

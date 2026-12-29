@@ -5,13 +5,21 @@ import Link from "next/link";
 import { GraduationCap, ArrowRight } from "lucide-react";
 import { getActiveAcademyTopics } from "@/data/academy/unit-1";
 
-export function FinAiAkademiWidget() {
+export interface FinAiAkademiWidgetProps {
+  expanded?: boolean;
+}
+
+export function FinAiAkademiWidget({ expanded = false }: FinAiAkademiWidgetProps) {
   const activeCount = getActiveAcademyTopics().length;
 
   return (
     <Link
       href="/akademi"
-      className="cursor-pointer bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/20 relative overflow-hidden flex flex-col justify-between h-full group rounded-2xl min-[360px]:rounded-3xl p-3 min-[360px]:p-4 sm:p-5 min-h-[220px] min-[360px]:min-h-[250px] font-clash transition-all duration-300 hover:shadow-2xl"
+      className={`cursor-pointer bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/20 relative overflow-hidden flex flex-col justify-between group rounded-2xl min-[360px]:rounded-3xl font-clash transition-all duration-300 hover:shadow-2xl ${
+        expanded
+          ? "h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px] p-5 sm:p-7"
+          : "h-full p-3 min-[360px]:p-4 sm:p-5 min-h-[220px] min-[360px]:min-h-[250px]"
+      }`}
     >
       {/* Ambient Background Gradient Circles (Toplam Varlık Kartı ile Birebir Aynı) */}
       <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
@@ -62,11 +70,21 @@ export function FinAiAkademiWidget() {
         {/* 2. Orta Büyük Başlık & Tasarım */}
         <div className="my-auto py-3">
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl min-[360px]:text-3xl sm:text-4xl clash-title font-[500] text-white tracking-tight">
+            <span
+              className={`clash-title font-[500] text-white tracking-tight ${
+                expanded
+                  ? "text-3xl sm:text-4xl xl:text-5xl"
+                  : "text-2xl min-[360px]:text-3xl sm:text-4xl"
+              }`}
+            >
               FinAi Akademi
             </span>
           </div>
-          <p className="text-xs clash-desc font-[225] text-white/85 mt-1.5">
+          <p
+            className={`clash-desc font-[225] text-white/85 ${
+              expanded ? "text-sm sm:text-base mt-2.5" : "text-xs mt-1.5"
+            }`}
+          >
             Ücretsiz Finansal Okuryazarlık · {activeCount} İnteraktif Ders Aktif
           </p>
         </div>
