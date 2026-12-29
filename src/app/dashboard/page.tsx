@@ -12,6 +12,7 @@ import { DynamicAssetAllocationContainer } from "@/components/dashboard/DynamicA
 import { SamplePortfolioWidget } from "@/components/dashboard/SamplePortfolioWidget";
 import { FinAiAkademiWidget } from "@/components/dashboard/FinAiAkademiWidget";
 import { DashboardKapFeedWidget } from "@/components/dashboard/DashboardKapFeedWidget";
+import { PortfolioMoversWidget } from "@/components/dashboard/PortfolioMoversWidget";
 import { DailyAgendaWidget } from "@/components/dashboard/DailyAgendaWidget";
 import { LatestNewsWidget } from "@/components/dashboard/LatestNewsWidget";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
@@ -234,22 +235,29 @@ export default function DashboardPage() {
                                     <span className="text-[10px] clash-subtitle text-center leading-tight">Haberler</span>
                                 </Link>
                             </div>
-                            <div id="finai-widget-allocation" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-3 2xl:col-span-3">
-                                <DynamicAssetAllocationContainer />
-                            </div>
-                            <div id="finai-widget-kap-feed" className="flex flex-col min-w-0 lg:col-span-6 xl:col-span-4 2xl:col-span-4">
-                                <DashboardKapFeedWidget compact />
+                            <div id="finai-widget-movers" className="flex flex-col min-w-0 lg:col-span-12 xl:col-span-7 2xl:col-span-7">
+                                <PortfolioMoversWidget />
                             </div>
                         </div>
                     )}
 
-                    {/* 2. İKİNCİ BÖLÜM: GÜNLÜK AJANDA (%42) & FİNAİ AKADEMİ (%58) */}
+                    {/* 2. İKİNCİ BÖLÜM: GÜNLÜK AJANDA (%42) & [ÜST: FİNAİ AKADEMİ / ALT: VARLIK DAĞILIMI + KAP AKIŞI] (%58) */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 xl:gap-6 items-stretch w-full">
                         <div id="finai-widget-agenda" className="flex flex-col min-w-0 lg:col-span-5">
                             <DailyAgendaWidget />
                         </div>
-                        <div id="finai-widget-academy" className="flex flex-col min-w-0 lg:col-span-7">
-                            <FinAiAkademiWidget expanded />
+                        <div className="flex flex-col gap-3.5 sm:gap-4 min-w-0 lg:col-span-7">
+                            <div id="finai-widget-academy" className="flex flex-col min-w-0 shrink-0">
+                                <FinAiAkademiWidget banner />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 flex-1 min-h-0 items-stretch">
+                                <div id="finai-widget-allocation" className="flex flex-col min-w-0">
+                                    <DynamicAssetAllocationContainer />
+                                </div>
+                                <div id="finai-widget-kap-feed" className="flex flex-col min-w-0">
+                                    <DashboardKapFeedWidget compact />
+                                </div>
+                            </div>
                         </div>
                     </div>
 

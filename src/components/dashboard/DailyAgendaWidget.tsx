@@ -426,7 +426,7 @@ export function DailyAgendaWidget() {
     };
 
     return (
-        <div className="bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px] group relative overflow-hidden">
+        <div className="bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between h-[395px] lg:h-full lg:min-h-[430px] group relative overflow-hidden">
             {/* 1. Üst Başlık & Kategori Filtreleri */}
             <div className="relative z-10 shrink-0">
                 {/* Başlık Satırı */}

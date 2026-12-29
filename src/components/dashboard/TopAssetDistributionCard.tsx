@@ -163,7 +163,7 @@ export function TopAssetDistributionCard() {
     };
 
     return (
-        <div className="bg-transparent py-2 px-1 transition-all duration-300 min-h-[250px] h-full flex flex-col justify-between group">
+        <div className="bg-transparent py-2 px-1 transition-all duration-300 min-h-[220px] h-full flex flex-col justify-between group">
             {/* 1. Üst Başlık */}
             <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/50">
                 <div className="flex items-center gap-2">

@@ -81,17 +81,10 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         placement: "right",
       },
       {
-        element: "#finai-widget-allocation",
-        title: "Risk ve Varlık Dağılımı",
+        element: "#finai-widget-movers",
+        title: "Portföy Öne Çıkanlar",
         description:
-          "Portföyünün hisse, yatırım fonu, emtia ve nakit arasındaki oransal ağırlığını gösterir. Finansal okuryazarlığın temel kuralı tüm birikimi tek bir enstrümana bağlamamaktır; buradaki dağılım grafiği risk dengeni anında kontrol etmeni sağlar. Bu widget'ın üzerine bastığın zaman ise seni doğrudan detaylı Portföy sayfana yönlendirir.",
-        placement: "bottom",
-      },
-      {
-        element: "#finai-widget-kap-feed",
-        title: "Canlı KAP Akışı & Favori Takip",
-        description:
-          "Borsa İstanbul şirketlerinin resmi KAP bildirimlerini canlı olarak buradan izleyebilir, portföyündeki veya favorilere eklediğin hisselerin kritik açıklamalarını anında okuyabilirsin. Herhangi bir bildirime tıkladığında resmi metin ve tablolar doğrudan açılır.",
+          "Portföyündeki hisselerden günün en çok yükselen ve en çok düşen ilk 5 hissesini tek bakışta takip edebilir, herhangi bir hisseye tıklayarak doğrudan detay sayfasına geçebilirsin.",
         placement: "left",
       },
       {
@@ -107,6 +100,20 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         description:
           "Bütçe yönetiminden hisse senedi ve şirket ortaklığına uzanan adım adım interaktif eğitim haritandır. Her hafta yeni bir modülü tamamlayarak finansal okuryazarlığını geliştirebilir ve tasarruflarını bilinçli yatırımlara dönüştürmeyi öğrenebilirsin.",
         placement: "left",
+      },
+      {
+        element: "#finai-widget-allocation",
+        title: "Risk ve Varlık Dağılımı",
+        description:
+          "Portföyünün hisse, yatırım fonu, emtia ve nakit arasındaki oransal ağırlığını gösterir. Finansal okuryazarlığın temel kuralı tüm birikimi tek bir enstrümana bağlamamaktır; buradaki dağılım grafiği risk dengeni anında kontrol etmeni sağlar. Bu widget'ın üzerine bastığın zaman ise seni doğrudan detaylı Portföy sayfana yönlendirir.",
+        placement: "top",
+      },
+      {
+        element: "#finai-widget-kap-feed",
+        title: "Canlı KAP Akışı & Favori Takip",
+        description:
+          "Borsa İstanbul şirketlerinin resmi KAP bildirimlerini canlı olarak buradan izleyebilir, portföyündeki veya favorilere eklediğin hisselerin kritik açıklamalarını anında okuyabilirsin. Herhangi bir bildirime tıkladığında resmi metin ve tablolar doğrudan açılır.",
+        placement: "top",
       },
       {
         element: "#finai-widget-news",

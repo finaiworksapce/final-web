@@ -7,16 +7,19 @@ import { getActiveAcademyTopics } from "@/data/academy/unit-1";
 
 export interface FinAiAkademiWidgetProps {
   expanded?: boolean;
+  banner?: boolean;
 }
 
-export function FinAiAkademiWidget({ expanded = false }: FinAiAkademiWidgetProps) {
+export function FinAiAkademiWidget({ expanded = false, banner = false }: FinAiAkademiWidgetProps) {
   const activeCount = getActiveAcademyTopics().length;
 
   return (
     <Link
       href="/akademi"
       className={`cursor-pointer bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/20 relative overflow-hidden flex flex-col justify-between group rounded-2xl min-[360px]:rounded-3xl font-clash transition-all duration-300 hover:shadow-2xl ${
-        expanded
+        banner
+          ? "min-h-[168px] sm:min-h-[182px] p-4 sm:p-5"
+          : expanded
           ? "h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px] p-5 sm:p-7"
           : "h-full p-3 min-[360px]:p-4 sm:p-5 min-h-[220px] min-[360px]:min-h-[250px]"
       }`}
@@ -57,11 +60,13 @@ export function FinAiAkademiWidget({ expanded = false }: FinAiAkademiWidgetProps
         </div>
 
         {/* 2. Orta Büyük Başlık & Tasarım */}
-        <div className="my-auto py-3">
+        <div className={`my-auto ${banner ? "py-1.5" : "py-3"}`}>
           <div className="flex items-baseline gap-2">
             <span
               className={`clash-title font-[500] text-white tracking-tight ${
-                expanded
+                banner
+                  ? "text-2xl sm:text-3xl"
+                  : expanded
                   ? "text-3xl sm:text-4xl xl:text-5xl"
                   : "text-2xl min-[360px]:text-3xl sm:text-4xl"
               }`}
@@ -71,7 +76,7 @@ export function FinAiAkademiWidget({ expanded = false }: FinAiAkademiWidgetProps
           </div>
           <p
             className={`clash-desc font-[225] text-white/85 ${
-              expanded ? "text-sm sm:text-base mt-2.5" : "text-xs mt-1.5"
+              banner ? "text-xs mt-1" : expanded ? "text-sm sm:text-base mt-2.5" : "text-xs mt-1.5"
             }`}
           >
             Ücretsiz Finansal Okuryazarlık · {activeCount} İnteraktif Ders Aktif
