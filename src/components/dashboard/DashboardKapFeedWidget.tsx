@@ -181,18 +181,9 @@ export function DashboardKapFeedWidget({
       <div className="relative z-10 shrink-0">
         <div className="flex items-center justify-between pb-2.5 border-b border-[#D6E4FF]/50 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#D6E4FF]/30 dark:bg-white/10 border border-[#D6E4FF]/60 dark:border-white/15 flex items-center justify-center text-[#040989] dark:text-[#93C5FD] shrink-0">
-              <NavKapEmblem className="w-4 h-4" />
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
-                KAP Haber Akışı & Takip
-              </h3>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Canlı
-              </span>
-            </div>
+            <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
+              KAP Haber Akışı & Takip
+            </h3>
           </div>
 
           <div className="flex items-center gap-2.5">

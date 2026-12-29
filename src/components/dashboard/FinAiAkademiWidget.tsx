@@ -49,21 +49,10 @@ export function FinAiAkademiWidget({ expanded = false }: FinAiAkademiWidgetProps
       <div className="relative z-10 flex flex-col justify-between h-full">
         {/* 1. Üst Başlık */}
         <div className="flex items-center justify-between gap-1.5 flex-wrap border-b border-white/10 pb-2.5">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white shadow-xs shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 text-white" />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="clash-subtitle font-[325] text-white tracking-tight text-[11px] min-[360px]:text-xs sm:text-[13px]">
-                FinAi Akademi
-              </h3>
-            </div>
-          </div>
-
-          {/* Sağ Üst Canlı Rozet */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#004BFA] text-white font-medium shadow-sm shadow-[#004BFA]/30 clash-subtitle font-[325] text-[9px] min-[360px]:text-[10px] sm:text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-white">1. Ünite Yayında</span>
+          <div className="flex items-center gap-1.5">
+            <h3 className="clash-subtitle font-[325] text-white tracking-tight text-[11px] min-[360px]:text-xs sm:text-[13px]">
+              FinAi Akademi
+            </h3>
           </div>
         </div>
 

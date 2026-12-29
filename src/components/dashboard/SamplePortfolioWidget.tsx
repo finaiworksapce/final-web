@@ -57,9 +57,6 @@ export function SamplePortfolioWidget() {
       {/* 1. Üst Başlık (Varlık Dağılımı Widget'ı ile Birebir Aynı) */}
       <div className="flex items-center justify-between pb-2 border-b border-[#D6E4FF]/50 dark:border-white/10">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-[#D6E4FF]/30 dark:bg-white/10 border border-[#D6E4FF]/60 dark:border-white/20 flex items-center justify-center text-[#040989] dark:text-[#F5F7FA] shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#040989] dark:text-[#F5F7FA]" />
-          </div>
           <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] tracking-tight">
             Örnek Portföy Dağılımı
           </h3>

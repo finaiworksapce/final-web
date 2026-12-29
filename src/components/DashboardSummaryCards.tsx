@@ -110,9 +110,6 @@ export function DashboardSummaryCards({ layout = "grid", compact = false }: { la
                 {/* 1. Üst Başlık */}
                 <div className={`flex items-center justify-between gap-1.5 flex-wrap border-b border-white/10 ${compact ? 'pb-1.5' : 'pb-2.5'}`}>
                     <div className="flex items-center gap-2">
-                        <div className={`rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white shadow-xs shrink-0 ${compact ? 'w-6 h-6' : 'w-7 h-7'}`}>
-                            <Wallet className={`${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-white`} />
-                        </div>
                         <h3 className={`clash-subtitle font-[325] text-[#F5F7FA] tracking-tight ${compact ? 'text-[11px] min-[360px]:text-xs' : 'text-[11px] min-[360px]:text-xs sm:text-[13px]'}`}>
                             Toplam Varlık Değeri
                         </h3>

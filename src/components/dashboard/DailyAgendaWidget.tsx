@@ -432,9 +432,6 @@ export function DailyAgendaWidget() {
                 {/* Başlık Satırı */}
                 <div className="flex items-center justify-between pb-2.5 border-b border-[#D6E4FF]/50">
                     <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-[#D6E4FF]/30 border border-[#D6E4FF]/60 flex items-center justify-center text-[#040989] shrink-0">
-                            <CalendarIcon className="w-3.5 h-3.5 text-[#040989]" />
-                        </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
                             <h3 className="text-xs sm:text-[13px] clash-subtitle font-[325] text-[#040989] tracking-tight">
                                 Günlük Ajanda
