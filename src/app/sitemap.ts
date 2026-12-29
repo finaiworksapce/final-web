@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/varlik`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.95 },
     { url: `${baseUrl}/sektorler`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.92 },
     { url: `${baseUrl}/haberler`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/kap-haberleri`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.92 },
     { url: `${baseUrl}/takvim`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },
     { url: `${baseUrl}/takvim/bilanco`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/takvim/temettu`, lastModified: dailyMarketLastMod, changeFrequency: 'daily', priority: 0.85 },

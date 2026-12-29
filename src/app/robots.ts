@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
           '/varlik',
           '/varlik/',
           '/haberler/',
+          '/kap-haberleri',
           '/about',
         ],
         disallow: [
@@ -33,6 +34,7 @@ export default function robots(): MetadataRoute.Robots {
           '/varlik',
           '/varlik/',
           '/haberler/',
+          '/kap-haberleri',
           '/llms.txt',
         ],
         disallow: [

@@ -8,6 +8,7 @@
 - [BIST Hisseleri ve Piyasa Tarayıcı](https://finaiworkspace.com/varlik): 626+ BIST hissesinin canlı fiyatları, 2026 son çeyreklik bilanço liderleri ve 47 sektör rehberi.
 - [BIST Sektör Analizi ve Isı Haritası](https://finaiworkspace.com/sektorler): 47 BIST sektörünün canlı yıllık getirileri, günün enleri, F/K ve PD/DD çarpanları ve sektör rotasyon radarı.
 - [Finans ve Borsa İstanbul Haberleri](https://finaiworkspace.com/haberler): Borsa İstanbul, makro ekonomi, emtia ve küresel piyasalardan güncel haber akışı.
+- [Son Dakika KAP Haberleri ve Bildirimleri](https://finaiworkspace.com/kap-haberleri): Borsa İstanbul şirketlerinin resmi KAP bildirimleri, özel durum açıklamaları, sermaye artırımı ve yeni iş ilişkileri.
 - [Örnek Portföy Stratejileri](https://finaiworkspace.com/ornek-portfoy): Risk profiline göre muhafazakâr, dengeli ve büyüme odaklı BIST yatırım dağılımları.
 - [Hakkımızda](https://finaiworkspace.com/about): FinAI platformu hakkında kurumsal bilgiler.
 

@@ -24,6 +24,7 @@ export default function Footer() {
                             <li><Link href="/varlik/liste/bist-30" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">BIST 30 & Özel Listeler</Link></li>
                             <li><Link href="/sektorler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Sektörler & Isı Haritası</Link></li>
                             <li><Link href="/haberler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Piyasa Haberleri</Link></li>
+                            <li><Link href="/kap-haberleri" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">KAP Haber Akışı</Link></li>
                             <li><Link href="/takvim" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Genel Piyasa Takvimi</Link></li>
                             <li><Link href="/takvim/bilanco" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Bilanço Takvimi</Link></li>
                             <li><Link href="/takvim/halka-arz" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Halka Arz Takvimi</Link></li>
