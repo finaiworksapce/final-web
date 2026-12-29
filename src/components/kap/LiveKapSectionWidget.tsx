@@ -329,27 +329,15 @@ export default function LiveKapSectionWidget() {
                   </Link>
                 ))}
               </div>
-              <div className="flex items-center gap-3">
-                <a
-                  href={getOfficialKapPortalUrl(selected)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#004BFA] dark:text-blue-400 hover:underline"
-                >
-                  <span>{detail?.officialKapUrl ? 'Resmi KAP Bildirimi' : 'KAP.org.tr'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <a
-                  href={selected.detailUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white"
-                >
-                  <span>Mynet Finans Kaynağı</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
+              <a
+                href={getOfficialKapPortalUrl(selected)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[#004BFA] dark:text-blue-400 hover:underline"
+              >
+                <span>{detail?.officialKapUrl ? 'Resmi KAP Bildirimi' : 'KAP.org.tr'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           </div>
         </div>

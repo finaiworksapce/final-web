@@ -831,39 +831,27 @@ export default function KapFeedPageClient() {
                 detail.keyValues.length === 0 &&
                 (!detail.attachments || detail.attachments.length === 0) && (
                   <p className="text-xs font-sans text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bu bildirim yalnızca ekli PDF veya harici form olarak yayımlanmıştır. Aşağıdaki resmi KAP veya kaynak bağlantısından belgeyi görüntüleyebilirsiniz.
+                    Bu bildirim yalnızca ekli PDF veya harici form olarak yayımlanmıştır. Aşağıdaki resmi KAP bağlantısından belgeyi görüntüleyebilirsiniz.
                   </p>
                 )}
             </div>
           ) : null}
         </div>
 
-        {/* Şeffaf Kaynak Satırı (Resmi KAP.org.tr + Kaynak Metin) */}
+        {/* Resmi KAP Bağlantı Satırı */}
         <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 font-sans">
           <span>
             FinAi KAP Arşivi · {detail?.fromArchive ? 'Kalıcı Arşiv' : 'Arşive Kaydedildi'}
           </span>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={kapLink.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#004BFA] dark:text-blue-300 hover:underline font-medium"
-            >
-              <span>{kapLink.label}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <a
-              href={item.detailUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-[#0E1E38] dark:hover:text-white transition-colors"
-            >
-              <span>Mynet Finans Kaynağı</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
+          <a
+            href={kapLink.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#004BFA] dark:text-blue-300 hover:underline font-medium"
+          >
+            <span>{kapLink.label}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
         </div>
       </>
     );
