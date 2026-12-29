@@ -1,19 +1,16 @@
 "use client";
 
 import React from "react";
-import { GraduationCap, ArrowRight, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { GraduationCap, ArrowRight } from "lucide-react";
+import { getActiveAcademyTopics } from "@/data/academy/unit-1";
 
 export function FinAiAkademiWidget() {
-  const router = useRouter();
-
-  const handleWidgetClick = () => {
-    router.push("/dashboard/akademi");
-  };
+  const activeCount = getActiveAcademyTopics().length;
 
   return (
-    <div
-      onClick={handleWidgetClick}
+    <Link
+      href="/akademi"
       className="cursor-pointer bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/20 relative overflow-hidden flex flex-col justify-between h-full group rounded-2xl min-[360px]:rounded-3xl p-3 min-[360px]:p-4 sm:p-5 min-h-[220px] min-[360px]:min-h-[250px] font-clash transition-all duration-300 hover:shadow-2xl"
     >
       {/* Ambient Background Gradient Circles (Toplam Varlık Kartı ile Birebir Aynı) */}
@@ -55,10 +52,10 @@ export function FinAiAkademiWidget() {
             </div>
           </div>
 
-          {/* Sağ Üst Canlı Rozet (Toplam Varlık Widget'ı Stili) */}
+          {/* Sağ Üst Canlı Rozet */}
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#004BFA] text-white font-medium shadow-sm shadow-[#004BFA]/30 clash-subtitle font-[325] text-[9px] min-[360px]:text-[10px] sm:text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            <span className="text-white">Çok Yakında Sizlerle</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-white">1. Ünite Yayında</span>
           </div>
         </div>
 
@@ -69,23 +66,23 @@ export function FinAiAkademiWidget() {
               FinAi Akademi
             </span>
           </div>
-          <p className="text-xs clash-desc font-[225] text-white mt-1.5">
-            Çok Yakında Sizlerle
+          <p className="text-xs clash-desc font-[225] text-white/85 mt-1.5">
+            Ücretsiz Finansal Okuryazarlık · {activeCount} İnteraktif Ders Aktif
           </p>
         </div>
 
         {/* 3. Alt Durum Çubuğu */}
         <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs clash-subtitle font-[325] text-white">
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            <span className="text-[11px] text-white">Çok Yakında Sizlerle</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[11px] text-white/90">Kişisel Finans & Yatırım Temelleri</span>
           </div>
-          <span className="text-[11px] text-white font-medium flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-            <span>İncele</span>
+          <span className="text-[11px] text-white font-medium flex items-center gap-1 group-hover:translate-x-0.5 transition-transform shrink-0">
+            <span>Derse Geç</span>
             <ArrowRight className="w-3 h-3 text-white" />
           </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

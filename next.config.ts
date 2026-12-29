@@ -33,7 +33,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://api.fontshare.com https://*.tradingview.com https://*.tradingview-widget.com;",
       "img-src 'self' data: https: blob:;",
       "font-src 'self' data: https://cdn.fontshare.com https://*.tradingview.com https://*.tradingview-widget.com;",
-      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com https://finnhub.io https://*.vercel-insights.com https://*.tradingview.com wss://*.tradingview.com https://*.tradingview-widget.com;",
+      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com https://finnhub.io https://*.vercel-insights.com https://*.tradingview.com wss://*.tradingview.com https://*.tradingview-widget.com;",
       "frame-src 'self' https://*.tradingview.com https://*.tradingview-widget.com;",
       "frame-ancestors 'none';"
     ].join(" ")

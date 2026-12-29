@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import AkademiPageClient from "@/components/academy/AkademiPageClient";
@@ -66,8 +65,6 @@ export default async function AkademiLessonPage({
   }
 
   const lesson = getLessonContent(topic.id, null);
-  const activeTopics = getActiveAcademyTopics();
-  const otherTopics = activeTopics.filter((t) => t.id !== topic.id);
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -101,31 +98,6 @@ export default async function AkademiLessonPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-
-      {/* Googlebot için anında okunabilir tam SSR ders metni ve tek H1 */}
-      <article className="sr-only">
-        <h1>{topic.title}</h1>
-        <p>{topic.description}</p>
-        {(lesson.paragraphs || []).map((p, idx) => (
-          <p key={idx}>{p}</p>
-        ))}
-        {lesson.bulletQuestions && (
-          <ul>
-            {lesson.bulletQuestions.map((q, idx) => (
-              <li key={idx}>{q}</li>
-            ))}
-          </ul>
-        )}
-        {lesson.highlightBullets && (
-          <ul>
-            {lesson.highlightBullets.map((b, idx) => (
-              <li key={idx}>
-                <strong>{b.prefix}</strong> {b.text}
-              </li>
-            ))}
-          </ul>
-        )}
-      </article>
 
       <AkademiPageClient initialTopicId={topic.id} />
     </AdaptiveAppShell>

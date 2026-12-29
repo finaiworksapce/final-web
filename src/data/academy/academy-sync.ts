@@ -105,6 +105,132 @@ export function buildBudgetFingerprint(
   return `inc[${incPart}]::exp[${expPart}]`;
 }
 
+export function getScopedStorageKey(baseKey: string, userId?: string | null): string {
+  return userId ? `${baseKey}_${userId}` : baseKey;
+}
+
+export function readScopedStorage(baseKey: string, userId?: string | null): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    if (userId) {
+      return localStorage.getItem(`${baseKey}_${userId}`);
+    }
+    return localStorage.getItem(baseKey);
+  } catch {
+    return null;
+  }
+}
+
+export function writeScopedStorage(baseKey: string, value: string, userId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(getScopedStorageKey(baseKey, userId), value);
+  } catch {
+    // ignore quota / private mode errors
+  }
+}
+
+export function removeScopedStorage(baseKey: string, userId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(getScopedStorageKey(baseKey, userId));
+  } catch {
+    // ignore
+  }
+}
+
+export function compactNegotiatedItemsForMetadata(items: any[]): Array<{
+  id: string;
+  name: string;
+  category: string;
+  originalAmount: number;
+  currentAmount: number;
+  targetCutAmount: number;
+  status: string;
+  turns: number;
+}> {
+  return items.slice(0, 30).map((it: any, idx: number) => ({
+    id: String(it?.id || `item-${idx}`),
+    name: String(it?.name || 'Harcama Kalemi').slice(0, 80),
+    category: String(it?.category || 'C'),
+    originalAmount: Math.max(0, Math.round(Number(it?.originalAmount) || 0)),
+    currentAmount: Math.max(0, Math.round(Number(it?.currentAmount) || 0)),
+    targetCutAmount: Math.max(0, Math.round(Number(it?.targetCutAmount) || 0)),
+    status: String(it?.status || 'pending'),
+    turns: Math.max(0, Math.round(Number(it?.turns) || 0)),
+  }));
+}
+
+export function loadLesson1Cashflow(
+  userId?: string | null,
+  userMeta?: Record<string, any> | null
+): { incomes: AcademyCashItem[]; expenses: AcademyCashItem[]; hasSavedData: boolean } {
+  if (typeof window === 'undefined') {
+    return { incomes: DEFAULT_INCOMES, expenses: DEFAULT_EXPENSES, hasSavedData: false };
+  }
+
+  let loadedIncomes: AcademyCashItem[] = [];
+  let loadedExpenses: AcademyCashItem[] = [];
+  let hasSavedData = false;
+
+  for (const key of CASHFLOW_KEYS) {
+    try {
+      const raw = readScopedStorage(key, userId);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.incomes) && loadedIncomes.length === 0) {
+        loadedIncomes = parsed.incomes
+          .map((inc: any, idx: number) => ({
+            id: inc.id || `inc-${idx}`,
+            name: String(inc.name || 'Ana Gelir'),
+            amount: Math.max(0, Number(inc.amount) || 0),
+          }))
+          .filter((inc: AcademyCashItem) => inc.amount > 0 || inc.name.trim().length > 0);
+        hasSavedData = true;
+      }
+      if (parsed && Array.isArray(parsed.expenses) && loadedExpenses.length === 0) {
+        loadedExpenses = parsed.expenses
+          .map((exp: any, idx: number) => ({
+            id: exp.id || `exp-${idx}`,
+            name: String(exp.name || 'Harcama Kalemi'),
+            amount: Math.max(0, Number(exp.amount) || 0),
+          }))
+          .filter((exp: AcademyCashItem) => exp.amount > 0 || exp.name.trim().length > 0);
+        hasSavedData = true;
+      }
+      if (hasSavedData) break;
+    } catch {
+      // ignore malformed key
+    }
+  }
+
+  if (!hasSavedData && userMeta?.academy_cashflow_data) {
+    const remote = userMeta.academy_cashflow_data;
+    if (Array.isArray(remote.incomes)) {
+      loadedIncomes = remote.incomes.map((inc: any, idx: number) => ({
+        id: inc.id || `inc-${idx}`,
+        name: String(inc.name || 'Ana Gelir'),
+        amount: Math.max(0, Number(inc.amount) || 0),
+      }));
+      hasSavedData = true;
+    }
+    if (Array.isArray(remote.expenses)) {
+      loadedExpenses = remote.expenses.map((exp: any, idx: number) => ({
+        id: exp.id || `exp-${idx}`,
+        name: String(exp.name || 'Harcama Kalemi'),
+        amount: Math.max(0, Number(exp.amount) || 0),
+      }));
+      hasSavedData = true;
+    }
+  }
+
+  return {
+    incomes: hasSavedData ? loadedIncomes : DEFAULT_INCOMES,
+    expenses: hasSavedData ? loadedExpenses : DEFAULT_EXPENSES,
+    hasSavedData,
+  };
+}
+
 export function loadUpstreamBudgetSnapshot(
   userId?: string | null,
   userMeta?: Record<string, any> | null
@@ -122,60 +248,16 @@ export function loadUpstreamBudgetSnapshot(
     };
   }
 
-  let loadedIncomes: AcademyCashItem[] = [];
-  let week1Expenses: AcademyCashItem[] = [];
-
-  // 1. Hafta 1 (veya Hafta 2 tarafından güncellenmiş) gelir & gider tablosunu oku
-  for (const key of CASHFLOW_KEYS) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.incomes) && parsed.incomes.length > 0 && loadedIncomes.length === 0) {
-        loadedIncomes = parsed.incomes
-          .map((inc: any, idx: number) => ({
-            id: inc.id || `inc-${idx}`,
-            name: String(inc.name || 'Ana Gelir'),
-            amount: Math.max(0, Number(inc.amount) || 0),
-          }))
-          .filter((inc: AcademyCashItem) => inc.amount > 0 || inc.name.trim().length > 0);
-      }
-      if (parsed && Array.isArray(parsed.expenses) && parsed.expenses.length > 0 && week1Expenses.length === 0) {
-        week1Expenses = parsed.expenses
-          .map((exp: any, idx: number) => ({
-            id: exp.id || `exp-${idx}`,
-            name: String(exp.name || 'Harcama Kalemi'),
-            amount: Math.max(0, Number(exp.amount) || 0),
-          }))
-          .filter((exp: AcademyCashItem) => exp.amount > 0 || exp.name.trim().length > 0);
-      }
-    } catch {
-      // ignore malformed key
-    }
-  }
-
-  // Supabase fallback (Hafta 1)
-  if (loadedIncomes.length === 0 && Array.isArray(userMeta?.academy_cashflow_data?.incomes)) {
-    loadedIncomes = userMeta!.academy_cashflow_data.incomes.map((inc: any, idx: number) => ({
-      id: inc.id || `inc-${idx}`,
-      name: String(inc.name || 'Ana Gelir'),
-      amount: Math.max(0, Number(inc.amount) || 0),
-    }));
-  }
-  if (week1Expenses.length === 0 && Array.isArray(userMeta?.academy_cashflow_data?.expenses)) {
-    week1Expenses = userMeta!.academy_cashflow_data.expenses.map((exp: any, idx: number) => ({
-      id: exp.id || `exp-${idx}`,
-      name: String(exp.name || 'Harcama Kalemi'),
-      amount: Math.max(0, Number(exp.amount) || 0),
-    }));
-  }
+  const w1 = loadLesson1Cashflow(userId, userMeta);
+  const loadedIncomes = w1.hasSavedData ? w1.incomes : [];
+  const week1Expenses = w1.hasSavedData ? w1.expenses : [];
 
   // 2. Hafta 2 pazarlık çıktısını kontrol et (en güncel optimize harcamalar)
   let negotiatedRaw: any[] | null = null;
   try {
-    const userScoped = userId ? localStorage.getItem(`finai_negotiated_${userId}`) : null;
-    const generic = localStorage.getItem(NEGOTIATED_KEY);
-    const chosen = userScoped || generic;
+    const chosen = userId
+      ? localStorage.getItem(`finai_negotiated_${userId}`) || readScopedStorage(NEGOTIATED_KEY, userId)
+      : localStorage.getItem(NEGOTIATED_KEY);
     if (chosen) {
       const parsed = JSON.parse(chosen);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -190,9 +272,27 @@ export function loadUpstreamBudgetSnapshot(
     negotiatedRaw = userMeta!.academy_negotiated_items;
   }
 
+  // Hafta 2'ye özel gelirler (varsa)
+  let week2Incomes: AcademyCashItem[] = [];
+  try {
+    const rawW2Inc = readScopedStorage('finai_week2_incomes_v2', userId);
+    if (rawW2Inc) {
+      const parsed = JSON.parse(rawW2Inc);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        week2Incomes = parsed.map((inc: any, idx: number) => ({
+          id: inc.id || `inc-${idx}`,
+          name: String(inc.name || 'Ana Gelir'),
+          amount: Math.max(0, Number(inc.amount) || 0),
+        }));
+      }
+    }
+  } catch {
+    // ignore
+  }
+
   const week2Completed =
-    localStorage.getItem(LESSON_2_DONE_KEY) === 'true' ||
-    localStorage.getItem(LESSON_2_ALT_DONE_KEY) === 'true' ||
+    readScopedStorage(LESSON_2_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_2_ALT_DONE_KEY, userId) === 'true' ||
     userMeta?.academy_lesson_2_completed === true;
 
   const hasWeek2Progress =
@@ -206,7 +306,12 @@ export function loadUpstreamBudgetSnapshot(
       ));
 
   if (hasWeek2Progress && Array.isArray(negotiatedRaw) && negotiatedRaw.length > 0) {
-    const incomes = loadedIncomes.length > 0 ? loadedIncomes : DEFAULT_INCOMES;
+    const incomes =
+      week2Incomes.length > 0
+        ? week2Incomes
+        : loadedIncomes.length > 0
+        ? loadedIncomes
+        : DEFAULT_INCOMES;
     const expenses: AcademyCashItem[] = negotiatedRaw
       .map((it: any, idx: number) => {
         const currentAmt =
@@ -236,7 +341,7 @@ export function loadUpstreamBudgetSnapshot(
 
   // 3. Yalnızca Hafta 1 verisi varsa
   const week1Completed =
-    localStorage.getItem(LESSON_1_DONE_KEY) === 'true' ||
+    readScopedStorage(LESSON_1_DONE_KEY, userId) === 'true' ||
     userMeta?.academy_lesson_1_completed === true;
 
   if (loadedIncomes.length > 0 || week1Expenses.length > 0 || week1Completed) {
@@ -275,9 +380,7 @@ export function loadSavedWeek3Budget(
   if (typeof window === 'undefined') return null;
 
   try {
-    const scoped = userId ? localStorage.getItem(`${LESSON_3_BUDGET_KEY}_${userId}`) : null;
-    const generic = localStorage.getItem(LESSON_3_BUDGET_KEY);
-    const raw = scoped || generic;
+    const raw = readScopedStorage(LESSON_3_BUDGET_KEY, userId);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed.targetNeedsPct === 'number') {
@@ -303,16 +406,13 @@ export function persistWeek3Budget(
 
   try {
     const payload = JSON.stringify(budget);
-    localStorage.setItem(LESSON_3_BUDGET_KEY, payload);
-    if (userId) {
-      localStorage.setItem(`${LESSON_3_BUDGET_KEY}_${userId}`, payload);
-    }
+    writeScopedStorage(LESSON_3_BUDGET_KEY, payload, userId);
     if (budget.isCompleted) {
-      localStorage.setItem(LESSON_3_DONE_KEY, 'true');
-      localStorage.setItem(LESSON_3_ALT_DONE_KEY, 'true');
+      writeScopedStorage(LESSON_3_DONE_KEY, 'true', userId);
+      writeScopedStorage(LESSON_3_ALT_DONE_KEY, 'true', userId);
     } else {
-      localStorage.removeItem(LESSON_3_DONE_KEY);
-      localStorage.removeItem(LESSON_3_ALT_DONE_KEY);
+      removeScopedStorage(LESSON_3_DONE_KEY, userId);
+      removeScopedStorage(LESSON_3_ALT_DONE_KEY, userId);
     }
   } catch (err) {
     console.warn('Week 3 localStorage save error:', err);
@@ -320,10 +420,28 @@ export function persistWeek3Budget(
 
   if (userId) {
     try {
+      // JWT metadata boyutunu düşük tutmak için yalnızca kompakt özet alanları gönder
+      const compactBudget = {
+        version: budget.version,
+        updatedAt: budget.updatedAt,
+        upstreamFingerprint: budget.upstreamFingerprint,
+        source: budget.source,
+        targetNeedsPct: budget.targetNeedsPct,
+        targetWantsPct: budget.targetWantsPct,
+        targetInvestPct: budget.targetInvestPct,
+        mandatoryFloorAmount: budget.mandatoryFloorAmount,
+        mandatoryFloorPct: budget.mandatoryFloorPct,
+        targetNeedsAmount: budget.targetNeedsAmount,
+        targetWantsAmount: budget.targetWantsAmount,
+        targetInvestMonthly: budget.targetInvestMonthly,
+        targetInvestYearly: budget.targetInvestYearly,
+        bucketOverrides: budget.bucketOverrides,
+        isCompleted: budget.isCompleted,
+      };
       supabase.auth
         .updateUser({
           data: {
-            academy_lesson_3_budget: budget,
+            academy_lesson_3_budget: compactBudget,
             academy_lesson_3_completed: budget.isCompleted,
           },
         })
@@ -342,10 +460,20 @@ export function syncLesson1ToSupabase(
 ): void {
   if (!userId) return;
   try {
+    const compactIncomes = incomes.slice(0, 20).map((i) => ({
+      id: i.id,
+      name: i.name.slice(0, 80),
+      amount: Math.max(0, Math.round(Number(i.amount) || 0)),
+    }));
+    const compactExpenses = expenses.slice(0, 30).map((e) => ({
+      id: e.id,
+      name: e.name.slice(0, 80),
+      amount: Math.max(0, Math.round(Number(e.amount) || 0)),
+    }));
     supabase.auth
       .updateUser({
         data: {
-          academy_cashflow_data: { incomes, expenses },
+          academy_cashflow_data: { incomes: compactIncomes, expenses: compactExpenses },
           academy_lesson_1_completed: isCompleted,
         },
       })
@@ -370,11 +498,11 @@ export function getAcademyProgressSnapshot(
 
   // Hafta 1 (1-1)
   const l1Done =
-    localStorage.getItem(LESSON_1_DONE_KEY) === 'true' ||
+    readScopedStorage(LESSON_1_DONE_KEY, userId) === 'true' ||
     meta.academy_lesson_1_completed === true;
   let p1 = l1Done ? 100 : 0;
   if (!l1Done) {
-    const hasCashData = CASHFLOW_KEYS.some((k) => Boolean(localStorage.getItem(k)));
+    const hasCashData = CASHFLOW_KEYS.some((k) => Boolean(readScopedStorage(k, userId)));
     if (hasCashData || meta.academy_cashflow_data) {
       p1 = 50;
     }
@@ -382,16 +510,16 @@ export function getAcademyProgressSnapshot(
 
   // Hafta 2 (1-2) — hem yeni hem eski anahtarlarla tam uyumlu
   const l2Done =
-    localStorage.getItem(LESSON_2_DONE_KEY) === 'true' ||
-    localStorage.getItem(LESSON_2_ALT_DONE_KEY) === 'true' ||
+    readScopedStorage(LESSON_2_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_2_ALT_DONE_KEY, userId) === 'true' ||
     meta.academy_lesson_2_completed === true;
   let p2 = l2Done ? 100 : 0;
   if (!l2Done) {
     try {
       const rawNeg =
         (userId ? localStorage.getItem(`finai_negotiated_${userId}`) : null) ||
-        localStorage.getItem(NEGOTIATED_KEY) ||
-        localStorage.getItem('finai_academy_1_2_data');
+        readScopedStorage(NEGOTIATED_KEY, userId) ||
+        readScopedStorage('finai_academy_1_2_data', userId);
       let items: any[] = [];
       if (rawNeg) {
         const parsed = JSON.parse(rawNeg);
@@ -414,8 +542,8 @@ export function getAcademyProgressSnapshot(
   // Hafta 3 (1-3)
   const savedW3 = loadSavedWeek3Budget(userId, meta);
   const l3Done =
-    localStorage.getItem(LESSON_3_DONE_KEY) === 'true' ||
-    localStorage.getItem(LESSON_3_ALT_DONE_KEY) === 'true' ||
+    readScopedStorage(LESSON_3_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_3_ALT_DONE_KEY, userId) === 'true' ||
     meta.academy_lesson_3_completed === true ||
     savedW3?.isCompleted === true;
   let p3 = l3Done ? 100 : 0;
@@ -441,8 +569,8 @@ export function getAcademyProgressSnapshot(
     const wk = topic.weekNumber;
     const idSlug = topic.id.replace('-', '_');
     const isDone =
-      localStorage.getItem(`finai_lesson_${wk}_completed`) === 'true' ||
-      localStorage.getItem(`finai_academy_${idSlug}_completed`) === 'true' ||
+      readScopedStorage(`finai_lesson_${wk}_completed`, userId) === 'true' ||
+      readScopedStorage(`finai_academy_${idSlug}_completed`, userId) === 'true' ||
       meta[`academy_lesson_${wk}_completed`] === true;
     completedTopics[topic.id] = isDone;
     topicProgress[topic.id] = isDone ? 100 : 0;

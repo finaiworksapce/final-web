@@ -16,17 +16,23 @@ import {
   Plus,
   Trash2,
   X,
-  HelpCircle,
-  Maximize2,
-  Minimize2,
   RefreshCw
 } from 'lucide-react';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/providers/UserProvider';
 import { supabase } from '@/lib/supabase';
-import { buildBudgetFingerprint, getNextActiveTopic } from '@/data/academy/academy-sync';
+import {
+  LESSON_2_ALT_DONE_KEY,
+  LESSON_2_DONE_KEY,
+  NEGOTIATED_KEY,
+  buildBudgetFingerprint,
+  compactNegotiatedItemsForMetadata,
+  getNextActiveTopic,
+  loadLesson1Cashflow,
+  readScopedStorage,
+  removeScopedStorage,
+  writeScopedStorage,
+} from '@/data/academy/academy-sync';
 import { 
   PREDEFINED_EXPENSES, 
   ExpenseCategory, 
@@ -58,14 +64,6 @@ interface NegotiatedItem extends PredefinedExpense {
   chatHistory: ChatMessage[];
 }
 
-const POSSIBLE_STORAGE_KEYS = [
-  'finai_cashflow_data_v2',
-  'finai_cashflow_data',
-  'finai_cash_flow_data',
-  'finai_cash_flow',
-];
-const LESSON_2_KEY = 'finai_lesson_2_completed';
-const NEGOTIATED_STORAGE_KEY = 'finai_negotiated_items_v2';
 const WEEK_2_SYNC_FP_KEY = 'finai_week2_synced_fp';
 const WEEK_2_INCOMES_KEY = 'finai_week2_incomes_v2';
 
@@ -76,10 +74,19 @@ function detectCategory(name: string): ExpenseCategory {
   return 'C';
 }
 
+function parseOfferInput(raw: string): number {
+  const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
+  const parsed = Number(cleaned);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 0;
+  return Math.min(100_000_000, Math.round(parsed));
+}
+
 export function ExpenseNegotiator() {
   const router = useRouter();
   const nextActiveTopic = getNextActiveTopic('1-2');
   const userCtx = useUser();
+  const userId = userCtx?.user?.id || null;
+  const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || null;
   const userName = userCtx?.userName ? userCtx.userName.split(' ')[0] : 'Öğrencimiz';
 
   const [incomes, setIncomes] = useState<CashItem[]>([
@@ -107,25 +114,41 @@ export function ExpenseNegotiator() {
   const [isEditingTable, setIsEditingTable] = useState(false);
   const [editIncomes, setEditIncomes] = useState<CashItem[]>([]);
   const [editExpenses, setEditExpenses] = useState<{ id: string; name: string; amount: number }[]>([]);
+  const [editError, setEditError] = useState<string | null>(null);
 
-  // Cevapları ve Pazarlık Verilerini Hem LocalStorage Hem Supabase'e Kalıcı Kaydetme
+  // Escape tuşu ile Spotlight veya Düzenleme modalını kapatabilme
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isEditingTable) {
+          setIsEditingTable(false);
+        } else if (isSpotlightActive) {
+          setIsSpotlightActive(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isEditingTable, isSpotlightActive]);
+
+  // Cevapları ve Pazarlık Verilerini Hem Kullanıcıya Özel LocalStorage Hem Kompakt Supabase'e Kaydetme
   const persistNegotiatedData = (updatedItems: NegotiatedItem[], isCompleted = false) => {
     try {
       const payload = JSON.stringify(updatedItems);
-      localStorage.setItem(NEGOTIATED_STORAGE_KEY, payload);
-      if (userCtx?.user?.id) {
-        localStorage.setItem(`finai_negotiated_${userCtx.user.id}`, payload);
+      writeScopedStorage(NEGOTIATED_KEY, payload, userId);
+      if (userId) {
+        localStorage.setItem(`finai_negotiated_${userId}`, payload);
       }
     } catch (err) {
       console.warn('LocalStorage save error:', err);
     }
 
-    // Supabase auth metadata senkronizasyonu
+    // Supabase auth metadata senkronizasyonu (JWT şişmesini önlemek için chatHistory olmadan kompakt özet)
     try {
-      if (userCtx?.user?.id) {
+      if (userId) {
         supabase.auth.updateUser({
           data: {
-            academy_negotiated_items: updatedItems,
+            academy_negotiated_items: compactNegotiatedItemsForMetadata(updatedItems),
             academy_lesson_2_completed: isCompleted,
           },
         }).catch(() => {});
@@ -140,46 +163,26 @@ export function ExpenseNegotiator() {
     if (isLoadedRef.current && items.length > 0) return;
 
     try {
-      const completed = localStorage.getItem(LESSON_2_KEY);
-      if (completed === 'true') {
+      const completed =
+        readScopedStorage(LESSON_2_DONE_KEY, userId) === 'true' ||
+        readScopedStorage(LESSON_2_ALT_DONE_KEY, userId) === 'true' ||
+        userMeta?.academy_lesson_2_completed === true;
+      if (completed) {
         setIsLessonCompleted(true);
         setIsFinishedAll(true);
       }
-      // Kullanıcı 2. haftaya girdiğinde doğrudan Spotlight moduna girsin
-      setIsSpotlightActive(true);
+      // Kullanıcı 2. haftaya girdiğinde henüz bitirmemişse Spotlight modunda başlasın
+      setIsSpotlightActive(!completed);
 
-      let loadedIncomes: CashItem[] = [];
-      let loadedExpenses: { name: string; amount: number }[] = [];
-
-      for (const key of POSSIBLE_STORAGE_KEYS) {
-        const saved = localStorage.getItem(key);
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            if (parsed) {
-              if (Array.isArray(parsed.incomes) && parsed.incomes.length > 0 && loadedIncomes.length === 0) {
-                loadedIncomes = parsed.incomes.map((inc: any, i: number) => ({
-                  id: inc.id || `inc-${i}`,
-                  name: inc.name || 'Ana Gelir',
-                  amount: Number(inc.amount) || 0,
-                })).filter((inc: any) => inc.amount > 0 || inc.name);
-              }
-              if (Array.isArray(parsed.expenses) && parsed.expenses.length > 0 && loadedExpenses.length === 0) {
-                loadedExpenses = parsed.expenses.map((e: any) => ({
-                  name: e.name || 'Özel Kalem',
-                  amount: Number(e.amount) || 0,
-                })).filter((e: any) => e.amount > 0 || e.name);
-              }
-            }
-          } catch {
-            // continue
-          }
-        }
-      }
+      const w1 = loadLesson1Cashflow(userId, userMeta);
+      const loadedIncomes: CashItem[] = w1.hasSavedData ? w1.incomes : [];
+      let loadedExpenses: { name: string; amount: number }[] = w1.hasSavedData
+        ? w1.expenses.map((e) => ({ name: e.name, amount: e.amount }))
+        : [];
 
       let savedWeek2Incomes: CashItem[] | null = null;
       try {
-        const rawW2Inc = localStorage.getItem(WEEK_2_INCOMES_KEY);
+        const rawW2Inc = readScopedStorage(WEEK_2_INCOMES_KEY, userId);
         if (rawW2Inc) {
           const parsedW2Inc = JSON.parse(rawW2Inc);
           if (Array.isArray(parsedW2Inc) && parsedW2Inc.length > 0) {
@@ -197,13 +200,14 @@ export function ExpenseNegotiator() {
 
       setIncomes(effectiveIncomes);
 
-      // 1. Önce LocalStorage'dan kontrol et (user ID bazlı veya genel)
+      // 1. Önce kullanıcıya özel LocalStorage'dan kontrol et
       let savedNegotiated: string | null = null;
-      if (userCtx?.user?.id) {
-        savedNegotiated = localStorage.getItem(`finai_negotiated_${userCtx.user.id}`);
-      }
-      if (!savedNegotiated) {
-        savedNegotiated = localStorage.getItem(NEGOTIATED_STORAGE_KEY);
+      if (userId) {
+        savedNegotiated =
+          localStorage.getItem(`finai_negotiated_${userId}`) ||
+          readScopedStorage(NEGOTIATED_KEY, userId);
+      } else {
+        savedNegotiated = readScopedStorage(NEGOTIATED_KEY, null);
       }
 
       let parsedNegotiated: any[] | null = null;
@@ -214,17 +218,18 @@ export function ExpenseNegotiator() {
       }
 
       // 2. LocalStorage'da yoksa Supabase metadata'dan al
-      if ((!parsedNegotiated || parsedNegotiated.length === 0) && userCtx?.userMetadata?.academy_negotiated_items) {
-        parsedNegotiated = userCtx.userMetadata.academy_negotiated_items;
+      if ((!parsedNegotiated || parsedNegotiated.length === 0) && Array.isArray(userMeta?.academy_negotiated_items)) {
+        parsedNegotiated = userMeta.academy_negotiated_items;
       }
 
       if (Array.isArray(parsedNegotiated) && parsedNegotiated.length > 0) {
         const restored = parsedNegotiated.map((savedIt: any, idx: number): NegotiatedItem => {
           const category = savedIt.category || detectCategory(savedIt.name);
-          const originalAmount = Number(savedIt.originalAmount) || Number(savedIt.defaultAmount) || Number(savedIt.amount) || 0;
-          const currentAmount = Number(savedIt.currentAmount) || originalAmount;
+          const originalAmount = Math.max(0, Number(savedIt.originalAmount) || Number(savedIt.defaultAmount) || Number(savedIt.amount) || 0);
+          const rawCurrent = Number(savedIt.currentAmount);
+          const currentAmount = Number.isFinite(rawCurrent) && rawCurrent >= 0 ? Math.min(rawCurrent, originalAmount || rawCurrent) : originalAmount;
           const targetCut = Number(savedIt.targetCutAmount) || originalAmount;
-          const isSettled = savedIt.status === 'settled' || completed === 'true' || category === 'A';
+          const isSettled = savedIt.status === 'settled' || completed || category === 'A';
 
           let chatHistory = savedIt.chatHistory;
           let lastDialogue = savedIt.lastDialogue;
@@ -255,7 +260,7 @@ export function ExpenseNegotiator() {
                 const aiConfirmMsg: ChatMessage = {
                   id: `ai-${idx}-${Date.now() + 1}`,
                   sender: 'ai',
-                  text: `Harika ${userName || 'Salih'}, ${savedIt.name} tutarını (${originalAmount.toLocaleString('tr-TR')} ₺) güvenli listemize kilitledik. Temel yaşam standartlarını korumak bütçe disiplininin en sağlam zeminidir.`,
+                  text: `Harika ${userName}, ${savedIt.name} tutarını (${originalAmount.toLocaleString('tr-TR')} ₺) güvenli listemize kilitledik. Temel yaşam standartlarını korumak bütçe disiplininin en sağlam zeminidir.`,
                   time: 'Şimdi',
                 };
                 chatHistory = [
@@ -349,7 +354,7 @@ export function ExpenseNegotiator() {
           const w1Inc = loadedIncomes.length > 0 ? loadedIncomes : effectiveIncomes;
           const w1Exp = loadedExpenses.map((e, i) => ({ id: `w1-${i}`, name: e.name, amount: e.amount }));
           const currentW1Fp = buildBudgetFingerprint(w1Inc, w1Exp);
-          const storedW2Fp = localStorage.getItem(WEEK_2_SYNC_FP_KEY);
+          const storedW2Fp = readScopedStorage(WEEK_2_SYNC_FP_KEY, userId);
           const fpOrig = buildBudgetFingerprint(
             effectiveIncomes,
             restored.map((it) => ({ id: it.id, name: it.name, amount: it.originalAmount }))
@@ -377,7 +382,7 @@ export function ExpenseNegotiator() {
 
       const initialItems: NegotiatedItem[] = loadedExpenses.map((exp, idx) => {
         const category = detectCategory(exp.name);
-        const amount = exp.amount;
+        const amount = Math.max(0, Number(exp.amount) || 0);
 
         let targetCut = amount;
         if (category === 'A') targetCut = amount;
@@ -415,8 +420,8 @@ export function ExpenseNegotiator() {
           originalAmount: amount,
           currentAmount: amount,
           targetCutAmount: targetCut,
-          status: (completed === 'true' ? 'settled' : (idx === 0 ? 'in_progress' : 'pending')) as 'pending' | 'in_progress' | 'settled',
-          turns: completed === 'true' ? 1 : 0,
+          status: (completed ? 'settled' : (idx === 0 ? 'in_progress' : 'pending')) as 'pending' | 'in_progress' | 'settled',
+          turns: completed ? 1 : 0,
           lastDialogue: initialDialogue,
           chatHistory: initialHistory,
           description: '',
@@ -426,58 +431,37 @@ export function ExpenseNegotiator() {
       const initInc = loadedIncomes.length > 0 ? loadedIncomes : effectiveIncomes;
       setIncomes(initInc);
       try {
-        localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(initInc));
-        localStorage.setItem(
+        writeScopedStorage(WEEK_2_INCOMES_KEY, JSON.stringify(initInc), userId);
+        writeScopedStorage(
           WEEK_2_SYNC_FP_KEY,
           buildBudgetFingerprint(
             initInc,
             initialItems.map((it) => ({ id: it.id, name: it.name, amount: it.originalAmount }))
-          )
+          ),
+          userId
         );
       } catch {}
       setHasWeek1Drift(false);
       setItems(initialItems);
-      persistNegotiatedData(initialItems, completed === 'true');
+      persistNegotiatedData(initialItems, completed);
       isLoadedRef.current = true;
     } catch {
       // ignore
     }
-  }, [userName, userCtx?.user?.id]);
+  }, [userName, userId]);
 
   // 1. Haftadaki Güncel Veriyle Eşitle (Senkronizasyon Köprüsü)
   const handleSyncWithWeek1 = () => {
     try {
-      let freshIncomes: CashItem[] = [];
-      let freshExpenses: { name: string; amount: number }[] = [];
-
-      for (const key of POSSIBLE_STORAGE_KEYS) {
-        const saved = localStorage.getItem(key);
-        if (!saved) continue;
-        try {
-          const parsed = JSON.parse(saved);
-          if (parsed && Array.isArray(parsed.incomes) && parsed.incomes.length > 0 && freshIncomes.length === 0) {
-            freshIncomes = parsed.incomes
-              .map((inc: any, i: number) => ({
-                id: inc.id || `inc-${i}`,
-                name: inc.name || 'Ana Gelir',
-                amount: Number(inc.amount) || 0,
-              }))
-              .filter((inc: CashItem) => inc.amount > 0 || inc.name);
-          }
-          if (parsed && Array.isArray(parsed.expenses) && parsed.expenses.length > 0 && freshExpenses.length === 0) {
-            freshExpenses = parsed.expenses
-              .map((e: any) => ({
-                name: e.name || 'Özel Kalem',
-                amount: Number(e.amount) || 0,
-              }))
-              .filter((e: { name: string; amount: number }) => e.amount > 0 || e.name);
-          }
-        } catch {}
-      }
+      const w1 = loadLesson1Cashflow(userId, userMeta);
+      const freshIncomes: CashItem[] = w1.hasSavedData ? w1.incomes : [];
+      const freshExpenses: { name: string; amount: number }[] = w1.hasSavedData
+        ? w1.expenses.map((e) => ({ name: e.name, amount: e.amount }))
+        : [];
 
       const nextIncomes = freshIncomes.length > 0 ? freshIncomes : incomes;
       setIncomes(nextIncomes);
-      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(nextIncomes));
+      writeScopedStorage(WEEK_2_INCOMES_KEY, JSON.stringify(nextIncomes), userId);
 
       if (freshExpenses.length > 0) {
         const merged: NegotiatedItem[] = freshExpenses.map((exp, idx) => {
@@ -492,7 +476,7 @@ export function ExpenseNegotiator() {
           }
 
           const category = detectCategory(exp.name);
-          const amount = exp.amount;
+          const amount = Math.max(0, Number(exp.amount) || 0);
           let targetCut = amount;
           if (category === 'A') targetCut = amount;
           if (category === 'B') targetCut = Math.round((amount * 0.85) / 100) * 100;
@@ -546,7 +530,8 @@ export function ExpenseNegotiator() {
           setCurrentIndex(firstUnsettled);
           setIsFinishedAll(false);
           setIsLessonCompleted(false);
-          localStorage.removeItem(LESSON_2_KEY);
+          removeScopedStorage(LESSON_2_DONE_KEY, userId);
+          removeScopedStorage(LESSON_2_ALT_DONE_KEY, userId);
         }
         persistNegotiatedData(normalized, allSettled && isLessonCompleted);
       }
@@ -557,7 +542,7 @@ export function ExpenseNegotiator() {
           (e, i) => ({ id: `w1-${i}`, name: e.name, amount: e.amount })
         )
       );
-      localStorage.setItem(WEEK_2_SYNC_FP_KEY, newFp);
+      writeScopedStorage(WEEK_2_SYNC_FP_KEY, newFp, userId);
       setHasWeek1Drift(false);
     } catch {
       // ignore
@@ -568,29 +553,37 @@ export function ExpenseNegotiator() {
 
   // Toplam İstatistikler
   const totalIncome = useMemo(
-    () => incomes.reduce((acc, it) => acc + (Number(it.amount) || 0), 0),
+    () => incomes.reduce((acc, it) => acc + Math.max(0, Number(it.amount) || 0), 0),
     [incomes]
   );
   const totalOriginal = useMemo(
-    () => items.reduce((acc, it) => acc + it.originalAmount, 0),
+    () => items.reduce((acc, it) => acc + Math.max(0, it.originalAmount), 0),
     [items]
   );
   const totalCurrent = useMemo(
-    () => items.reduce((acc, it) => acc + it.currentAmount, 0),
+    () => items.reduce((acc, it) => acc + Math.max(0, it.currentAmount), 0),
     [items]
   );
-  const monthlySaved = totalOriginal - totalCurrent;
+  const monthlySaved = Math.max(0, totalOriginal - totalCurrent);
   const yearlySaved = monthlySaved * 12;
   const remainingCashFlow = totalIncome - totalCurrent;
 
   // Kullanıcının Teklif Sunması / Pazarlık Hamlesi
-  const handleOffer = (offerAmount: number) => {
+  const handleOffer = (rawOfferAmount: number) => {
     if (!currentItem) return;
 
     const category = currentItem.category;
+    const offerAmount = Math.max(0, Math.round(rawOfferAmount));
     const nextTurns = currentItem.turns + 1;
     let nextStatus: 'in_progress' | 'settled' = 'in_progress';
     let isSettled = false;
+
+    // Tasarruf masasında gider artırılamaz: mevcut tutardan büyük teklif verilirse reddet ama tutarı bozma
+    const isAboveOriginal = category !== 'A' && offerAmount > currentItem.originalAmount;
+    const effectiveAmount =
+      category === 'A'
+        ? currentItem.originalAmount
+        : Math.min(offerAmount, currentItem.originalAmount);
 
     // Özel Durum Tespiti (Sıfır Kısma, Aşırı Kısma, Israr)
     let specialCondition: 'zero_cut' | 'extreme_cut' | 'same_offer' | undefined = undefined;
@@ -608,17 +601,18 @@ export function ExpenseNegotiator() {
       isSettled = true;
       nextStatus = 'settled';
     } else if (category === 'B') {
-      if (nextTurns >= 1 && !specialCondition) {
+      // B kategorisi: 1. turda makul indirimde hemen uzlaş; sıfır/aşırı kesintide 1 tur uyar, 2. turda kilitle (sonsuz döngüyü önle)
+      if ((nextTurns >= 1 && !specialCondition) || (nextTurns >= 2 && !isAboveOriginal)) {
         isSettled = true;
         nextStatus = 'settled';
+        specialCondition = undefined;
       }
     } else if (category === 'C') {
-      if (nextTurns >= 1 && !specialCondition) {
+      // C kategorisi: 1. turda her zaman 2. tur ısrarı çalışır; 2. turda makul/eşit teklifte uzlaşır
+      if (nextTurns >= 2 && !isAboveOriginal) {
         isSettled = true;
         nextStatus = 'settled';
-      } else if (nextTurns >= 2) {
-        isSettled = true;
-        nextStatus = 'settled';
+        specialCondition = undefined;
       }
     }
 
@@ -626,26 +620,29 @@ export function ExpenseNegotiator() {
       userName,
       itemName: currentItem.name,
       currentAmount: currentItem.originalAmount,
-      offeredAmount: offerAmount,
+      offeredAmount: effectiveAmount,
       suggestedCut: currentItem.targetCutAmount,
       savedSoFar: monthlySaved,
     };
 
-    const newDialogue = category === 'A'
-      ? `Harika ${userName || 'Salih'}, ${currentItem.name} tutarını (${offerAmount.toLocaleString('tr-TR')} ₺) güvenli listemize kilitledik. Temel yaşam standartlarını korumak bütçe disiplininin en sağlam zeminidir.`
-      : getNegotiationDialogue({
-          category,
-          round: nextTurns,
-          isSettled,
-          context: ctx,
-          specialCondition,
-        });
+    const newDialogue =
+      category === 'A'
+        ? `Harika ${userName}, ${currentItem.name} tutarını (${currentItem.originalAmount.toLocaleString('tr-TR')} ₺) güvenli listemize kilitledik. Temel yaşam standartlarını korumak bütçe disiplininin en sağlam zeminidir.`
+        : isAboveOriginal
+        ? `Tasarruf masasında giderini mevcut ${currentItem.originalAmount.toLocaleString('tr-TR')} ₺ tutarının üzerine çıkarmıyoruz ortak. Bu kalemi yükseltmek istiyorsan sağdaki tablodan "Düzenle" butonunu kullanabilir, tasarruf için ise ${currentItem.originalAmount.toLocaleString('tr-TR')} ₺ veya daha düşük bir rakam teklif edebilirsin.`
+        : getNegotiationDialogue({
+            category,
+            round: nextTurns,
+            isSettled,
+            context: ctx,
+            specialCondition,
+          });
 
     const userMsg: ChatMessage = {
       id: `usr-${Date.now()}`,
       sender: 'user',
       text: category === 'A'
-        ? `Bu sabit gideri aynen koruyarak onaylıyorum (${offerAmount.toLocaleString('tr-TR')} ₺).`
+        ? `Bu sabit gideri aynen koruyarak onaylıyorum (${currentItem.originalAmount.toLocaleString('tr-TR')} ₺).`
         : `${offerAmount.toLocaleString('tr-TR')} ₺ olarak güncellemeyi teklif ediyorum.`,
       time: 'Şimdi',
     };
@@ -661,8 +658,8 @@ export function ExpenseNegotiator() {
       if (idx === currentIndex) {
         return {
           ...it,
-          currentAmount: offerAmount,
-          turns: nextTurns,
+          currentAmount: isAboveOriginal ? it.currentAmount : effectiveAmount,
+          turns: isAboveOriginal ? it.turns : nextTurns,
           status: nextStatus,
           lastDialogue: newDialogue,
           chatHistory: [...it.chatHistory, userMsg, aiMsg],
@@ -806,19 +803,25 @@ export function ExpenseNegotiator() {
         amount: it.originalAmount,
       }))
     );
+    setEditError(null);
     setIsEditingTable(true);
   };
 
   // Düzenlemeleri Kaydet
   const handleSaveEditedTable = () => {
-    const validIncomes = editIncomes.filter((inc) => inc.name.trim() && inc.amount > 0);
-    const validExpenses = editExpenses.filter((exp) => exp.name.trim() && exp.amount > 0);
+    const validIncomes = editIncomes
+      .map((inc) => ({ ...inc, name: inc.name.trim(), amount: Math.max(0, Math.round(Number(inc.amount) || 0)) }))
+      .filter((inc) => inc.name && inc.amount > 0);
+    const validExpenses = editExpenses
+      .map((exp) => ({ ...exp, name: exp.name.trim(), amount: Math.max(0, Math.round(Number(exp.amount) || 0)) }))
+      .filter((exp) => exp.name && exp.amount > 0);
 
     if (validIncomes.length === 0 || validExpenses.length === 0) {
-      alert('Lütfen en az bir geçerli gelir ve gider kalemi giriniz.');
+      setEditError('Lütfen en az bir geçerli gelir ve 0’dan büyük gider kalemi giriniz.');
       return;
     }
 
+    setEditError(null);
     setIncomes(validIncomes);
 
     const newItems: NegotiatedItem[] = validExpenses.map((exp, idx) => {
@@ -832,11 +835,14 @@ export function ExpenseNegotiator() {
       if (category === 'C') targetCut = Math.round((amount * 0.5) / 100) * 100;
 
       if (existing) {
+        const nextCurrent =
+          existing.status === 'settled' ? Math.min(existing.currentAmount, amount) : amount;
         return {
           ...existing,
           name: exp.name,
+          category,
           originalAmount: amount,
-          currentAmount: existing.status === 'settled' ? existing.currentAmount : amount,
+          currentAmount: nextCurrent,
           targetCutAmount: targetCut,
         };
       }
@@ -868,7 +874,7 @@ export function ExpenseNegotiator() {
         lastDialogue: initialDialogue,
         chatHistory: [
           {
-            id: `msg-${idx}-init`,
+            id: `msg-${idx}-init-${Date.now()}`,
             sender: 'ai',
             text: initialDialogue,
             time: 'Şimdi',
@@ -883,48 +889,46 @@ export function ExpenseNegotiator() {
       setCurrentIndex(0);
     }
 
+    const allSettled = newItems.every((it) => it.status === 'settled');
+    if (!allSettled) {
+      setIsFinishedAll(false);
+      setIsLessonCompleted(false);
+      removeScopedStorage(LESSON_2_DONE_KEY, userId);
+      removeScopedStorage(LESSON_2_ALT_DONE_KEY, userId);
+    }
+
+    // Pazarlık kalemlerini kalıcı olarak kaydet (sayfa yenilenince veri kaybını önler)
+    persistNegotiatedData(newItems, allSettled && isLessonCompleted);
+
     try {
-      const payload = JSON.stringify({
-        incomes: validIncomes,
-        expenses: validExpenses,
-      });
-      for (const key of POSSIBLE_STORAGE_KEYS) {
-        localStorage.setItem(key, payload);
-      }
-      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(validIncomes));
-      localStorage.setItem(WEEK_2_SYNC_FP_KEY, buildBudgetFingerprint(validIncomes, validExpenses));
+      writeScopedStorage(WEEK_2_INCOMES_KEY, JSON.stringify(validIncomes), userId);
+      writeScopedStorage(
+        WEEK_2_SYNC_FP_KEY,
+        buildBudgetFingerprint(validIncomes, validExpenses),
+        userId
+      );
       setHasWeek1Drift(false);
     } catch {}
 
     setIsEditingTable(false);
   };
 
-  // 2. Haftayı Tamamlama Aksiyonu
+  // 2. Haftayı Tamamlama Aksiyonu (1. Hafta orijinal sıfır noktası verisini ezmez!)
   const handleCompleteLesson = () => {
     setIsLessonCompleted(true);
     setIsFinishedAll(true);
     setIsSpotlightActive(false);
     try {
-      localStorage.setItem(LESSON_2_KEY, 'true');
-      const settledItems = items.map(it => ({ ...it, status: 'settled' as const }));
+      writeScopedStorage(LESSON_2_DONE_KEY, 'true', userId);
+      writeScopedStorage(LESSON_2_ALT_DONE_KEY, 'true', userId);
+      const settledItems = items.map((it) => ({ ...it, status: 'settled' as const }));
+      setItems(settledItems);
       persistNegotiatedData(settledItems, true);
 
-      const updatedExpenses = items.map((it) => ({
-        id: it.id,
-        name: it.name,
-        amount: it.currentAmount,
-      }));
-
-      const payload = JSON.stringify({
-        incomes,
-        expenses: updatedExpenses,
-      });
-
-      for (const key of POSSIBLE_STORAGE_KEYS) {
-        localStorage.setItem(key, payload);
-      }
-      localStorage.setItem(WEEK_2_INCOMES_KEY, JSON.stringify(incomes));
-      localStorage.setItem(WEEK_2_SYNC_FP_KEY, buildBudgetFingerprint(incomes, updatedExpenses));
+      writeScopedStorage(WEEK_2_INCOMES_KEY, JSON.stringify(incomes), userId);
+      const w1 = loadLesson1Cashflow(userId, userMeta);
+      const w1Fp = buildBudgetFingerprint(w1.incomes, w1.expenses);
+      writeScopedStorage(WEEK_2_SYNC_FP_KEY, w1Fp, userId);
       setHasWeek1Drift(false);
     } catch {
       // ignore
@@ -961,7 +965,8 @@ export function ExpenseNegotiator() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            className="fixed inset-0 z-50 bg-[#02041A]/85 backdrop-blur-xl bg-gradient-to-br from-[#02041A]/95 via-[#040989]/90 to-[#02041A]/95 overflow-hidden pointer-events-auto"
+            onClick={() => setIsSpotlightActive(false)}
+            className="fixed inset-0 z-50 bg-[#02041A]/85 backdrop-blur-xl bg-gradient-to-br from-[#02041A]/95 via-[#040989]/90 to-[#02041A]/95 overflow-hidden pointer-events-auto cursor-pointer"
           >
             {/* Ambient Background Gradient Circles (Toplam Varlık Kartı ile Birebir Aynı) */}
             <div className="absolute -top-24 -right-24 w-96 h-96 sm:w-[540px] sm:h-[540px] bg-[#004BFA]/20 rounded-full blur-3xl pointer-events-none" />
@@ -999,7 +1004,7 @@ export function ExpenseNegotiator() {
           <button
             type="button"
             onClick={handleSyncWithWeek1}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 min-h-[42px]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 min-h-[44px]"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Güncel Veriyle Eşitle</span>
@@ -1011,7 +1016,7 @@ export function ExpenseNegotiator() {
           ANA ÇALIŞMA MASASI:
           ORİJİNAL İKİLİ DÜZEN (SOL %65 SOHBET, SAĞ %35 NAKİT AKIŞ TABLOSU)
           ========================================================================= */}
-      <div className="w-full bg-white p-6 sm:p-8 lg:p-10 rounded-3xl border border-slate-200/80 shadow-xs flex-1 flex flex-col justify-between min-h-[580px] space-y-7">
+      <div className="w-full bg-white p-5 sm:p-8 lg:p-10 rounded-3xl border border-slate-200/80 shadow-xs flex-1 flex flex-col justify-between min-h-[580px] space-y-7">
         
         {/* Üst Başlık & Adım Butonları */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -1029,7 +1034,7 @@ export function ExpenseNegotiator() {
                   key={it.id}
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
                     idx === currentIndex
                       ? 'w-8 bg-[#004BFA]'
                       : it.status === 'settled'
@@ -1037,6 +1042,7 @@ export function ExpenseNegotiator() {
                       : 'w-5 bg-slate-200 hover:bg-slate-300'
                   }`}
                   title={`${it.name} (${it.status === 'settled' ? 'Uzlaşıldı' : 'Sırada'})`}
+                  aria-label={`${it.name} kalemine git`}
                 />
               ))}
             </div>
@@ -1076,6 +1082,9 @@ export function ExpenseNegotiator() {
               {isSpotlightActive ? (
                 <motion.div
                   key="spotlight-card-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Harcama Pazarlığı Görüşmesi"
                   initial={{ x: "-70vw", y: "-50%", opacity: 0.1, scale: 0.88 }}
                   animate={{ x: "-50%", y: "-50%", opacity: 1, scale: 1 }}
                   transition={{
@@ -1084,28 +1093,48 @@ export function ExpenseNegotiator() {
                     damping: 18,
                     mass: 0.85
                   }}
-                  className="fixed z-[60] top-1/2 left-1/2 w-[95%] sm:w-[90%] max-w-3xl lg:max-w-4xl bg-white text-[#0E1E38] shadow-2xl rounded-3xl p-7 sm:p-10 lg:p-12 border border-slate-100 ring-1 ring-slate-900/10 flex flex-col justify-between space-y-6"
+                  onClick={(e) => e.stopPropagation()}
+                  className="fixed z-[60] top-1/2 left-1/2 w-[94%] sm:w-[90%] max-w-3xl lg:max-w-4xl max-h-[92vh] bg-white text-[#0E1E38] shadow-2xl rounded-3xl p-5 sm:p-10 lg:p-12 border border-slate-100 ring-1 ring-slate-900/10 flex flex-col justify-between space-y-5 overflow-hidden"
                 >
-                  {/* Kart Üst Bilgisi */}
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4 sm:pb-5">
-                    <div className="flex items-center gap-3.5">
-                      <img src="/icon.png" alt="FinAi" className="w-9 h-9 object-contain shrink-0" />
-                      <div>
-                        <h4 className="text-base sm:text-lg font-semibold text-[#0E1E38] tracking-wide clash-title">
+                  {/* Kart Üst Bilgisi + Kapatma Butonu */}
+                  <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src="/icon.png" alt="FinAi" className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+                      <div className="min-w-0">
+                        <h4 className="text-sm sm:text-lg font-semibold text-[#0E1E38] tracking-wide clash-title truncate">
                           FinAi Workspace Ekibi
                         </h4>
-                        <span className="text-xs text-slate-400 block mt-0.5">
-                          Kişisel Bütçe ve Sermaye Akıl Hocası • Şimdi
+                        <span className="text-[11px] sm:text-xs text-slate-400 block mt-0.5 truncate">
+                          Bütçe ve Sermaye Akıl Hocası • Şimdi
                         </span>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-xs text-slate-400 block">Görüşülen Kalem</span>
-                      <span className="text-sm sm:text-base font-bold text-[#004BFA]">
-                        {currentItem.name} ({currentItem.currentAmount.toLocaleString('tr-TR')} ₺)
-                      </span>
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      <div className="text-right hidden sm:block">
+                        <span className="text-xs text-slate-400 block">Görüşülen Kalem</span>
+                        <span className="text-sm font-bold text-[#004BFA] whitespace-nowrap">
+                          {currentItem.name} ({currentItem.currentAmount.toLocaleString('tr-TR')}&nbsp;₺)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsSpotlightActive(false)}
+                        className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-[#0E1E38] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        title="Masaya Dön (ESC)"
+                        aria-label="Görüşme penceresini kapat ve masaya dön"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
                     </div>
+                  </div>
+
+                  {/* Mobil için görüşülen kalem şeridi */}
+                  <div className="sm:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-100 text-xs">
+                    <span className="text-slate-500 font-medium shrink-0">Görüşülen:</span>
+                    <span className="font-bold text-[#004BFA] truncate">
+                      {currentItem.name} ({currentItem.currentAmount.toLocaleString('tr-TR')}&nbsp;₺)
+                    </span>
                   </div>
 
                   {hasWeek1Drift && (
@@ -1116,7 +1145,7 @@ export function ExpenseNegotiator() {
                       <button
                         type="button"
                         onClick={handleSyncWithWeek1}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Güncel Veriyle Eşitle</span>
@@ -1125,7 +1154,7 @@ export function ExpenseNegotiator() {
                   )}
 
                   {/* Beyaz Kart Üzerinde Büyütülmüş ve Ferah Kesintisiz Diyalog Alanı */}
-                  <div className="my-2 sm:my-3 flex-1 overflow-y-auto max-h-[46vh] sm:max-h-[50vh] pr-2 space-y-4">
+                  <div className="my-1 sm:my-2 flex-1 overflow-y-auto max-h-[44vh] sm:max-h-[50vh] pr-2 space-y-4">
                     {items.slice(0, currentIndex + 1).map((item, itemIdx) => {
                       const isCurrent = itemIdx === currentIndex;
                       return (
@@ -1142,7 +1171,7 @@ export function ExpenseNegotiator() {
                                 }`}
                               >
                                 {isCurrent ? '📌 Görüşülen Kalem: ' : '✓ Tamamlandı: '}
-                                {item.name} ({item.currentAmount.toLocaleString('tr-TR')} ₺)
+                                {item.name} ({item.currentAmount.toLocaleString('tr-TR')}&nbsp;₺)
                               </span>
                               <div className="h-px bg-slate-200 flex-1" />
                             </div>
@@ -1200,7 +1229,7 @@ export function ExpenseNegotiator() {
                   </div>
 
                   {/* Alt Aksiyon Butonları & Karar Alanı */}
-                  <div className="pt-4 sm:pt-6 border-t border-slate-100 space-y-4 mt-auto">
+                  <div className="pt-4 sm:pt-5 border-t border-slate-100 space-y-3 mt-auto">
                     {!isCurrentSettled ? (
                       currentItem.category === 'A' ? (
                         <button
@@ -1208,16 +1237,16 @@ export function ExpenseNegotiator() {
                           onClick={() => {
                             handleOffer(currentItem.originalAmount);
                           }}
-                          className="w-full inline-flex items-center justify-center gap-3 px-8 py-4 sm:py-4.5 rounded-2xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                          className="w-full min-h-[48px] inline-flex items-center justify-center gap-3 px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
                         >
-                          <Check className="w-5 h-5" />
-                          <span>Bu Sabit Gideri Aynen Koru ve Devam Et ({currentItem.originalAmount.toLocaleString('tr-TR')} ₺) →</span>
+                          <Check className="w-5 h-5 shrink-0" />
+                          <span>Bu Sabit Gideri Aynen Koru ve Devam Et ({currentItem.originalAmount.toLocaleString('tr-TR')}&nbsp;₺) →</span>
                         </button>
                       ) : (
                         <form
                           onSubmit={(e) => {
                             e.preventDefault();
-                            const val = Number(userOfferInput.replace(/\D/g, ''));
+                            const val = parseOfferInput(userOfferInput);
                             if (val > 0) handleOffer(val);
                           }}
                           className="flex flex-col sm:flex-row items-center gap-3 w-full"
@@ -1225,10 +1254,14 @@ export function ExpenseNegotiator() {
                           <div className="relative flex-1 w-full">
                             <input
                               type="number"
+                              min="1"
+                              max={currentItem.originalAmount}
+                              step="any"
+                              inputMode="numeric"
                               value={userOfferInput}
                               onChange={(e) => setUserOfferInput(e.target.value)}
-                              placeholder="Önerdiğin aylık tutarı yaz..."
-                              className="w-full pl-5 pr-11 py-3.5 sm:py-4 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base font-semibold text-[#0E1E38] placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#004BFA]/20 focus:border-[#004BFA] transition-all"
+                              placeholder={`Önerdiğin tutar (maks. ${currentItem.originalAmount.toLocaleString('tr-TR')} ₺)`}
+                              className="w-full min-h-[48px] pl-4 pr-11 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base font-semibold text-[#0E1E38] placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#004BFA]/20 focus:border-[#004BFA] transition-all"
                             />
                             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base text-slate-400 font-semibold">
                               ₺
@@ -1237,8 +1270,8 @@ export function ExpenseNegotiator() {
 
                           <button
                             type="submit"
-                            disabled={!userOfferInput || Number(userOfferInput) <= 0}
-                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 sm:py-4 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-xs cursor-pointer disabled:cursor-not-allowed shrink-0"
+                            disabled={parseOfferInput(userOfferInput) <= 0}
+                            className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-xs cursor-pointer disabled:cursor-not-allowed shrink-0"
                           >
                             <span>Teklif Et</span>
                             <Send className="w-4 h-4" />
@@ -1247,13 +1280,13 @@ export function ExpenseNegotiator() {
                       )
                     ) : (
                       <div className="space-y-3 w-full">
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 w-full">
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
                           <button
                             type="button"
                             onClick={() => {
                               handleReNegotiate(currentIndex);
                             }}
-                            className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-[#0E1E38] text-sm font-medium transition-all cursor-pointer shadow-2xs"
+                            className="w-full sm:flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-[#0E1E38] text-sm font-medium transition-all cursor-pointer shadow-2xs"
                           >
                             <RotateCcw className="w-4 h-4 text-slate-500" />
                             <span>Tekrar Pazarlık Et</span>
@@ -1265,7 +1298,7 @@ export function ExpenseNegotiator() {
                               onClick={() => {
                                 handleNextItem();
                               }}
-                              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md cursor-pointer"
+                              className="w-full sm:flex-1 min-h-[46px] inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md cursor-pointer"
                             >
                               <span>Sonraki Pazarlığa Geç</span>
                               <ArrowRight className="w-5 h-5" />
@@ -1278,7 +1311,7 @@ export function ExpenseNegotiator() {
                                 setIsFinishedAll(true);
                                 setIsSpotlightActive(false);
                               }}
-                              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                              className="w-full sm:flex-1 min-h-[46px] inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
                             >
                               <span>Sonuçları Gör</span>
                               <ArrowRight className="w-5 h-5" />
@@ -1294,7 +1327,7 @@ export function ExpenseNegotiator() {
                               setIsFinishedAll(true);
                               setIsSpotlightActive(false);
                             }}
-                            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-2xs"
+                            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-2xs"
                           >
                             <span>Tüm Kalemler Tamamlandı • Sonuçları Gör →</span>
                           </button>
@@ -1303,29 +1336,29 @@ export function ExpenseNegotiator() {
                     )}
 
                     {/* Alt Gezinme Barı */}
-                    <div className="flex justify-between items-center text-xs sm:text-sm text-slate-400 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs sm:text-sm text-slate-400 pt-2 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={handlePrevItem}
                         disabled={currentIndex === 0}
-                        className="inline-flex items-center gap-1.5 hover:text-[#004BFA] disabled:opacity-30 disabled:hover:text-slate-400 cursor-pointer disabled:cursor-not-allowed transition-colors font-medium"
+                        className="min-h-[44px] px-2 inline-flex items-center gap-1.5 hover:text-[#004BFA] disabled:opacity-30 disabled:hover:text-slate-400 cursor-pointer disabled:cursor-not-allowed transition-colors font-medium whitespace-nowrap"
                       >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Önceki Kalem</span>
+                        <span>Önceki</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleResetAll}
-                        className="inline-flex items-center gap-1.5 text-slate-400 hover:text-rose-500 transition-colors font-medium cursor-pointer"
+                        className="min-h-[44px] px-2 inline-flex items-center gap-1.5 text-slate-400 hover:text-rose-500 transition-colors font-medium cursor-pointer whitespace-nowrap"
                         title="Tüm süreci ve sohbetleri sıfırlar"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Tümünü Sıfırla</span>
+                        <span>Sıfırla</span>
                       </button>
 
-                      <span className="font-medium text-slate-500">
-                        Kalan Kalem: {items.length - (currentIndex + 1)}
+                      <span className="font-medium text-slate-500 whitespace-nowrap">
+                        Kalan: {items.length - (currentIndex + 1)}
                       </span>
                     </div>
 
@@ -1508,10 +1541,10 @@ export function ExpenseNegotiator() {
                 </button>
               </div>
 
-              {/* YAN YANA İKİ SÜTUN: SOL GELİR, SAĞ GİDER KALEMLERİ */}
-              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 flex-1 content-start pt-1">
+              {/* GELİR VE GİDER KALEMLERİ (Tek sütunda ferah okunabilirlik) */}
+              <div className="relative z-10 grid grid-cols-1 gap-5 flex-1 content-start pt-1">
                 
-                {/* SOL SÜTUN: GELİRLER */}
+                {/* GELİRLER */}
                 <div className="space-y-2">
                   <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider block">
                     Aylık Düzenli Gelirler
@@ -1521,13 +1554,13 @@ export function ExpenseNegotiator() {
                     {incomes.map((inc) => (
                       <div
                         key={inc.id}
-                        className="py-1.5 border-b border-white/10 flex items-center justify-between text-xs"
+                        className="py-1.5 border-b border-white/10 flex items-center justify-between gap-2 text-xs"
                       >
-                        <span className="font-medium text-white/80 truncate pr-2">
+                        <span className="font-medium text-white/85 truncate min-w-0 flex-1">
                           {inc.name}
                         </span>
-                        <span className="font-semibold text-emerald-400 shrink-0">
-                          +{inc.amount.toLocaleString('tr-TR')} ₺
+                        <span className="font-semibold text-emerald-400 shrink-0 whitespace-nowrap">
+                          +{inc.amount.toLocaleString('tr-TR')}&nbsp;₺
                         </span>
                       </div>
                     ))}
@@ -1535,11 +1568,11 @@ export function ExpenseNegotiator() {
 
                   <div className="pt-2 text-[11px] text-white/50 font-semibold flex justify-between">
                     <span>Toplam Gelir:</span>
-                    <span className="text-emerald-400 font-bold">+{totalIncome.toLocaleString('tr-TR')} ₺</span>
+                    <span className="text-emerald-400 font-bold">+{totalIncome.toLocaleString('tr-TR')}&nbsp;₺</span>
                   </div>
                 </div>
 
-                {/* SAĞ SÜTUN: GİDER KALEMLERİ */}
+                {/* GİDER KALEMLERİ */}
                 <div className="space-y-2">
                   <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider block">
                     Aylık Harcama Kalemleri
@@ -1552,19 +1585,20 @@ export function ExpenseNegotiator() {
                       const hasSaved = item.originalAmount > item.currentAmount;
 
                       return (
-                        <div
+                        <button
                           key={item.id}
+                          type="button"
                           onClick={() => {
                             setCurrentIndex(idx);
                             setIsSpotlightActive(true);
                           }}
-                          className={`py-1.5 px-2 rounded-lg transition-all duration-150 cursor-pointer flex items-center justify-between text-xs ${
+                          className={`w-full min-h-[40px] py-2 px-2.5 rounded-lg transition-all duration-150 cursor-pointer flex items-center justify-between gap-2 text-xs text-left ${
                             isFocus
                               ? 'bg-white/15 text-white font-bold border-l-2 border-[#5B80FF] shadow-xs'
-                              : 'text-white/60 hover:text-white/90 hover:bg-white/5 border-l-2 border-transparent'
+                              : 'text-white/70 hover:text-white hover:bg-white/5 border-l-2 border-transparent'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 truncate pr-1.5">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
                             {isSettled ? (
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                             ) : (
@@ -1577,10 +1611,10 @@ export function ExpenseNegotiator() {
                             <span className="truncate">{item.name}</span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                             {hasSaved && (
                               <span className="line-through text-[10px] text-white/40">
-                                {item.originalAmount.toLocaleString('tr-TR')} ₺
+                                {item.originalAmount.toLocaleString('tr-TR')}&nbsp;₺
                               </span>
                             )}
                             <span
@@ -1592,17 +1626,17 @@ export function ExpenseNegotiator() {
                                   : 'text-white/90 font-medium'
                               }`}
                             >
-                              {item.currentAmount.toLocaleString('tr-TR')} ₺
+                              {item.currentAmount.toLocaleString('tr-TR')}&nbsp;₺
                             </span>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
 
                   <div className="pt-2 text-[11px] text-white/50 font-semibold flex justify-between">
                     <span>Masadaki Gider:</span>
-                    <span className="text-white/90 font-bold">-{totalCurrent.toLocaleString('tr-TR')} ₺</span>
+                    <span className="text-white/90 font-bold">-{totalCurrent.toLocaleString('tr-TR')}&nbsp;₺</span>
                   </div>
                 </div>
 
@@ -1612,8 +1646,8 @@ export function ExpenseNegotiator() {
               <div className="relative z-10 pt-3 border-t border-white/10 space-y-1.5 text-xs mt-auto">
                 <div className="flex items-center justify-between font-semibold">
                   <span className="text-white/80">Kalan Serbest Nakit:</span>
-                  <span className="text-emerald-400 font-bold text-sm">
-                    +{remainingCashFlow.toLocaleString('tr-TR')} ₺ / ay
+                  <span className={`font-bold text-sm whitespace-nowrap ${remainingCashFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {remainingCashFlow >= 0 ? '+' : '-'}{Math.abs(remainingCashFlow).toLocaleString('tr-TR')}&nbsp;₺ / ay
                   </span>
                 </div>
               </div>
@@ -1696,14 +1730,14 @@ export function ExpenseNegotiator() {
               <button
                 type="button"
                 onClick={handleCompleteLesson}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer group shrink-0"
+                className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer group shrink-0"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>2. Haftayı Bitir ve Tasarrufu Kaydet</span>
               </button>
             </div>
           ) : (
-            <div className="p-8 sm:p-10 bg-gradient-to-br from-[#0E1E38] via-[#122444] to-[#0A1628] text-white rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-500 w-full">
+            <div className="p-6 sm:p-10 bg-gradient-to-br from-[#0E1E38] via-[#122444] to-[#0A1628] text-white rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-500 w-full">
               <div className="absolute top-0 right-1/4 w-72 h-72 bg-emerald-500/15 rounded-full blur-[90px] pointer-events-none" />
               <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#004BFA]/20 rounded-full blur-[90px] pointer-events-none" />
 
@@ -1733,9 +1767,9 @@ export function ExpenseNegotiator() {
                       <button
                         type="button"
                         onClick={() => {
-                          router.push(`/dashboard/akademi?ders=${nextActiveTopic.id}`, { scroll: true });
+                          router.push(`/akademi/${nextActiveTopic.slug}`, { scroll: true });
                         }}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                        className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
                       >
                         <span>{nextActiveTopic.weekNumber}. Haftanın Dersine Geç</span>
                         <ArrowRight className="w-4 h-4" />
@@ -1743,9 +1777,9 @@ export function ExpenseNegotiator() {
                       <button
                         type="button"
                         onClick={() => {
-                          router.push('/dashboard/akademi', { scroll: true });
+                          router.push('/akademi', { scroll: true });
                         }}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-3.5 text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
                       >
                         <span>Akademi Haritasına Dön</span>
                       </button>
@@ -1754,9 +1788,9 @@ export function ExpenseNegotiator() {
                     <button
                       type="button"
                       onClick={() => {
-                        router.push('/dashboard/akademi', { scroll: true });
+                        router.push('/akademi', { scroll: true });
                       }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
+                      className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs sm:text-sm font-semibold transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer"
                     >
                       <span>Akademi Haritasına Dön</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1775,8 +1809,17 @@ export function ExpenseNegotiator() {
           HIZLI TABLO DÜZENLEME MODALI (POPUP)
           ========================================================================= */}
       {isEditingTable && (
-        <div className="fixed inset-0 z-50 bg-[#0E1E38]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+        <div
+          onClick={() => setIsEditingTable(false)}
+          className="fixed inset-0 z-50 bg-[#0E1E38]/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Nakit Akış Kalemlerini Düzenle"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
+          >
             
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
@@ -1790,11 +1833,18 @@ export function ExpenseNegotiator() {
               <button
                 type="button"
                 onClick={() => setIsEditingTable(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Düzenleme penceresini kapat"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {editError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
+                {editError}
+              </div>
+            )}
 
             {/* GELİRLER DÜZENLEME */}
             <div className="space-y-3">
@@ -1810,7 +1860,7 @@ export function ExpenseNegotiator() {
                       { id: `inc-${Date.now()}`, name: 'Ek Gelir', amount: 5000 },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Gelir Ekle</span>
@@ -1822,6 +1872,7 @@ export function ExpenseNegotiator() {
                   <div key={inc.id || i} className="flex items-center gap-2">
                     <input
                       type="text"
+                      maxLength={60}
                       value={inc.name}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -1830,19 +1881,20 @@ export function ExpenseNegotiator() {
                         );
                       }}
                       placeholder="Gelir Adı"
-                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
+                      className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
                     />
-                    <div className="relative w-36">
+                    <div className="relative w-28 sm:w-36">
                       <input
                         type="number"
-                        value={inc.amount}
+                        min="0"
+                        value={inc.amount === 0 ? '' : inc.amount}
                         onChange={(e) => {
-                          const val = Number(e.target.value);
+                          const val = Math.max(0, Math.round(Number(e.target.value) || 0));
                           setEditIncomes((prev) =>
                             prev.map((item, idx) => (idx === i ? { ...item, amount: val } : item))
                           );
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0E1E38]"
+                        className="w-full min-h-[44px] px-3 pr-7 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0E1E38]"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
                         ₺
@@ -1854,7 +1906,8 @@ export function ExpenseNegotiator() {
                         onClick={() =>
                           setEditIncomes((prev) => prev.filter((_, idx) => idx !== i))
                         }
-                        className="p-2 text-slate-400 hover:text-red-500 cursor-pointer"
+                        className="min-w-[40px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-red-500 cursor-pointer"
+                        aria-label="Gelir kalemini sil"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1878,7 +1931,7 @@ export function ExpenseNegotiator() {
                       { id: `exp-${Date.now()}`, name: 'Yeni Harcama', amount: 3000 },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1 text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Gider Ekle</span>
@@ -1890,6 +1943,7 @@ export function ExpenseNegotiator() {
                   <div key={exp.id || i} className="flex items-center gap-2">
                     <input
                       type="text"
+                      maxLength={60}
                       value={exp.name}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -1898,19 +1952,20 @@ export function ExpenseNegotiator() {
                         );
                       }}
                       placeholder="Gider Adı"
-                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
+                      className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#0E1E38]"
                     />
-                    <div className="relative w-36">
+                    <div className="relative w-28 sm:w-36">
                       <input
                         type="number"
-                        value={exp.amount}
+                        min="0"
+                        value={exp.amount === 0 ? '' : exp.amount}
                         onChange={(e) => {
-                          const val = Number(e.target.value);
+                          const val = Math.max(0, Math.round(Number(e.target.value) || 0));
                           setEditExpenses((prev) =>
                             prev.map((item, idx) => (idx === i ? { ...item, amount: val } : item))
                           );
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0E1E38]"
+                        className="w-full min-h-[44px] px-3 pr-7 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0E1E38]"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
                         ₺
@@ -1922,7 +1977,8 @@ export function ExpenseNegotiator() {
                         onClick={() =>
                           setEditExpenses((prev) => prev.filter((_, idx) => idx !== i))
                         }
-                        className="p-2 text-slate-400 hover:text-red-500 cursor-pointer"
+                        className="min-w-[40px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-red-500 cursor-pointer"
+                        aria-label="Gider kalemini sil"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1937,14 +1993,14 @@ export function ExpenseNegotiator() {
               <button
                 type="button"
                 onClick={() => setIsEditingTable(false)}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
                 İptal
               </button>
               <button
                 type="button"
                 onClick={handleSaveEditedTable}
-                className="px-6 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
               >
                 Kaydet ve Masaya Dön
               </button>

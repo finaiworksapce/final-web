@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import AkademiPageClient from "@/components/academy/AkademiPageClient";
 import { FinAiFaqAccordion } from "@/components/seo/FinAiFaqAccordion";
-import {
-  UNIT_1_CONFIG,
-  getActiveAcademyTopics,
-} from "@/data/academy/unit-1";
 
 export const revalidate = 3600;
 
@@ -60,7 +55,6 @@ const AKADEMI_FAQ = [
 ];
 
 export default function AkademiPage() {
-  const activeTopics = getActiveAcademyTopics();
 
   const courseSchema = {
     "@context": "https://schema.org",
