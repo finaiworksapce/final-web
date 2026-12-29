@@ -9,8 +9,6 @@ import {
   Plus,
   RefreshCw,
   Target,
-  TrendingUp,
-  TrendingDown,
   Calendar,
   FileText,
   Newspaper,
@@ -19,7 +17,6 @@ import {
   Briefcase,
   Trash2,
   FolderPlus,
-  Sparkles,
   ExternalLink,
   Check,
   AlertTriangle,
@@ -29,8 +26,6 @@ import {
   Building2,
   Loader2,
   X,
-  ShieldCheck,
-  Clock,
   ArrowUp,
   ArrowDown,
   Tag,
@@ -52,7 +47,6 @@ import {
   type WatchlistMarketQuote,
   type WatchlistNewsItem,
   type WatchlistPriority,
-  type Xu100Benchmark,
 } from '@/types/watchlist';
 import {
   compute52WeekPosition,
@@ -92,6 +86,38 @@ interface QuickSearchResult {
 
 const AUTO_REFRESH_INTERVAL_MS = 45 * 1000;
 
+const LEGACY_AUTO_TEMPLATE_NAMES = new Set([
+  'alım fırsatı',
+  'temettü adayları',
+  'bilanço radarı',
+  'uzun vade büyüme',
+]);
+
+/**
+ * BIST Pay Piyasası seans saatleri (TSİ hafta içi 09:40 – 18:15)
+ * Borsa kapalıyken 45sn otomatik yenileme kesinlikle tetiklenmez.
+ */
+function isBistMarketOpenNow(): boolean {
+  try {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Istanbul',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+    if (weekday === 'Sat' || weekday === 'Sun') return false;
+    const hour = parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10);
+    const minute = parseInt(parts.find((p) => p.type === 'minute')?.value || '0', 10);
+    const totalMinutes = hour * 60 + minute;
+    return totalMinutes >= 9 * 60 + 40 && totalMinutes <= 18 * 60 + 15;
+  } catch {
+    return false;
+  }
+}
+
 function parseTurkishDateToIso(
   raw: string
 ): { iso: string; daysUntil: number; isToday: boolean } | null {
@@ -123,7 +149,6 @@ export function WatchlistPageClient() {
     removeFavorite,
     updateFavorite,
     createGroup,
-    createTemplateGroups,
     updateGroup,
     deleteGroup,
     refreshWatchlist,
@@ -143,9 +168,9 @@ export function WatchlistPageClient() {
 
   // Intelligence Data
   const [quotes, setQuotes] = useState<Record<string, WatchlistMarketQuote>>({});
-  const [xu100, setXu100] = useState<Xu100Benchmark | null>(null);
   const [quoteSourceOk, setQuoteSourceOk] = useState<boolean>(true);
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
+  const [isMarketOpen, setIsMarketOpen] = useState<boolean>(() => isBistMarketOpenNow());
   const [kapItems, setKapItems] = useState<MynetKapItem[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<WatchlistCalendarEvent[]>([]);
   const [newsItems, setNewsItems] = useState<WatchlistNewsItem[]>([]);
@@ -207,7 +232,6 @@ export function WatchlistPageClient() {
     async (forceFresh = false) => {
       if (!symbolsKey) {
         setQuotes({});
-        setXu100(null);
         setKapItems([]);
         setCalendarEvents([]);
         setNewsItems([]);
@@ -248,7 +272,6 @@ export function WatchlistPageClient() {
         ]);
 
         if (intelRes?.quotes) setQuotes(intelRes.quotes);
-        if (intelRes?.xu100) setXu100(intelRes.xu100);
         setQuoteSourceOk(intelRes?.quoteSourceOk !== false);
         if (intelRes?.fetchedAt) {
           setLastFetchedAt(intelRes.fetchedAt);
@@ -394,19 +417,30 @@ export function WatchlistPageClient() {
     [symbolsKey, globalNews]
   );
 
-  // Initial fetch + 45s auto-polling (pauses when tab is hidden, refreshes when returning if stale)
+  // Keep BIST session status synced once per minute
+  useEffect(() => {
+    setIsMarketOpen(isBistMarketOpenNow());
+    const t = setInterval(() => setIsMarketOpen(isBistMarketOpenNow()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Initial fetch + 45s auto-polling ONLY when BIST market is open (09:40-18:15 TRT weekdays)
   useEffect(() => {
     fetchIntelligence(false);
 
     if (!symbolsKey) return;
     const interval = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
+      const openNow = isBistMarketOpenNow();
+      setIsMarketOpen(openNow);
+      if (openNow && (typeof document === 'undefined' || !document.hidden)) {
         fetchIntelligence(false);
       }
     }, AUTO_REFRESH_INTERVAL_MS);
 
     const onVisibility = () => {
-      if (!document.hidden && Date.now() - lastFetchedMsRef.current >= AUTO_REFRESH_INTERVAL_MS) {
+      const openNow = isBistMarketOpenNow();
+      setIsMarketOpen(openNow);
+      if (openNow && !document.hidden && Date.now() - lastFetchedMsRef.current >= AUTO_REFRESH_INTERVAL_MS) {
         fetchIntelligence(false);
       }
     };
@@ -461,6 +495,21 @@ export function WatchlistPageClient() {
   useEffect(() => {
     setCompareSymbols((prev) => prev.filter((sym) => items.some((i) => i.symbol === sym)));
   }, [items]);
+
+  // Only display user-created lists or legacy template lists that actually have items (never clutter with empty auto-templates)
+  const visibleGroups = useMemo(() => {
+    return groups.filter((grp) => {
+      const normName = grp.name.trim().toLocaleLowerCase('tr-TR');
+      if (!LEGACY_AUTO_TEMPLATE_NAMES.has(normName)) return true;
+      return items.some((i) => i.groupId === grp.id);
+    });
+  }, [groups, items]);
+
+  useEffect(() => {
+    if (selectedGroupId !== 'ALL' && !visibleGroups.some((g) => g.id === selectedGroupId)) {
+      setSelectedGroupId('ALL');
+    }
+  }, [selectedGroupId, visibleGroups]);
 
   // Group lookup map
   const groupById = useMemo(() => {
@@ -559,56 +608,6 @@ export function WatchlistPageClient() {
       };
     });
   }, [activeGroupItems, quotes, prices, myAssets, nextEventBySymbol, groupById]);
-
-  // KPI Summary Calculations (Group-scoped + XU100 Benchmark Alpha!)
-  const kpi = useMemo(() => {
-    const totalCount = enrichedItems.length;
-    const validChanges = enrichedItems
-      .map((e) => e.quote?.changePercent)
-      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
-    const avgDailyPct =
-      validChanges.length > 0
-        ? validChanges.reduce((a, b) => a + b, 0) / validChanges.length
-        : null;
-
-    const xu100Pct =
-      xu100?.changePercent !== null && xu100?.changePercent !== undefined
-        ? xu100.changePercent
-        : null;
-    const vsXu100Alpha =
-      avgDailyPct !== null && xu100Pct !== null ? avgDailyPct - xu100Pct : null;
-
-    const inZoneCount = enrichedItems.filter(
-      (e) => e.buyZone.status === 'in_zone' || e.buyZone.status === 'below_zone'
-    ).length;
-    const approachingCount = enrichedItems.filter(
-      (e) => e.buyZone.status === 'approaching'
-    ).length;
-
-    const sortedByChange = [...enrichedItems]
-      .filter((e) => typeof e.quote?.changePercent === 'number')
-      .sort((a, b) => (b.quote!.changePercent ?? 0) - (a.quote!.changePercent ?? 0));
-
-    const topGainer = sortedByChange[0] || null;
-    const topLoser =
-      sortedByChange.length > 1 ? sortedByChange[sortedByChange.length - 1] : null;
-
-    const upcoming30d = scopedCalendarEvents.filter(
-      (e) => e.daysUntil >= 0 && e.daysUntil <= 30
-    ).length;
-
-    return {
-      totalCount,
-      avgDailyPct,
-      xu100Pct,
-      vsXu100Alpha,
-      inZoneCount,
-      approachingCount,
-      topGainer,
-      topLoser,
-      upcoming30d,
-    };
-  }, [enrichedItems, scopedCalendarEvents, xu100]);
 
   // Filtered & Sorted rows (includes in-list search & thesis tag filter & custom sortOrder!)
   const filteredRows = useMemo(() => {
@@ -779,8 +778,8 @@ export function WatchlistPageClient() {
     isLoading || (items.length > 0 && intelLoading && Object.keys(quotes).length === 0);
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#D6E4FF]/25 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/25 text-[#040989] dark:text-[#F5F7FA] font-clash overflow-x-clip">
-      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 pb-24">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9]/60 to-[#e2e8f0]/30 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/25 text-[#0E1E38] dark:text-[#F5F7FA] overflow-x-clip">
+      <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6 pb-24">
         {/* Migration notice */}
         {migrationRequired && (
           <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300/80 dark:border-amber-500/30 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
@@ -814,45 +813,41 @@ export function WatchlistPageClient() {
           </div>
         )}
 
-        {/* HEADER & QUICK BIST ADD */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#040989] to-[#004BFA] text-white flex items-center justify-center shadow-md shrink-0">
-                <Star className="w-5 h-5 fill-amber-300 text-amber-300" />
-              </div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-medium tracking-tight text-[#040989] dark:text-white">
-                Favorilerim &amp; Takip Merkezi
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#D6E4FF]/65 text-[#040989] dark:bg-[#004BFA]/20 dark:text-[#D6E4FF]">
-                <ShieldCheck className="w-3 h-3 text-[#004BFA]" />
-                Sadece Portföy Dışı BIST
-              </span>
-            </div>
-            <div className="flex items-center gap-3 flex-wrap text-xs sm:text-sm text-slate-500 dark:text-[#D6E4FF]/75">
+        {/* 1. Üst Editoryal Başlık — FinAi Tipografi ve Sade Hiyerarşi */}
+        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-white/10">
+          <div className="space-y-1.5 min-w-0">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-normal font-clash text-[#0E1E38] dark:text-white tracking-tight">
+              Favorilerim &amp; Takip Merkezi
+            </h1>
+            <div className="flex items-center gap-3 flex-wrap text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
               <span>
-                Hedef alım bölgeleri, portföy sektör uyumu, 52H fırsat radarı, KAP ve takvim tek ekranda.
+                Hedef alım bölgeleri, portföy sektör uyumu, 52H konum, KAP, haberler ve takvim tek ekranda.
               </span>
-              {formattedLastUpdated && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-slate-400 tabular-nums">
-                  <Clock className="w-3 h-3 text-emerald-500" />
-                  Canlı (45sn) • Son: {formattedLastUpdated}
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                <span
+                  className={cn(
+                    'w-1.5 h-1.5 rounded-full',
+                    isMarketOpen ? 'bg-emerald-500' : 'bg-slate-400'
+                  )}
+                />
+                {isMarketOpen
+                  ? `Seans Açık (45sn)${formattedLastUpdated ? ` · Son: ${formattedLastUpdated}` : ''}`
+                  : `Piyasa Kapalı${formattedLastUpdated ? ` · Son: ${formattedLastUpdated}` : ''}`}
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 font-sans">
             {/* Quick BIST Add Search */}
             <div id="finai-watchlist-search" ref={quickSearchRef} className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 onFocus={() => quickResults.length > 0 && setQuickOpen(true)}
-                placeholder="Yeni BIST hissesi ekle (THYAO...)"
-                className="w-full h-10 pl-10 pr-8 rounded-xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/35 text-sm sm:text-xs font-medium text-[#040989] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30 shadow-2xs"
+                placeholder="BIST hissesi ekle (THYAO...)"
+                className="w-full h-9 pl-9 pr-8 rounded-lg bg-white dark:bg-white/[0.05] border border-slate-200/90 dark:border-white/15 text-xs font-medium text-[#0E1E38] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#004BFA] transition-colors"
               />
               {quickLoading ? (
                 <Loader2 className="w-3.5 h-3.5 text-[#004BFA] animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
@@ -864,14 +859,14 @@ export function WatchlistPageClient() {
                     setQuickOpen(false);
                   }}
                   aria-label="Temizle"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               ) : null}
 
               {quickOpen && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl bg-white dark:bg-[#0B1228] border border-slate-200 dark:border-[#5B80FF]/35 shadow-2xl max-h-72 overflow-y-auto p-1.5 space-y-1">
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl bg-white dark:bg-[#0B1228] border border-slate-200 dark:border-white/15 shadow-xl max-h-72 overflow-y-auto p-1.5 space-y-1">
                   {quickResults.length === 0 ? (
                     <div className="p-3 text-center text-xs text-slate-400">
                       Eşleşen BIST hissesi bulunamadı.
@@ -887,29 +882,29 @@ export function WatchlistPageClient() {
                           type="button"
                           disabled={inPort || inFav}
                           onClick={() => handleQuickAdd(r)}
-                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[#D6E4FF]/35 dark:hover:bg-[#040989]/60 transition-colors text-left disabled:opacity-70"
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors text-left disabled:opacity-70 cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <StockLogo symbol={sym} className="w-7 h-7 shrink-0" />
+                            <StockLogo symbol={sym} className="w-6 h-6 shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#040989] dark:text-white">
+                              <div className="text-xs font-semibold text-[#0E1E38] dark:text-white">
                                 {sym}
                               </div>
-                              <div className="text-[10px] text-slate-500 truncate max-w-[160px]">
+                              <div className="text-[11px] text-slate-500 truncate max-w-[160px]">
                                 {r.shortname}
                               </div>
                             </div>
                           </div>
                           {inPort ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                               Portföyde
                             </span>
                           ) : inFav ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                               Takipte
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#004BFA] text-white shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md bg-[#0E1E38] dark:bg-[#004BFA] text-white shrink-0">
                               <Plus className="w-3 h-3" />
                               Ekle
                             </span>
@@ -923,6 +918,7 @@ export function WatchlistPageClient() {
             </div>
 
             <div className="flex items-center gap-2">
+              <WatchlistTour />
               <button
                 type="button"
                 onClick={() => {
@@ -930,226 +926,44 @@ export function WatchlistPageClient() {
                   fetchIntelligence(true);
                 }}
                 disabled={intelLoading || isLoading}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/35 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF] hover:bg-slate-50 min-h-[38px] flex-1 sm:flex-none"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#0E1E38] dark:bg-[#004BFA] text-white hover:opacity-90 transition-opacity text-xs font-medium disabled:opacity-50 cursor-pointer flex-1 sm:flex-none"
               >
                 <RefreshCw
                   className={cn('w-3.5 h-3.5', (intelLoading || isLoading) && 'animate-spin')}
                 />
                 <span>Yenile</span>
               </button>
-              <WatchlistTour />
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* 4 KPI RADAR CARDS (With Shimmer Skeleton + BIST 100 Relative Benchmark) */}
-        <div
-          id="finai-watchlist-kpi"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
-        >
-          {showInitialSkeleton ? (
-            [0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className="rounded-2xl p-4 h-[116px] bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-slate-800 animate-pulse flex flex-col justify-between"
-              >
-                <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800" />
-                <div className="h-7 w-36 rounded bg-slate-200 dark:bg-slate-800" />
-                <div className="h-3 w-44 rounded bg-slate-100 dark:bg-slate-900" />
-              </div>
-            ))
-          ) : (
-            <>
-              {/* Card 1: Total + Daily Pulse vs BIST 100 */}
-              <div className="rounded-2xl p-4 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-[#5B80FF]/30 shadow-lg flex flex-col justify-between gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#D6E4FF]/80 uppercase tracking-wider truncate">
-                    {selectedGroupId === 'ALL'
-                      ? 'Takip Nabzı (Tüm Favoriler)'
-                      : `Liste: ${groupById.get(selectedGroupId)?.name || 'Özel'}`}
-                  </span>
-                  <Star className="w-4 h-4 text-amber-300 fill-amber-300 shrink-0" />
-                </div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-2xl font-semibold tabular-nums">
-                    {kpi.totalCount}{' '}
-                    <span className="text-xs font-normal text-[#D6E4FF]/75">BIST Hisse</span>
-                  </div>
-                  {kpi.avgDailyPct !== null && (
-                    <span
-                      className={cn(
-                        'text-xs font-bold px-2 py-0.5 rounded-lg tabular-nums',
-                        kpi.avgDailyPct >= 0
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-rose-500/20 text-rose-300'
-                      )}
-                    >
-                      {kpi.avgDailyPct >= 0 ? '+' : ''}
-                      {kpi.avgDailyPct.toFixed(2)}%
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-[#D6E4FF]/80 flex items-center justify-between gap-2 tabular-nums">
-                  <span>
-                    BIST 100:{' '}
-                    {kpi.xu100Pct !== null
-                      ? `${kpi.xu100Pct >= 0 ? '+' : ''}${kpi.xu100Pct.toFixed(2)}%`
-                      : '—'}
-                  </span>
-                  {kpi.vsXu100Alpha !== null && (
-                    <span
-                      className={cn(
-                        'font-semibold',
-                        kpi.vsXu100Alpha >= 0 ? 'text-emerald-300' : 'text-rose-300'
-                      )}
-                    >
-                      {kpi.vsXu100Alpha >= 0
-                        ? `Endeks +${kpi.vsXu100Alpha.toFixed(2)}%`
-                        : `Endeks ${kpi.vsXu100Alpha.toFixed(2)}%`}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Card 2: Buy Zone Radar */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('overview');
-                  setOnlyBuyZone((prev) => !prev);
-                }}
-                className={cn(
-                  'text-left rounded-2xl p-4 bg-white dark:bg-[#0B1228] border transition-all shadow-sm flex flex-col justify-between gap-2',
-                  onlyBuyZone
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-                    : 'border-slate-200/80 dark:border-slate-800 hover:border-[#004BFA]/40'
-                )}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Alım Bölgesi Radarı
-                  </span>
-                  <Target className="w-4 h-4 text-emerald-500" />
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    {kpi.inZoneCount}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    hedefte •{' '}
-                    <strong className="text-amber-600 dark:text-amber-400">
-                      {kpi.approachingCount}
-                    </strong>{' '}
-                    yaklaşıyor
-                  </span>
-                </div>
-                <div className="text-[11px] text-[#004BFA] dark:text-[#5B80FF] font-medium">
-                  {onlyBuyZone
-                    ? 'Filtre aktif (tümünü görmek için tıkla)'
-                    : 'Fırsatları filtrelemek için tıkla →'}
-                </div>
-              </button>
-
-              {/* Card 3: Top Gainer & Loser */}
-              <div className="rounded-2xl p-4 bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Günün En Hareketlileri
-                  </span>
-                  <TrendingUp className="w-4 h-4 text-[#004BFA]" />
-                </div>
-                {kpi.topGainer ? (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <Link
-                        href={`/varlik/${kpi.topGainer.item.symbol}`}
-                        className="font-bold text-[#040989] dark:text-white hover:text-[#004BFA] flex items-center gap-1.5"
-                      >
-                        <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-                        {kpi.topGainer.item.symbol}
-                      </Link>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {(kpi.topGainer.quote?.changePercent ?? 0) >= 0 ? '+' : ''}
-                        {(kpi.topGainer.quote?.changePercent ?? 0).toFixed(2)}%
-                      </span>
-                    </div>
-                    {kpi.topLoser && (
-                      <div className="flex items-center justify-between text-xs">
-                        <Link
-                          href={`/varlik/${kpi.topLoser.item.symbol}`}
-                          className="font-bold text-[#040989] dark:text-white hover:text-[#004BFA] flex items-center gap-1.5"
-                        >
-                          <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
-                          {kpi.topLoser.item.symbol}
-                        </Link>
-                        <span className="font-bold text-rose-600 dark:text-rose-400 tabular-nums">
-                          {(kpi.topLoser.quote?.changePercent ?? 0) >= 0 ? '+' : ''}
-                          {(kpi.topLoser.quote?.changePercent ?? 0).toFixed(2)}%
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-xs text-slate-400">Canlı veri için favori ekleyin</div>
-                )}
-              </div>
-
-              {/* Card 4: Upcoming Calendar & KAP */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('calendar')}
-                className="text-left rounded-2xl p-4 bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-slate-800 hover:border-[#004BFA]/40 transition-all shadow-sm flex flex-col justify-between gap-2"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Yaklaşan Takvim &amp; KAP
-                  </span>
-                  <Calendar className="w-4 h-4 text-purple-500" />
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold text-[#040989] dark:text-white tabular-nums">
-                    {kpi.upcoming30d}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    olay (30g) • <strong>{scopedKapItems.length}</strong> KAP
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {scopedCalendarEvents[0]
-                    ? `En yakın: ${scopedCalendarEvents[0].symbol} ${scopedCalendarEvents[0].typeLabel} (${
-                        scopedCalendarEvents[0].isToday
-                          ? 'Bugün'
-                          : `${scopedCalendarEvents[0].daysUntil}g`
-                      })`
-                    : 'Yaklaşan bilanço/temettü takibi'}
-                </div>
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* CUSTOM GROUPS (LISTS) BAR — Controls ALL 4 tabs consistently */}
+        {/* 2. LİSTE ŞERİDİ — Otomatik şablonlar olmadan yalnızca Tümü ve kullanıcının kendi özel listeleri */}
         <div
           id="finai-watchlist-groups"
-          className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+          className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar font-sans"
         >
           <button
             type="button"
             onClick={() => setSelectedGroupId('ALL')}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap transition-all shrink-0 min-h-[38px]',
+              'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors shrink-0 cursor-pointer',
               selectedGroupId === 'ALL'
-                ? 'bg-[#040989] text-white border-[#040989] shadow-xs dark:bg-[#004BFA] dark:border-[#5B80FF]'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-[#0B1228] dark:text-slate-300 dark:border-slate-800'
+                ? 'bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#004BFA]'
+                : 'bg-white text-slate-600 border-slate-200/80 hover:border-slate-300 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10'
             )}
           >
             <span>Tümü</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/15">
+            <span
+              className={cn(
+                'text-[11px] font-mono',
+                selectedGroupId === 'ALL' ? 'text-blue-200' : 'text-slate-400'
+              )}
+            >
               {items.length}
             </span>
           </button>
 
-          {groups.map((grp) => {
+          {visibleGroups.map((grp) => {
             const count = items.filter((i) => i.groupId === grp.id).length;
             const active = selectedGroupId === grp.id;
             return (
@@ -1158,18 +972,23 @@ export function WatchlistPageClient() {
                   type="button"
                   onClick={() => setSelectedGroupId(grp.id)}
                   className={cn(
-                    'inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border whitespace-nowrap transition-all min-h-[38px]',
+                    'inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border whitespace-nowrap transition-colors cursor-pointer',
                     active
-                      ? 'rounded-l-xl bg-[#040989] text-white border-[#040989] dark:bg-[#004BFA] dark:border-[#5B80FF]'
-                      : 'rounded-xl bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-[#0B1228] dark:text-slate-200 dark:border-slate-800'
+                      ? 'rounded-l-lg bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#004BFA]'
+                      : 'rounded-lg bg-white text-slate-700 border-slate-200/80 hover:border-slate-300 dark:bg-white/[0.04] dark:text-slate-200 dark:border-white/10'
                   )}
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: grp.color }}
                   />
                   <span>{grp.name}</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/15">
+                  <span
+                    className={cn(
+                      'text-[11px] font-mono',
+                      active ? 'text-blue-200' : 'text-slate-400'
+                    )}
+                  >
                     {count}
                   </span>
                 </button>
@@ -1182,7 +1001,7 @@ export function WatchlistPageClient() {
                     }}
                     title="Listeyi düzenle"
                     aria-label={`${grp.name} listesini düzenle`}
-                    className="px-2 py-2 rounded-r-xl bg-[#040989]/90 hover:bg-[#040989] text-white border border-l-0 border-[#040989] dark:bg-[#004BFA]/90 dark:border-[#5B80FF] min-h-[38px]"
+                    className="px-2 py-2 rounded-r-lg bg-[#132B52] hover:bg-[#0E1E38] text-white border border-l-0 border-[#0E1E38] dark:bg-blue-600 dark:border-[#004BFA] cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -1197,47 +1016,31 @@ export function WatchlistPageClient() {
               setEditingGroup(null);
               setIsGroupModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-dashed border-[#004BFA]/50 text-[#004BFA] dark:text-[#5B80FF] hover:bg-[#D6E4FF]/30 whitespace-nowrap shrink-0 min-h-[38px]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-dashed border-slate-300 dark:border-white/20 text-slate-600 dark:text-slate-300 hover:border-[#004BFA] hover:text-[#004BFA] dark:hover:text-blue-300 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5" />
             <span>Yeni Liste</span>
           </button>
-
-          {groups.length === 0 && (
-            <button
-              type="button"
-              onClick={() => createTemplateGroups()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35 whitespace-nowrap shrink-0 min-h-[38px]"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Hazır Listeleri Kur</span>
-            </button>
-          )}
         </div>
 
-        {/* MAIN 4-TAB INTELLIGENCE CONTAINER */}
+        {/* 3. ANA 4 SEKMELİ EDİTORYAL TAKİP KONTEYNERİ */}
         <div
           id="finai-watchlist-tabs"
-          className="rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-slate-800 shadow-xl overflow-hidden"
+          className="rounded-xl bg-white dark:bg-[#070E24] border border-slate-200/80 dark:border-white/10 shadow-sm overflow-hidden font-sans"
         >
-          {/* Tab Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {/* Sekme Şeridi: İzleme Listesi · KAP · Haberler · Takvim */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 border-b border-slate-200/80 dark:border-white/10">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {(
                 [
                   { id: 'overview', label: 'İzleme Listesi', icon: Star, count: filteredRows.length },
-                  { id: 'kap', label: 'Favori KAP', icon: FileText, count: scopedKapItems.length },
+                  { id: 'kap', label: 'KAP', icon: FileText, count: scopedKapItems.length },
+                  { id: 'news', label: 'Haberler', icon: Newspaper, count: scopedNewsItems.length },
                   {
                     id: 'calendar',
-                    label: 'Favori Takvimi',
+                    label: 'Takvim',
                     icon: Calendar,
                     count: scopedCalendarEvents.length,
-                  },
-                  {
-                    id: 'news',
-                    label: 'Favori Haberleri',
-                    icon: Newspaper,
-                    count: scopedNewsItems.length,
                   },
                 ] as const
               ).map((tab) => {
@@ -1249,20 +1052,25 @@ export function WatchlistPageClient() {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all min-h-[40px] shrink-0',
+                      'relative inline-flex items-center gap-2 px-4 py-3.5 text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer border-b-2 -mb-px',
                       active
-                        ? 'bg-[#040989] text-white shadow-xs dark:bg-[#004BFA]'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                        ? 'border-[#004BFA] text-[#0E1E38] dark:text-white font-semibold'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-slate-200'
                     )}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon
+                      className={cn(
+                        'w-3.5 h-3.5',
+                        active ? 'text-[#004BFA] dark:text-blue-400' : 'text-slate-400'
+                      )}
+                    />
                     <span>{tab.label}</span>
                     <span
                       className={cn(
-                        'text-[10px] px-1.5 py-0.2 rounded-full',
+                        'text-[11px] font-mono',
                         active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                          ? 'text-[#004BFA] dark:text-blue-300'
+                          : 'text-slate-400 dark:text-slate-500'
                       )}
                     >
                       {tab.count}
@@ -1273,44 +1081,34 @@ export function WatchlistPageClient() {
             </div>
 
             {selectedGroupId !== 'ALL' && (
-              <span className="text-[11px] font-medium text-slate-400">
-                Tüm sekmeler <strong>{groupById.get(selectedGroupId)?.name}</strong> listesine göre süzülüyor
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 pb-2 sm:pb-0">
+                Tüm sekmeler <strong className="text-[#0E1E38] dark:text-white">{groupById.get(selectedGroupId)?.name}</strong> listesine göre süzülüyor
               </span>
             )}
           </div>
 
           {/* EMPTY STATE IF NO WATCHLIST ITEMS AT ALL */}
           {items.length === 0 && !isLoading ? (
-            <div className="p-8 sm:p-12 text-center max-w-lg mx-auto space-y-4">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-[#D6E4FF]/50 dark:bg-[#004BFA]/15 border border-[#004BFA]/20 flex items-center justify-center">
-                <Star className="w-8 h-8 text-[#004BFA]" />
+            <div className="p-10 sm:p-14 text-center max-w-lg mx-auto space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 flex items-center justify-center">
+                <Star className="w-5 h-5 text-[#004BFA] dark:text-blue-400" />
               </div>
               <div className="space-y-1.5">
-                <h2 className="text-lg font-semibold text-[#040989] dark:text-white">
+                <h2 className="text-lg font-medium font-clash text-[#0E1E38] dark:text-white">
                   Henüz Takibe Aldığınız Hisse Yok
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                   Portföyünüzde olmayan ancak fırsat kolladığınız BIST hisselerini yukarıdaki arama kutusundan veya{' '}
-                  <Link href="/varlik" className="text-[#004BFA] font-semibold hover:underline">
+                  <Link href="/varlik" className="text-[#004BFA] font-medium hover:underline">
                     Hisseler
                   </Link>{' '}
                   sayfasındaki yıldız ikonundan tek tıkla ekleyin.
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                {groups.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => createTemplateGroups()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-xs font-semibold min-h-[42px]"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Hazır Listeleri Kur
-                  </button>
-                )}
                 <Link
                   href="/varlik"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#040989] text-white text-xs font-semibold shadow-sm min-h-[42px]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1E38] hover:bg-[#132B52] dark:bg-[#004BFA] text-white text-xs font-medium transition-colors"
                 >
                   <span>BIST Hisselerini Keşfet</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1361,10 +1159,10 @@ export function WatchlistPageClient() {
                                 type="button"
                                 onClick={() => setPriorityFilter(p)}
                                 className={cn(
-                                  'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors min-h-[34px]',
+                                  'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border transition-colors min-h-[34px] cursor-pointer',
                                   active
-                                    ? 'bg-[#040989] text-white border-[#040989] dark:bg-[#004BFA]'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-900/70 dark:text-slate-300 dark:border-slate-700'
+                                    ? 'bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#004BFA]'
+                                    : 'bg-white text-slate-600 border-slate-200/80 hover:border-slate-300 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10'
                                 )}
                               >
                                 {label}
@@ -1375,10 +1173,10 @@ export function WatchlistPageClient() {
                             type="button"
                             onClick={() => setOnlyBuyZone((prev) => !prev)}
                             className={cn(
-                              'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors min-h-[34px]',
+                              'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border transition-colors min-h-[34px] cursor-pointer',
                               onlyBuyZone
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-emerald-50/70 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
+                                ? 'bg-emerald-700 text-white border-emerald-700'
+                                : 'bg-white text-emerald-700 border-emerald-200/90 hover:bg-emerald-50/70 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
                             )}
                           >
                             <Target className="w-3 h-3" />
@@ -1393,7 +1191,7 @@ export function WatchlistPageClient() {
                           value={sortMode}
                           onChange={(e) => setSortMode(e.target.value as SortMode)}
                           aria-label="Sıralama"
-                          className="h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#040989] dark:text-white focus:outline-none w-full sm:w-auto"
+                          className="h-9 px-3 rounded-lg bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 text-xs font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA] w-full sm:w-auto cursor-pointer"
                         >
                           <option value="priority">Sırala: Öncelik</option>
                           <option value="custom">Sırala: Özel Sıram (↑↓)</option>
@@ -1479,19 +1277,19 @@ export function WatchlistPageClient() {
                       <div className="hidden sm:block overflow-x-auto">
                         <table className="w-full border-collapse min-w-[980px]">
                           <thead>
-                            <tr className="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                              <th className="py-3 px-2.5 text-left w-16" title="VS Seçimi / Sıra">
+                            <tr className="bg-slate-50/70 dark:bg-white/[0.02] border-y border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                              <th className="py-3 px-3 text-left w-14" title="VS Seçimi / Sıra">
                                 VS
                               </th>
-                              <th className="py-3 px-3 text-left">Hisse &amp; Portföy Uyumu</th>
-                              <th className="py-3 px-3 text-right">Canlı &amp; Takip %</th>
-                              <th className="py-3 px-3 text-left">Hedef Alım Bölgesi</th>
-                              <th className="py-3 px-3 text-left">52H Konum &amp; F/K</th>
-                              <th className="py-3 px-3 text-left">Tez &amp; Not</th>
-                              <th className="py-3 px-3 text-right">Aksiyonlar</th>
+                              <th className="py-3 px-3.5 text-left">Hisse &amp; Portföy Uyumu</th>
+                              <th className="py-3 px-3.5 text-right">Fiyat &amp; Değişim</th>
+                              <th className="py-3 px-3.5 text-left">Hedef Alım Bölgesi</th>
+                              <th className="py-3 px-3.5 text-left">52H Konum &amp; F/K</th>
+                              <th className="py-3 px-3.5 text-left">Tez &amp; Not</th>
+                              <th className="py-3 px-3.5 text-right">Aksiyonlar</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                          <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                             {filteredRows.map((row, rowIdx) => {
                               const {
                                 item,
@@ -1805,13 +1603,13 @@ export function WatchlistPageClient() {
                                   </td>
 
                                   {/* Actions (Safe 2-step delete for items with strategy/note) */}
-                                  <td className="py-3.5 px-3 align-top text-right whitespace-nowrap">
-                                    <div className="inline-flex items-center gap-1">
+                                  <td className="py-4 px-3.5 align-top text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-1.5">
                                       <button
                                         type="button"
                                         onClick={() => setBuyingItem(item)}
                                         title="Portföye Al"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1E38] hover:bg-[#132B52] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white text-[11px] font-medium transition-colors cursor-pointer"
                                       >
                                         <Briefcase className="w-3 h-3" />
                                         <span>Al</span>
@@ -1821,7 +1619,7 @@ export function WatchlistPageClient() {
                                         onClick={() => setEditingItem(item)}
                                         title="Hedef, Liste ve Not Düzenle"
                                         aria-label={`${item.symbol} düzenle`}
-                                        className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center text-slate-600 dark:text-slate-300"
+                                        className="w-8 h-8 rounded-lg border border-slate-200/80 dark:border-white/10 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.06] inline-flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                                       >
                                         <Edit3 className="w-3.5 h-3.5" />
                                       </button>
@@ -1835,10 +1633,10 @@ export function WatchlistPageClient() {
                                         }
                                         aria-label={`${item.symbol} çıkar`}
                                         className={cn(
-                                          'h-8 rounded-lg border inline-flex items-center justify-center transition-all',
+                                          'h-8 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer',
                                           isConfirmingDel
-                                            ? 'px-2 bg-rose-600 text-white border-rose-600 text-[10px] font-bold'
-                                            : 'w-8 border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/15 text-slate-400'
+                                            ? 'px-2 bg-rose-600 text-white border-rose-600 text-[10px] font-semibold'
+                                            : 'w-8 border-slate-200/80 dark:border-white/10 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/15 text-slate-400'
                                         )}
                                       >
                                         {isConfirmingDel ? 'Sil?' : <Trash2 className="w-3.5 h-3.5" />}
@@ -2108,7 +1906,7 @@ export function WatchlistPageClient() {
                                 <button
                                   type="button"
                                   onClick={() => setBuyingItem(item)}
-                                  className="min-h-[44px] rounded-xl text-[11px] font-semibold bg-emerald-600 text-white flex items-center justify-center gap-1"
+                                  className="min-h-[44px] rounded-lg text-[11px] font-medium bg-[#0E1E38] dark:bg-[#004BFA] text-white flex items-center justify-center gap-1"
                                 >
                                   <Briefcase className="w-3.5 h-3.5" />
                                   <span>Al</span>

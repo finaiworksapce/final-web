@@ -45,28 +45,21 @@ export function WatchlistTour({ className = '' }: WatchlistTourProps) {
         element: '#finai-watchlist-search',
         title: 'Portföy Dışı Hızlı BIST Takibi',
         description:
-          'Portföyünde henüz bulunmayan BIST hisselerini buradan saniyeler içinde favorilere ekleyebilirsin. Zaten portföyünde olan hisseler "Portföyde" rozetiyle ayrıştırılır; böylece izleme listen her zaman saf fırsat radarı olarak kalır.',
-        placement: 'bottom',
-      },
-      {
-        element: '#finai-watchlist-kpi',
-        title: 'Canlı Radar & Takip Listesi Nabzı',
-        description:
-          'Takip listendeki hisselerin günlük ortalama performansını, belirlediğin alım bölgesine giren fırsat sayısını, günün liderini ve yaklaşan bilanço/temettü olaylarını tek bakışta izle.',
+          'Portföyünde henüz bulunmayan BIST hisselerini buradan saniyeler içinde favorilere ekleyebilirsin. Zaten portföyünde olan hisseler "Portföyde" etiketiyle ayrıştırılır; böylece izleme listen her zaman saf fırsat radarı olarak kalır.',
         placement: 'bottom',
       },
       {
         element: '#finai-watchlist-groups',
-        title: 'Çoklu Özel Listeler',
+        title: 'Özel İzleme Listeleri',
         description:
-          'Aday hisselerini "Alım Fırsatı", "Temettü Adayları" veya "Bilanço Radarı" gibi kendi renkli listelerine ayırabilir, tek tıkla hazır şablonları kurabilirsin.',
+          'Varsayılan olarak tüm favorilerini tek ekranda görürsün; dilersen "Yeni Liste" ile kendi özel takip listelerini oluşturup hisselerini gruplayabilirsin.',
         placement: 'bottom',
       },
       {
         element: '#finai-watchlist-tabs',
-        title: '4 Boyutlu İstihbarat & VS Karşılaştırma',
+        title: 'İzleme Listesi, KAP, Haberler ve Takvim',
         description:
-          'İzleme Listesi sekmesinde hedef alım bandı, 52 haftalık konum, portföy sektör uyumu ve takibe aldığından beri getiriyi gör; 2–3 favoriyi seçip Kafa Kafaya (VS) karşılaştır. Diğer sekmelerden yalnızca favorilerine ait KAP, Takvim ve Haber akışını takip et.',
+          'İzleme Listesi sekmesinde hedef alım bandı, 52 haftalık konum, portföy sektör uyumu ve takibe aldığından beri getiriyi gör; 2–3 hisseyi seçip Kafa Kafaya (VS) karşılaştır. Diğer sekmelerden favorilerine ait KAP, Haberler ve Takvim akışını takip et.',
         placement: 'top',
       },
     ],
