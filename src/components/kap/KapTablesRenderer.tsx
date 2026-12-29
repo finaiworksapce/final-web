@@ -125,9 +125,9 @@ export function SingleKapTable({
           <span className="text-[13px] font-semibold text-[#0E1E38] dark:text-slate-100 tracking-tight">
             {table.title || `İşlem Tablosu ${index + 1}`}
           </span>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-300">
             {canScrollRight && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#004BFA] dark:text-blue-300 font-sans text-[10.5px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-[#004BFA] dark:text-blue-300 font-sans text-[10.5px] font-medium">
                 <MoveHorizontal className="w-3 h-3" />
                 <span>Sağa kaydır</span>
               </span>
@@ -147,13 +147,14 @@ export function SingleKapTable({
         >
           <table className="w-full border-collapse text-left text-[12px] sm:text-[12.5px]">
             <thead>
-              <tr className="bg-slate-100/90 dark:bg-white/[0.05] border-b border-slate-200 dark:border-white/15">
+              <tr className="bg-slate-100/90 dark:bg-white/[0.06] border-b border-slate-200 dark:border-white/15">
                 {table.headers.map((header, hIdx) => (
                   <th
                     key={hIdx}
-                    className="px-3 py-2 font-semibold text-[#0E1E38] dark:text-slate-100 align-top whitespace-normal break-words min-w-[92px] max-w-[180px] leading-snug text-[11px] sm:text-[11.5px] border-r last:border-r-0 border-slate-200/70 dark:border-white/10"
+                    title={header}
+                    className="px-3 py-2 font-semibold text-[#0E1E38] dark:text-slate-100 align-top whitespace-normal break-words min-w-[110px] max-w-[240px] leading-snug text-[11px] sm:text-[11.5px] border-r last:border-r-0 border-slate-200/70 dark:border-white/10"
                   >
-                    {header}
+                    <span className="line-clamp-3">{header}</span>
                   </th>
                 ))}
               </tr>
@@ -172,7 +173,7 @@ export function SingleKapTable({
                         className={`px-3 py-2 align-top leading-snug border-r last:border-r-0 border-slate-100 dark:border-white/[0.06] ${
                           numeric
                             ? 'font-mono tabular-nums whitespace-nowrap text-right text-[#0E1E38] dark:text-slate-100 font-medium'
-                            : 'whitespace-normal break-words text-slate-800 dark:text-slate-200 min-w-[92px] max-w-[240px]'
+                            : 'whitespace-normal break-words text-slate-800 dark:text-slate-200 min-w-[110px] max-w-[260px]'
                         }`}
                       >
                         {renderCellValue(cell)}
@@ -185,9 +186,9 @@ export function SingleKapTable({
           </table>
         </div>
 
-        {/* Sağ kenar yatay kaydırma gölgesi */}
+        {/* Sağ kenar yumuşak yatay kaydırma gölgesi */}
         {canScrollRight && (
-          <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-white/95 via-white/60 to-transparent dark:from-[#050B1E]/95 dark:via-[#050B1E]/60" />
+          <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-5 bg-gradient-to-l from-white/90 via-white/45 to-transparent dark:from-[#050B1E]/75 dark:via-[#050B1E]/30" />
         )}
       </div>
 

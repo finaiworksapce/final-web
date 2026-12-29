@@ -14,13 +14,19 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category') || undefined;
     const q = searchParams.get('q') || undefined;
     const month = searchParams.get('month') || undefined;
+    const range = searchParams.get('range') || undefined;
+    const id = searchParams.get('id') || undefined;
     const page = parseInt(searchParams.get('page') || '1', 10) || 1;
     const limit = parseInt(searchParams.get('limit') || '25', 10) || 25;
     const refresh = searchParams.get('refresh') === '1' || searchParams.get('refresh') === 'true';
     const nocache = searchParams.get('nocache') === '1';
 
-    // Kendi kendini yenileyen senkronizasyon: arşiv 10 dk+ eskiyse (veya Yenile tıklandıysa) farkı otomatik çeker
-    const freshness = await ensureKapArchiveFreshWithStatus({ force: refresh });
+    // Sadece ilk sayfa varsayılan yüklemede veya Yenile basıldığında senkronizasyon kontrolü yap
+    // (arama, kategori ve sayfa geçişlerinde Cloudflare Worker'ı gereksiz yormaz)
+    const shouldCheckFreshness = refresh || (page === 1 && !q && !category && !month && !range);
+    const freshness = shouldCheckFreshness
+      ? await ensureKapArchiveFreshWithStatus({ force: refresh })
+      : { synced: false, status: 'fresh' as const, cooldownRemainingSec: 0 };
 
     const result = await queryKapArchive({
       symbol,
@@ -28,6 +34,8 @@ export async function GET(request: NextRequest) {
       category,
       q,
       month,
+      range,
+      id,
       page,
       limit,
     });
@@ -36,6 +44,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         data: result.items,
+        pinnedItem: result.pinnedItem,
         meta: {
           total: result.total,
           page: result.page,

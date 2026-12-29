@@ -73,6 +73,7 @@ export interface KapDetailResult {
   detailUrl: string;
   officialKapUrl?: string | null;
   attachments?: KapAttachment[];
+  mentionsExternalAttachment?: boolean;
   summaryInfo: string | null;
   paragraphs: string[];
   keyValues: { label: string; value: string }[];
@@ -254,12 +255,18 @@ export function foldTurkishAscii(input: string): string {
 }
 
 export function classifyKapDisclosure(header: string, companyTitle: string): { category: string; isMaterial: boolean } {
-  // Şirket unvanındaki "Yatırım" (GYO / Yatırım Menkul Değerler / Yatırım Holding) gibi kelimeler
-  // kategori sınıflandırmasını bozmasın diye yalnızca bildirim başlığı esas alınır.
+  // Şirket unvanındaki "Yatırım" (GYO / Yatırım Menkul Değerler) gibi kelimeler kategori bozmasın diye
+  // ana sınıflandırma başlık üzerinden yapılır; yalnızca Devre Kesici / BISTECH tespiti her iki alana bakar.
   const text = toTurkishLower(header || companyTitle);
+  const titleLower = toTurkishLower(companyTitle);
 
-  // Routine / technical non-material noise
-  if (text.includes('devre kesici') || text.includes('bistech')) {
+  // 1. Routine / technical non-material noise (check both header & title for circuit breakers!)
+  if (
+    text.includes('devre kesici') ||
+    text.includes('bistech') ||
+    titleLower.includes('devre kesici') ||
+    titleLower.includes('bistech')
+  ) {
     return { category: 'Devre Kesici', isMaterial: false };
   }
   if (
@@ -268,7 +275,10 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
     text.includes('kira sertifikası') ||
     text.includes('varant') ||
     text.includes('kupon ödemesi') ||
-    text.includes('itfa')
+    text.includes('itfa') ||
+    text.includes('repo - ters repo') ||
+    text.includes('ters repo sözleşmesi') ||
+    text.includes('borsa dışı repo')
   ) {
     return { category: 'Bono & Tahvil', isMaterial: false };
   }
@@ -276,12 +286,17 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
     text.includes('viop işlem iptali') ||
     text.includes('piyasa yapıcılığı') ||
     text.includes('likidite sağlayıcılık') ||
-    text.includes('endeks değişikliği')
+    text.includes('endeks değişikliği') ||
+    text.includes('fon ihraç sözleşmesi') ||
+    text.includes('portföy dağılım') ||
+    text.includes('fon sürekli bilgilendirme') ||
+    text.includes('izahname') ||
+    text.includes('yatırımcı bilgi formu')
   ) {
     return { category: 'Diğer KAP', isMaterial: false };
   }
 
-  // Specific material corporate disclosures first (prevents broad keywords from hijacking)
+  // 2. Specific material corporate disclosures (strict precedence)
   if (
     text.includes('sermaye artırımı') ||
     text.includes('sermaye azaltımı') ||
@@ -320,16 +335,24 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
   ) {
     return { category: 'SPK & Denetim', isMaterial: true };
   }
-  if (text.includes('genel kurul')) {
+  if (text.includes('genel kurul') || text.includes('esas sözleşme')) {
     return { category: 'Genel Kurul', isMaterial: true };
+  }
+  if (text.includes('sözleşme feshi')) {
+    return { category: 'Özel Durum', isMaterial: true };
   }
   if (
     text.includes('yeni iş ilişkisi') ||
     text.includes('ihale') ||
-    text.includes('sözleşme') ||
     text.includes('sipariş') ||
     text.includes('maddi duran varlık alımı') ||
     text.includes('maddi duran varlık satımı') ||
+    text.includes('iş sözleşmesi') ||
+    text.includes('satış sözleşmesi') ||
+    text.includes('tedarik sözleşmesi') ||
+    text.includes('hizmet sözleşmesi') ||
+    text.includes('sözleşme imzalanması') ||
+    text.includes('anlaşma imzalanması') ||
     text.includes('yatırım teşvik') ||
     text.includes('yatırım kararı') ||
     text.includes('yatırım harcaması') ||
@@ -342,7 +365,7 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
     return { category: 'Özel Durum', isMaterial: true };
   }
 
-  // General form / responsibility statements -> non-material by default unless special
+  // General form / responsibility statements -> non-material by default
   if (
     text.includes('şirket genel bilgi formu') ||
     text.includes('sorumluluk beyanı') ||
@@ -807,15 +830,24 @@ function isGenericKapPlaceholderTitle(title: string): boolean {
     norm === 'kamuyu aydınlatma platformu' ||
     norm === 'kap' ||
     norm === 'borsa istanbul' ||
-    norm === 'borsa istanbul a.ş.'
+    norm === 'borsa istanbul a.ş.' ||
+    norm.includes('devre kesici') ||
+    norm.includes('bistech') ||
+    norm.includes('merkezi kayıt kuruluşu') ||
+    norm.includes('sermaye piyasası kurulu') ||
+    norm.includes('takasbank')
   );
 }
 
 function buildIndexedArchiveRecords(rawItems: MynetKapItem[]): IndexedKapRecord[] {
-  // 1. Build a symbol -> real company title map from valid disclosures in the archive
+  // 1. Build a symbol -> real company title map strictly from genuine corporate disclosures
   const symbolTitleMap = new Map<string, string>();
   for (const raw of rawItems) {
-    if (raw.symbols.length === 1 && !isGenericKapPlaceholderTitle(raw.companyTitle)) {
+    if (
+      raw.symbols.length === 1 &&
+      !isGenericKapPlaceholderTitle(raw.companyTitle) &&
+      !toTurkishLower(raw.header).includes('devre kesici')
+    ) {
       const sym = raw.symbols[0];
       if (!symbolTitleMap.has(sym)) {
         symbolTitleMap.set(sym, raw.companyTitle);
@@ -827,7 +859,7 @@ function buildIndexedArchiveRecords(rawItems: MynetKapItem[]): IndexedKapRecord[
   const sorted = [...rawItems].sort(comparePublishedAtDesc);
 
   // 3. Deduplicate (by id AND identical symbol+header+dateTr), re-classify with accurate header rules,
-  //    fix placeholder "KAMUYU AYDINLATMA PLATFORMU" titles, and precompute Turkish search indexes once.
+  //    fix placeholder titles without circuit-breaker contamination, and precompute Turkish search indexes once.
   const seenIds = new Set<string>();
   const seenSemantic = new Set<string>();
   const records: IndexedKapRecord[] = [];
@@ -842,6 +874,9 @@ function buildIndexedArchiveRecords(rawItems: MynetKapItem[]): IndexedKapRecord[
     if (seenSemantic.has(semanticKey)) continue;
     seenSemantic.add(semanticKey);
 
+    // First classify using original header & title (so circuit breaker titles stay Devre Kesici!)
+    const { category, isMaterial } = classifyKapDisclosure(raw.header, raw.companyTitle);
+
     let resolvedTitle = raw.companyTitle;
     if (isGenericKapPlaceholderTitle(resolvedTitle) && raw.symbols.length > 0) {
       for (const sym of raw.symbols) {
@@ -853,7 +888,6 @@ function buildIndexedArchiveRecords(rawItems: MynetKapItem[]): IndexedKapRecord[
       }
     }
 
-    const { category, isMaterial } = classifyKapDisclosure(raw.header, resolvedTitle);
     const normalizedItem: MynetKapItem = {
       ...raw,
       companyTitle: resolvedTitle,
@@ -910,16 +944,44 @@ async function loadIndexedArchiveRecords(index: KapArchiveIndex | null, month?: 
   }
 }
 
+function getDateRangeCutoffIso(range?: string): string | null {
+  if (!range || range === 'all') return null;
+  const nowMs = Date.now();
+  if (range === 'today') {
+    // Start of current day in TRT (UTC+3)
+    const trtNow = new Date(nowMs + 3 * 3600 * 1000);
+    const startTrtUtcMs = Date.UTC(
+      trtNow.getUTCFullYear(),
+      trtNow.getUTCMonth(),
+      trtNow.getUTCDate(),
+      0,
+      0,
+      0
+    ) - 3 * 3600 * 1000;
+    return new Date(startTrtUtcMs).toISOString();
+  }
+  if (range === '7d') {
+    return new Date(nowMs - 7 * 24 * 3600 * 1000).toISOString();
+  }
+  if (range === '30d') {
+    return new Date(nowMs - 30 * 24 * 3600 * 1000).toISOString();
+  }
+  return null;
+}
+
 export async function queryKapArchive(params: {
   symbol?: string;
   onlyMaterial?: boolean;
   category?: string;
   q?: string;
   month?: string;
+  range?: string;
+  id?: string;
   page?: number;
   limit?: number;
 }): Promise<{
   items: MynetKapItem[];
+  pinnedItem: MynetKapItem | null;
   total: number;
   page: number;
   totalPages: number;
@@ -931,6 +993,14 @@ export async function queryKapArchive(params: {
   const index = await getKapArchiveIndex();
   const allRecords = await loadIndexedArchiveRecords(index, params.month);
   const searchableCount = allRecords.length;
+
+  // Deep-link pinned item lookup across the entire loaded archive (survives page drift!)
+  let pinnedItem: MynetKapItem | null = null;
+  if (params.id) {
+    const targetId = params.id.trim();
+    const found = allRecords.find((r) => r.item.id === targetId);
+    if (found) pinnedItem = found.item;
+  }
 
   // Filter by symbol if specified
   let scoped = allRecords;
@@ -944,7 +1014,26 @@ export async function queryKapArchive(params: {
     scoped = scoped.filter((r) => r.item.isMaterial);
   }
 
-  // Build category counts before applying category filter
+  // Filter by date range (today / 7d / 30d)
+  const cutoffIso = getDateRangeCutoffIso(params.range);
+  if (cutoffIso) {
+    scoped = scoped.filter((r) => (r.item.publishedAt || '') >= cutoffIso);
+  }
+
+  // Apply Turkish-safe search query BEFORE building category counts so dropdown counts always match the active search!
+  const rawQuery = (params.q || '').trim();
+  if (rawQuery) {
+    const needleTr = toTurkishLower(rawQuery);
+    const needleFold = foldTurkishAscii(rawQuery);
+    const hasTurkishSpecificChar = /[çğıöşü]/i.test(needleTr);
+    const allowFoldedMatch = !hasTurkishSpecificChar && needleFold.length >= 3;
+
+    scoped = scoped.filter(
+      (r) => r.searchTr.includes(needleTr) || (allowFoldedMatch && r.searchFold.includes(needleFold))
+    );
+  }
+
+  // Build accurate category counts reflecting active scope + date range + search query
   const catCounts = new Map<string, number>();
   for (const r of scoped) {
     catCounts.set(r.item.category, (catCounts.get(r.item.category) || 0) + 1);
@@ -958,19 +1047,6 @@ export async function queryKapArchive(params: {
     scoped = scoped.filter((r) => r.item.category === params.category);
   }
 
-  // Turkish-safe search query (İ/I/ı/i/Ş/Ğ/Ç/Ö/Ü exact + ASCII-folded fallback for 3+ chars)
-  const rawQuery = (params.q || '').trim();
-  if (rawQuery) {
-    const needleTr = toTurkishLower(rawQuery);
-    const needleFold = foldTurkishAscii(rawQuery);
-    const hasTurkishSpecificChar = /[çğıöşü]/i.test(needleTr);
-    const allowFoldedMatch = !hasTurkishSpecificChar && needleFold.length >= 3;
-
-    scoped = scoped.filter(
-      (r) => r.searchTr.includes(needleTr) || (allowFoldedMatch && r.searchFold.includes(needleFold))
-    );
-  }
-
   const limit = Math.min(100, Math.max(1, params.limit || 25));
   const total = scoped.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -980,6 +1056,7 @@ export async function queryKapArchive(params: {
 
   return {
     items: scoped.slice(startIdx, startIdx + limit).map((r) => r.item),
+    pinnedItem,
     total,
     page,
     totalPages,
@@ -991,10 +1068,10 @@ export async function queryKapArchive(params: {
 }
 
 // =========================================================================
-// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v6)
+// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v7)
 // =========================================================================
 
-const DETAIL_ARCHIVE_PREFIX = 'details/v6';
+const DETAIL_ARCHIVE_PREFIX = 'details/v7';
 
 /**
  * Genel geçer KAP form kalıpları (mevcut ve yeni gelecek tüm bildirimlerden kesin olarak silinir)
@@ -1376,6 +1453,7 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
 
         const rawCells: string[] = [];
         const visibleCellNodes: ReturnType<typeof $>[] = [];
+        let rowTaxonomyKey = '';
         const $cellEls = $tr.children('td, th');
         $cellEls.each((__, cell) => {
           const $cell = $(cell);
@@ -1391,7 +1469,9 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
             rawTxt = $cell.text();
           }
           const txt = cleanTurkishBilingualSuffix(decodeHtmlEntities(rawTxt));
-          if (!isTechnicalTaxonomyCell(txt)) {
+          if (isTechnicalTaxonomyCell(txt)) {
+            if (!rowTaxonomyKey) rowTaxonomyKey = txt;
+          } else {
             rawCells.push(txt);
             if (txt) visibleCellNodes.push($cell);
           }
@@ -1438,6 +1518,31 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
         // Single-cell row: footnote (* ...), sub-table title (short), or verbatim Turkish explanation paragraph (long)
         if (nonEmpty.length === 1) {
           const sole = nonEmpty[0];
+          const soleNorm = toTurkishLower(sole);
+
+          // Skip duplicate question labels already captured as KV rows
+          if (seenKvLabels.has(soleNorm)) {
+            return;
+          }
+
+          // If this row came from an XBRL form field (e.g. oda_NumberOfPhysicalBoardMeetings...) and the company
+          // left the answer cell blank, do NOT dump the unanswered form question as a fake narrative paragraph!
+          const isTextBlockTaxonomy = /TextBlock|Explanation|Description|Note|Summary/i.test(rowTaxonomyKey);
+          if (rowTaxonomyKey && !isTextBlockTaxonomy) {
+            // Short heading-like abstract taxonomy can still be a sub-table title
+            if (/Abstract|Section|Header|Title/i.test(rowTaxonomyKey) && sole.length <= 95 && !/[.!?]$/.test(sole)) {
+              if (!isBoilerplateKapText(sole) && !isLikelyEnglishText(sole)) {
+                sharedPendingTitle = sole;
+              }
+            }
+            return;
+          }
+
+          // Also skip bare duplicate form labels inside nested XBRL wrapper rows (3+ empty cells surrounding 1 question)
+          if (!rowTaxonomyKey && rawCells.length >= 4 && !/[.!?]$/.test(sole) && sole.length < 240) {
+            return;
+          }
+
           if (/^\*\s*/.test(sole)) {
             addParagraph(sole, true);
             return;
@@ -1458,6 +1563,7 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
         if (nonEmpty.length === 2) {
           const [label, value] = nonEmpty;
           const labelLower = toTurkishLower(label);
+          seenKvLabels.add(labelLower);
 
           if (labelLower.includes('özet bilgi')) {
             const cleanSum = stripInlineBoilerplate(value);
@@ -1482,7 +1588,7 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
           if (!cleanedValue || isBoilerplateKapText(cleanedValue)) return;
           if (isLikelyEnglishText(label) || isLikelyEnglishText(cleanedValue)) return;
 
-          if (label.length < 110 && cleanedValue.length < 2500) {
+          if (label.length < 260 && cleanedValue.length < 2500) {
             pushKvRow({ label, value: cleanedValue });
           }
         }
@@ -1490,6 +1596,9 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
 
       flushTableGroup();
     };
+
+    // Track extracted KV question labels so duplicate inner-table question rows are never echoed as empty text
+    const seenKvLabels = new Set<string>();
 
     // Walk ONLY top-level tables in exact document order (nested tables are visited in-place!)
     $('table').each((_, tbl) => {
@@ -1518,8 +1627,18 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
       cleanBlocks.push(blk);
     }
 
-    // Remove any paragraph that accidentally duplicates a table header
-    const finalParagraphs = paragraphs.filter((p) => !tableHeaderSet.has(toTurkishLower(p))).slice(0, 24);
+    // Remove any paragraph that accidentally duplicates a table header or KV question label
+    const finalParagraphs = paragraphs
+      .filter((p) => !tableHeaderSet.has(toTurkishLower(p)) && !seenKvLabels.has(toTurkishLower(p)))
+      .slice(0, 24);
+
+    // Detect if disclosure text references an attached file (e.g. CV, PDF, report) that Mynet HTML does not host
+    const fullBodyText = `${summaryInfo || ''} ${finalParagraphs.join(' ')}`;
+    const mentionsExternalAttachment =
+      attachments.length === 0 &&
+      /\b(ekte yer almaktadır|ekte sunulmaktadır|ekte paylaşılmıştır|ekteki|ektedir|ekli doküman|ekli rapor|ekli pdf|özgeçmişi ekte)\b/i.test(
+        fullBodyText
+      );
 
     const dateMatch = title.match(/\d{1,2}\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\s+\d{4}/);
     const result: KapDetailResult = {
@@ -1529,6 +1648,7 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
       detailUrl,
       officialKapUrl,
       attachments: attachments.length > 0 ? attachments : undefined,
+      mentionsExternalAttachment: mentionsExternalAttachment || undefined,
       summaryInfo,
       paragraphs: finalParagraphs,
       keyValues,

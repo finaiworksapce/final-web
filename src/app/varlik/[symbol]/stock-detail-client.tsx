@@ -342,7 +342,7 @@ export default function StockDetailClient({
     const controller = new AbortController();
     setKapDetailLoading(true);
     setKapDetailData(null);
-    fetch(`/api/finai/kap-feed/${selectedArticle.kapId}?v=6`, {
+    fetch(`/api/finai/kap-feed/${selectedArticle.kapId}?v=7`, {
       signal: controller.signal,
     })
       .then((r) => r.json() as Promise<any>)

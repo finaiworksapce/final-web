@@ -15,6 +15,7 @@ import {
 import type { MynetKapItem, KapDetailResult } from '@/lib/kap-mynet-storage';
 import { getKapUrl } from '@/lib/kap-member-map';
 import KapTablesRenderer, { KapDocumentRenderer } from '@/components/kap/KapTablesRenderer';
+import { isVerifiedBistStock } from '@/components/StockLogo';
 
 export default function LiveKapSectionWidget() {
   const [items, setItems] = useState<MynetKapItem[]>([]);
@@ -67,7 +68,7 @@ export default function LiveKapSectionWidget() {
       setDetailLoading(true);
       setDetailError(null);
       try {
-        const res = await fetch(`/api/finai/kap-feed/${id}?v=6`, {
+        const res = await fetch(`/api/finai/kap-feed/${id}?v=7`, {
           signal: controller.signal,
         });
         const json = (await res.json().catch(() => null)) as any;
@@ -102,8 +103,8 @@ export default function LiveKapSectionWidget() {
 
   const getOfficialKapPortalUrl = (item: MynetKapItem) => {
     if (detail?.officialKapUrl) return detail.officialKapUrl;
-    for (const sym of item.symbols) {
-      const memberUrl = getKapUrl(sym, 'bildirimler');
+    if (item.symbols.length === 1) {
+      const memberUrl = getKapUrl(item.symbols[0], 'bildirimler');
       if (memberUrl) return memberUrl;
     }
     return 'https://www.kap.org.tr/tr/bildirim-sorgu';
@@ -118,7 +119,7 @@ export default function LiveKapSectionWidget() {
             Resmi KAP Bildirim Akışı
           </h2>
           {totalMaterial > 0 && (
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-mono text-slate-500 dark:text-slate-300">
               ({totalMaterial.toLocaleString('tr-TR')} önemli bildirim arşivde)
             </span>
           )}
@@ -126,6 +127,7 @@ export default function LiveKapSectionWidget() {
 
         <Link
           href="/kap-haberleri"
+          prefetch={false}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#004BFA] dark:text-blue-400 hover:underline self-start sm:self-auto"
         >
           <span>Tüm KAP Akışını Tek Tek İncele</span>
@@ -161,16 +163,26 @@ export default function LiveKapSectionWidget() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {item.symbols.slice(0, 2).map((sym) => (
-                      <Link
-                        key={sym}
-                        href={`/varlik/${sym}#kap`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 hover:bg-[#004BFA] hover:text-white text-[11px] font-mono font-semibold transition-colors"
-                      >
-                        {sym}
-                      </Link>
-                    ))}
+                    {item.symbols.slice(0, 2).map((sym) =>
+                      isVerifiedBistStock(sym) ? (
+                        <Link
+                          key={sym}
+                          href={`/varlik/${sym}#kap`}
+                          prefetch={false}
+                          onClick={(e) => e.stopPropagation()}
+                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 hover:bg-[#004BFA] hover:text-white text-[11px] font-mono font-semibold transition-colors"
+                        >
+                          {sym}
+                        </Link>
+                      ) : (
+                        <span
+                          key={sym}
+                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 text-[11px] font-mono font-semibold"
+                        >
+                          {sym}
+                        </span>
+                      )
+                    )}
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                       {item.category}
                     </span>
@@ -305,10 +317,11 @@ export default function LiveKapSectionWidget() {
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 flex-wrap">
-                {selected.symbols.slice(0, 3).map((sym) => (
+                {selected.symbols.filter((sym) => isVerifiedBistStock(sym)).slice(0, 3).map((sym) => (
                   <Link
                     key={sym}
                     href={`/varlik/${sym}#kap`}
+                    prefetch={false}
                     onClick={() => setSelected(null)}
                     className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 font-mono font-semibold hover:bg-[#004BFA] hover:text-white transition-colors"
                   >

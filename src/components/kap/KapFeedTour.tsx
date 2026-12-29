@@ -48,23 +48,23 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
     () => [
       {
         element: '#finai-kap-filters',
-        title: 'Önemli Bildirimler & Kategori Filtresi',
+        title: 'Önemli Bildirimler, Tarih & Kategori Filtresi',
         description:
-          'Varsayılan "Önemli Bildirimler" görünümü; devre kesici ve rutin bono bildirimlerini gizleyerek yalnızca fiyatı etkileyebilecek açıklamaları öne çıkarır. Dilerseniz "Tüm KAP Akışı"na geçebilir veya kategori ve hisse koduyla Türkçe karakter duyarlı arama yapabilirsiniz.',
+          'Varsayılan "Önemli Bildirimler" görünümü; devre kesici ve rutin bono/repo bildirimlerini gizleyerek yalnızca fiyatı etkileyebilecek açıklamaları öne çıkarır. Tarih aralığı, kategori veya Türkçe karakter duyarlı arama ile aradığınız bildirime saniyeler içinde ulaşabilirsiniz.',
         placement: 'bottom',
       },
       {
-        element: '#finai-kap-list',
+        element: '#finai-kap-list-sample',
         title: 'Kronolojik Bildirim Akışı',
         description:
-          'Borsa İstanbul şirketlerinin en güncel bildirimleri tarih sırasıyla burada listelenir. Herhangi bir satıra tıklayarak resmi bildirim içeriğini ve tablolarını inceleyebilir, hisse koduna tıklayarak doğrudan ilgili hissenin KAP sekmesine geçebilirsiniz.',
+          'En güncel KAP bildirimleri tarih sırasıyla burada listelenir. Herhangi bir satıra tıklayarak resmi bildirim içeriğini ve tablolarını inceleyebilir, hisse koduna tıklayarak doğrudan ilgili hissenin KAP sekmesine geçebilirsiniz.',
         placement: 'right',
       },
       {
         element: '#finai-kap-reader',
-        title: 'Resmi Metin, Tablolar ve Kaynaklar',
+        title: 'Resmi Metin, Hızlı Özet ve Tablolar',
         description:
-          'Seçtiğiniz bildirimin temizlenmiş Türkçe metni, kâr payı veya geri alım tabloları, varsa ekli PDF dokümanları ve resmi KAP bağlantıları bu alanda açılır. Dilerseniz bildirimin doğrudan bağlantısını kopyalayıp paylaşabilirsiniz.',
+          'Seçtiğiniz bildirimin kısa özeti, temizlenmiş Türkçe metni, işlem tabloları ve resmi KAP bağlantıları bu alanda açılır. "Paylaş" düğmesiyle doğrudan bu bildirimin bağlantısını kopyalayabilirsiniz.',
         placement: 'left',
       },
     ],
@@ -80,19 +80,40 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     });
-    return visible.length > 0 ? visible : allSteps.slice(0, 2);
+    return visible.length > 0 ? visible : allSteps.slice(0, 1);
   }, [allSteps, isOpen, windowDimensions.width]);
 
   const measureCurrentStep = useCallback(
     (idx: number) => {
       const step = steps[idx];
-      if (!step || typeof document === 'undefined') return;
+      if (!step || typeof document === 'undefined' || typeof window === 'undefined') return;
       const el = document.querySelector(step.element) as HTMLElement | null;
       if (!el) return;
 
-      el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'center' });
-      const rect = el.getBoundingClientRect();
-      setTargetRect((prev) => (sameRect(prev, rect) ? prev : rect));
+      const winH = window.innerHeight;
+      const desktop = window.innerWidth >= 1024;
+      const rectBefore = el.getBoundingClientRect();
+      const docTop = rectBefore.top + window.scrollY;
+      const maxScrollY = Math.max(0, document.documentElement.scrollHeight - winH);
+
+      // Position target cleanly in the upper portion on mobile so text always fits comfortably below without overlap
+      const desiredTop = desktop
+        ? Math.max(88, Math.min((winH - Math.min(rectBefore.height, winH * 0.65)) / 2, 220))
+        : 76;
+
+      const targetScrollY = Math.max(0, Math.min(maxScrollY, docTop - desiredTop));
+
+      // Temporarily unlock overflow during programmatic positioning
+      const prevHtml = document.documentElement.style.overflow;
+      const prevBody = document.body.style.overflow;
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      window.scrollTo({ top: targetScrollY, behavior: 'instant' as ScrollBehavior });
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+
+      const rectAfter = el.getBoundingClientRect();
+      setTargetRect((prev) => (sameRect(prev, rectAfter) ? prev : rectAfter));
     },
     [steps]
   );
@@ -156,10 +177,12 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
     }
   }, []);
 
-  // Keyboard navigation + body scroll lock while tour is active
+  // Keyboard navigation + html/body scroll lock while tour is active
   useEffect(() => {
     if (!isOpen) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -169,71 +192,95 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isOpen, handleClose, handleNext, handlePrev]);
 
   const currentStep = steps[currentStepIndex];
 
+  // Strictly clamped positive cutout dimensions (prevents negative SVG rect errors on any viewport!)
+  const pad = 8;
+  const clampedRect = useMemo(() => {
+    if (!targetRect) return null;
+    const winW = Math.max(1, windowDimensions.width);
+    const winH = Math.max(1, windowDimensions.height);
+    const left = Math.max(6, Math.min(winW - 20, targetRect.left - pad));
+    const top = Math.max(6, Math.min(winH - 20, targetRect.top - pad));
+    const right = Math.max(left + 12, Math.min(winW - 6, targetRect.right + pad));
+    const bottom = Math.max(top + 12, Math.min(winH - 6, targetRect.bottom + pad));
+    // Never let a single target cutout swallow the whole mobile screen height
+    const maxCutoutH = winW < 1024 ? Math.min(bottom - top, Math.round(winH * 0.44)) : Math.min(bottom - top, Math.round(winH * 0.72));
+    return {
+      x: left,
+      y: top,
+      w: Math.max(0, right - left),
+      h: Math.max(0, maxCutoutH),
+      bottom: top + Math.max(0, maxCutoutH),
+    };
+  }, [targetRect, windowDimensions.width, windowDimensions.height]);
+
   const getTextPosition = (): React.CSSProperties => {
-    if (!targetRect || !currentStep) {
+    if (!clampedRect || !currentStep) {
       return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)', maxWidth: 420 };
     }
     const { width: winW, height: winH } = windowDimensions;
     const desktop = winW >= 1024;
 
     if (!desktop || isMobile) {
-      const spaceBelow = winH - targetRect.bottom;
-      const top = spaceBelow > 230 ? Math.min(targetRect.bottom + 20, winH - 220) : Math.max(20, targetRect.top - 220);
+      const spaceBelow = winH - clampedRect.bottom;
+      const spaceAbove = clampedRect.y;
+      if (spaceBelow >= 230 || spaceBelow >= spaceAbove) {
+        return {
+          top: Math.min(clampedRect.bottom + 20, Math.max(16, winH - 260)),
+          left: 16,
+          right: 16,
+          maxWidth: 'calc(100vw - 32px)',
+        };
+      }
       return {
-        top,
+        bottom: Math.min(winH - clampedRect.y + 20, winH - 24),
         left: 16,
         right: 16,
         maxWidth: 'calc(100vw - 32px)',
       };
     }
 
-    if (currentStep.placement === 'right' && winW - targetRect.right > 380) {
+    if (currentStep.placement === 'right' && winW - (clampedRect.x + clampedRect.w) > 380) {
       return {
-        top: Math.max(32, Math.min(targetRect.top + 16, winH - 280)),
-        left: targetRect.right + 36,
-        maxWidth: Math.min(440, winW - targetRect.right - 56),
+        top: Math.max(32, Math.min(clampedRect.y + 8, winH - 290)),
+        left: clampedRect.x + clampedRect.w + 36,
+        maxWidth: Math.min(440, winW - (clampedRect.x + clampedRect.w) - 56),
       };
     }
-    if (currentStep.placement === 'left' && targetRect.left > 380) {
+    if (currentStep.placement === 'left' && clampedRect.x > 380) {
       return {
-        top: Math.max(32, Math.min(targetRect.top + 16, winH - 280)),
-        right: winW - targetRect.left + 36,
-        maxWidth: Math.min(440, targetRect.left - 56),
+        top: Math.max(32, Math.min(clampedRect.y + 8, winH - 290)),
+        right: winW - clampedRect.x + 36,
+        maxWidth: Math.min(440, clampedRect.x - 56),
       };
     }
-    if (currentStep.placement === 'top' && targetRect.top > 240) {
+    if (currentStep.placement === 'top' && clampedRect.y > 240) {
       return {
-        bottom: winH - targetRect.top + 28,
-        left: Math.max(32, targetRect.left),
+        bottom: winH - clampedRect.y + 28,
+        left: Math.max(32, clampedRect.x),
         maxWidth: 480,
       };
     }
     return {
-      top: Math.min(targetRect.bottom + 24, winH - 240),
-      left: Math.max(32, targetRect.left),
+      top: Math.min(clampedRect.bottom + 24, winH - 260),
+      left: Math.max(32, clampedRect.x),
       maxWidth: 480,
     };
   };
-
-  const pad = 10;
-  const rx = targetRect ? Math.max(0, targetRect.left - pad) : 0;
-  const ry = targetRect ? Math.max(0, targetRect.top - pad) : 0;
-  const rw = targetRect ? Math.min(windowDimensions.width - rx, targetRect.width + pad * 2) : 0;
-  const rh = targetRect ? Math.min(windowDimensions.height - ry, targetRect.height + pad * 2) : 0;
 
   return (
     <>
       <button
         type="button"
         onClick={handleStart}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/10 text-[#0E1E38] dark:text-slate-200 transition-colors font-medium text-xs cursor-pointer ${className}`}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/[0.06] hover:bg-slate-50 dark:hover:bg-white/[0.12] border border-slate-200/80 dark:border-white/15 text-[#0E1E38] dark:text-slate-100 transition-colors font-medium text-xs cursor-pointer ${className}`}
       >
         <Compass className="w-3.5 h-3.5 text-[#004BFA] dark:text-blue-400" />
         <span>Sayfa Rehberi</span>
@@ -248,12 +295,12 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
             aria-modal="true"
             aria-label="KAP Haber Akışı Sayfa Rehberi"
             onClick={(e) => {
-              if (targetRect) {
+              if (clampedRect) {
                 const inside =
-                  e.clientX >= targetRect.left - 8 &&
-                  e.clientX <= targetRect.right + 8 &&
-                  e.clientY >= targetRect.top - 8 &&
-                  e.clientY <= targetRect.bottom + 8;
+                  e.clientX >= clampedRect.x &&
+                  e.clientX <= clampedRect.x + clampedRect.w &&
+                  e.clientY >= clampedRect.y &&
+                  e.clientY <= clampedRect.bottom;
                 if (inside) return;
               }
               handleClose();
@@ -263,16 +310,21 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
             <svg className="fixed inset-0 w-full h-full pointer-events-none">
               <defs>
                 <linearGradient id="finai-kap-tour-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#02041A" stopOpacity="0.90" />
-                  <stop offset="50%" stopColor="#040989" stopOpacity="0.86" />
-                  <stop offset="100%" stopColor="#02041A" stopOpacity="0.92" />
+                  <stop offset="0%" stopColor="#02041A" stopOpacity="0.93" />
+                  <stop offset="50%" stopColor="#040989" stopOpacity="0.90" />
+                  <stop offset="100%" stopColor="#02041A" stopOpacity="0.95" />
                 </linearGradient>
                 <mask id="finai-kap-tour-mask">
                   <rect width="100%" height="100%" fill="white" />
-                  {targetRect && (
+                  {clampedRect && clampedRect.w > 0 && clampedRect.h > 0 && (
                     <motion.rect
                       initial={false}
-                      animate={{ x: rx, y: ry, width: rw, height: rh }}
+                      animate={{
+                        x: clampedRect.x,
+                        y: clampedRect.y,
+                        width: clampedRect.w,
+                        height: clampedRect.h,
+                      }}
                       transition={{ type: 'spring', stiffness: 95, damping: 18, mass: 0.9 }}
                       rx={24}
                       ry={24}
@@ -282,10 +334,15 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
                 </mask>
               </defs>
               <rect width="100%" height="100%" fill="url(#finai-kap-tour-bg)" mask="url(#finai-kap-tour-mask)" />
-              {targetRect && (
+              {clampedRect && clampedRect.w > 0 && clampedRect.h > 0 && (
                 <motion.rect
                   initial={false}
-                  animate={{ x: rx, y: ry, width: rw, height: rh }}
+                  animate={{
+                    x: clampedRect.x,
+                    y: clampedRect.y,
+                    width: clampedRect.w,
+                    height: clampedRect.h,
+                  }}
                   transition={{ type: 'spring', stiffness: 95, damping: 18, mass: 0.9 }}
                   rx={24}
                   ry={24}
@@ -315,26 +372,26 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-3.5 text-white font-sans"
+                    className="space-y-3 text-white font-sans"
                   >
                     <div className="flex items-center gap-2 text-xs text-blue-300 font-medium tracking-wide uppercase">
                       <span>
                         Adım {currentStepIndex + 1} / {steps.length}
                       </span>
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-normal text-white leading-snug tracking-tight">
+                    <h3 className="text-lg sm:text-2xl font-normal text-white leading-snug tracking-tight">
                       {currentStep.title}
                     </h3>
-                    <p className="text-sm text-blue-100/90 leading-relaxed font-normal">
+                    <p className="text-[13px] sm:text-sm text-blue-100/95 leading-relaxed font-normal">
                       {currentStep.description}
                     </p>
 
-                    <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <div className="pt-1.5 flex flex-wrap items-center gap-2.5">
                       {currentStepIndex > 0 && (
                         <button
                           type="button"
                           onClick={handlePrev}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-blue-100 hover:text-white border border-white/20 hover:bg-white/10 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-blue-100 hover:text-white border border-white/25 hover:bg-white/10 transition-colors cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           <span>Önceki</span>
@@ -351,7 +408,7 @@ export function KapFeedTour({ className = '' }: { className?: string }) {
                       <button
                         type="button"
                         onClick={handleClose}
-                        className="text-xs text-blue-200/75 hover:text-white transition-colors cursor-pointer ml-1"
+                        className="text-xs text-blue-200/80 hover:text-white transition-colors cursor-pointer ml-1"
                       >
                         Kapat (Esc)
                       </button>

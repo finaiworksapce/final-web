@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import {
   FileText,
@@ -22,12 +22,15 @@ import {
   Link2,
   Paperclip,
   RotateCcw,
+  Calendar,
+  Sparkles,
+  Bell,
 } from 'lucide-react';
 import type { MynetKapItem, KapDetailResult } from '@/lib/kap-mynet-storage';
 import { getKapUrl } from '@/lib/kap-member-map';
 import KapTablesRenderer, { KapDocumentRenderer } from '@/components/kap/KapTablesRenderer';
 import { KapFeedTour } from '@/components/kap/KapFeedTour';
-import { StockLogo } from '@/components/StockLogo';
+import { StockLogo, isVerifiedBistStock } from '@/components/StockLogo';
 
 interface KapFeedMeta {
   total: number;
@@ -49,7 +52,95 @@ interface KapFeedMeta {
   } | null;
 }
 
+type DateRangeKey = 'all' | 'today' | '7d' | '30d';
+
 const ITEMS_PER_PAGE = 25;
+const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
+  { key: 'all', label: 'Tümü' },
+  { key: 'today', label: 'Bugün' },
+  { key: '7d', label: 'Son 7 Gün' },
+  { key: '30d', label: 'Son 30 Gün' },
+];
+
+const TR_MONTH_LABELS: Record<string, string> = {
+  '01': 'Ocak',
+  '02': 'Şubat',
+  '03': 'Mart',
+  '04': 'Nisan',
+  '05': 'Mayıs',
+  '06': 'Haziran',
+  '07': 'Temmuz',
+  '08': 'Ağustos',
+  '09': 'Eylül',
+  '10': 'Ekim',
+  '11': 'Kasım',
+  '12': 'Aralık',
+};
+
+function formatMonthLabel(ym: string): string {
+  const [y, m] = ym.split('-');
+  return TR_MONTH_LABELS[m] ? `${TR_MONTH_LABELS[m]} ${y}` : ym;
+}
+
+function buildPaginationSlots(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const slots: (number | 'ellipsis')[] = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+  if (left > 2) slots.push('ellipsis');
+  for (let p = left; p <= right; p++) slots.push(p);
+  if (right < total - 1) slots.push('ellipsis');
+  slots.push(total);
+  return slots;
+}
+
+/**
+ * Resmi bildirimden halüsinasyonsuz, %100 gerçek veri tabanlı kısa "Hızlı Bakış" özeti çıkarır.
+ */
+function extractQuickTakeaway(item: MynetKapItem, detail: KapDetailResult | null): { headline: string; points: string[] } | null {
+  if (!detail) return null;
+  const points: string[] = [];
+
+  if (detail.summaryInfo && detail.summaryInfo.length >= 10) {
+    points.push(detail.summaryInfo);
+  }
+
+  // Pull up to 2 high-signal KV facts (amounts, dates, rates, decisions)
+  const highSignalRe = /(tutar|bedel|oran|karar tarihi|ödeme tarihi|pay sayısı|nominal|toplam|geri alım|kâr payı|temettü|sermaye)/i;
+  for (const kv of detail.keyValues || []) {
+    if (points.length >= 3) break;
+    if (kv.label === 'Özet Bilgi') continue;
+    if (highSignalRe.test(kv.label) && kv.value && kv.value !== '-' && kv.value.length <= 120) {
+      points.push(`${kv.label}: ${kv.value}`);
+    }
+  }
+
+  // Fallback to first clean Turkish narrative sentence if no summary/KV hits
+  if (points.length === 0 && detail.paragraphs.length > 0) {
+    const first = detail.paragraphs[0];
+    if (first && first.length >= 25) {
+      points.push(first.length > 210 ? `${first.slice(0, 207).trim()}...` : first);
+    }
+  }
+
+  if (points.length === 0) return null;
+
+  const categoryHints: Record<string, string> = {
+    'Sermaye & Temettü': 'Sermaye / Temettü / Geri Alım Özeti',
+    'Yeni İş & Sözleşme': 'Yeni İş / Yatırım Özeti',
+    'Bilanço & Finansal': 'Finansal Rapor Özeti',
+    'Pay Alım Satım': 'Ortaklık / Pay İşlemi Özeti',
+    'SPK & Denetim': 'Kurul / Tedbir Özeti',
+    'Genel Kurul': 'Genel Kurul Özeti',
+  };
+
+  return {
+    headline: categoryHints[item.category] || 'Bildirim Özeti (Hızlı Bakış)',
+    points: points.slice(0, 3),
+  };
+}
 
 export default function KapFeedPageClient() {
   const [items, setItems] = useState<MynetKapItem[]>([]);
@@ -61,6 +152,8 @@ export default function KapFeedPageClient() {
   const [hydrated, setHydrated] = useState(false);
   const [onlyMaterial, setOnlyMaterial] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [dateRange, setDateRange] = useState<DateRangeKey>('all');
+  const [selectedMonth, setSelectedMonth] = useState('all');
   const [isCatOpen, setIsCatOpen] = useState(false);
   const catDropdownRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -76,14 +169,16 @@ export default function KapFeedPageClient() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailRetryTick, setDetailRetryTick] = useState(0);
 
-  // User feedback pills
+  // Live freshness & user feedback pills
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
+  const [hasNewItemsBanner, setHasNewItemsBanner] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // AbortControllers & freshness tracking
   const feedAbortRef = useRef<AbortController | null>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
   const lastManualRefreshMsRef = useRef<number>(0);
+  const latestSeenTopIdRef = useRef<string | null>(null);
   const refreshNoticeTimerRef = useRef<number | null>(null);
 
   const showRefreshNotice = useCallback((msg: string) => {
@@ -103,6 +198,8 @@ export default function KapFeedPageClient() {
     const modeParam = sp.get('mode');
     const catParam = sp.get('cat');
     const qParam = sp.get('q');
+    const rangeParam = sp.get('range') as DateRangeKey | null;
+    const monthParam = sp.get('month');
     const pageParam = parseInt(sp.get('page') || '1', 10);
     const idParam = sp.get('id');
 
@@ -110,6 +207,8 @@ export default function KapFeedPageClient() {
     else if (modeParam === 'material') setOnlyMaterial(true);
 
     if (catParam && catParam.trim()) setSelectedCategory(catParam.trim());
+    if (rangeParam && ['today', '7d', '30d'].includes(rangeParam)) setDateRange(rangeParam);
+    if (monthParam && /^\d{4}-\d{2}$/.test(monthParam)) setSelectedMonth(monthParam);
     if (qParam && qParam.trim()) {
       setSearchInput(qParam.trim());
       setAppliedQuery(qParam.trim());
@@ -123,15 +222,19 @@ export default function KapFeedPageClient() {
     setHydrated(true);
   }, []);
 
-  // Sync current state back to URL cleanly without adding noisy history entries
+  // Sync current state back to URL cleanly (NEVER strip pendingUrlKapId before it resolves or on transient error!)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
     const sp = new URLSearchParams();
     if (!onlyMaterial) sp.set('mode', 'all');
     if (selectedCategory !== 'all') sp.set('cat', selectedCategory);
+    if (dateRange !== 'all') sp.set('range', dateRange);
+    if (selectedMonth !== 'all') sp.set('month', selectedMonth);
     if (appliedQuery.trim()) sp.set('q', appliedQuery.trim());
     if (page > 1) sp.set('page', String(page));
-    if (selectedItem?.id) sp.set('id', selectedItem.id);
+
+    const activeId = selectedItem?.id || pendingUrlKapId;
+    if (activeId) sp.set('id', activeId);
 
     const qs = sp.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -139,9 +242,9 @@ export default function KapFeedPageClient() {
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [hydrated, onlyMaterial, selectedCategory, appliedQuery, page, selectedItem?.id]);
+  }, [hydrated, onlyMaterial, selectedCategory, dateRange, selectedMonth, appliedQuery, page, selectedItem?.id, pendingUrlKapId]);
 
-  // Close Category dropdown on outside click OR Escape key
+  // Close Category dropdown / Mobile modal on outside click OR Escape key
   useEffect(() => {
     function onOutside(e: MouseEvent) {
       if (catDropdownRef.current && !catDropdownRef.current.contains(e.target as Node)) {
@@ -162,15 +265,30 @@ export default function KapFeedPageClient() {
     };
   }, [isCatOpen, mobileModalOpen]);
 
-  // Lock background scroll when mobile detail sheet is open
+  // Lock BOTH <html> and <body> scroll when mobile detail sheet is open (eliminates double scrollbars!)
   useEffect(() => {
     if (!mobileModalOpen || typeof document === 'undefined') return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
     };
   }, [mobileModalOpen]);
+
+  const fetchWithTransientRetry = useCallback(async (url: string, init: RequestInit): Promise<Response> => {
+    const res = await fetch(url, init);
+    if ((res.status === 502 || res.status === 503) && !init.signal?.aborted) {
+      await new Promise((r) => window.setTimeout(r, 650));
+      if (init.signal?.aborted) return res;
+      return fetch(url, init);
+    }
+    return res;
+  }, []);
 
   const loadFeed = useCallback(
     async (forceRefresh = false) => {
@@ -187,7 +305,10 @@ export default function KapFeedPageClient() {
           onlyMaterial: String(onlyMaterial),
         });
         if (selectedCategory !== 'all') params.set('category', selectedCategory);
+        if (dateRange !== 'all') params.set('range', dateRange);
+        if (selectedMonth !== 'all') params.set('month', selectedMonth);
         if (appliedQuery.trim()) params.set('q', appliedQuery.trim());
+        if (pendingUrlKapId) params.set('id', pendingUrlKapId);
         if (forceRefresh) {
           params.set('refresh', '1');
           params.set('nocache', '1');
@@ -195,7 +316,7 @@ export default function KapFeedPageClient() {
           params.set('nocache', '1');
         }
 
-        const res = await fetch(`/api/finai/kap-feed?${params.toString()}`, {
+        const res = await fetchWithTransientRetry(`/api/finai/kap-feed?${params.toString()}`, {
           cache: forceRefresh ? 'no-store' : 'default',
           signal: controller.signal,
         });
@@ -208,10 +329,16 @@ export default function KapFeedPageClient() {
         }
 
         const list = (json.data || []) as MynetKapItem[];
+        const pinnedItem = (json.pinnedItem || null) as MynetKapItem | null;
         const nextMeta = (json.meta || null) as KapFeedMeta | null;
 
         setItems(list);
         setMeta(nextMeta);
+        setHasNewItemsBanner(false);
+
+        if (page === 1 && !appliedQuery.trim() && selectedCategory === 'all' && dateRange === 'all' && selectedMonth === 'all' && list[0]?.id) {
+          latestSeenTopIdRef.current = list[0].id;
+        }
 
         if (nextMeta && nextMeta.page !== page) {
           setPage(nextMeta.page);
@@ -231,13 +358,14 @@ export default function KapFeedPageClient() {
 
         setSelectedItem((prev) => {
           if (pendingUrlKapId) {
-            const fromUrl = list.find((x) => x.id === pendingUrlKapId);
-            if (fromUrl) {
-              setPendingUrlKapId(null);
+            const fromPage = list.find((x) => x.id === pendingUrlKapId);
+            const resolved = fromPage || pinnedItem;
+            setPendingUrlKapId(null);
+            if (resolved) {
               if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                 setMobileModalOpen(true);
               }
-              return fromUrl;
+              return resolved;
             }
           }
           if (prev && list.some((x) => x.id === prev.id)) return prev;
@@ -252,7 +380,17 @@ export default function KapFeedPageClient() {
         }
       }
     },
-    [page, onlyMaterial, selectedCategory, appliedQuery, pendingUrlKapId, showRefreshNotice]
+    [
+      page,
+      onlyMaterial,
+      selectedCategory,
+      dateRange,
+      selectedMonth,
+      appliedQuery,
+      pendingUrlKapId,
+      showRefreshNotice,
+      fetchWithTransientRetry,
+    ]
   );
 
   useEffect(() => {
@@ -262,6 +400,30 @@ export default function KapFeedPageClient() {
       feedAbortRef.current?.abort();
     };
   }, [hydrated, loadFeed]);
+
+  // Polite live check every 3 minutes when tab is visible (alerts user to new disclosures without jumping scroll!)
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return;
+    const interval = window.setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!latestSeenTopIdRef.current) return;
+      try {
+        const res = await fetch(
+          `/api/finai/kap-feed?page=1&limit=1&onlyMaterial=${String(onlyMaterial)}&nocache=1`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as any;
+        const newestId = json?.data?.[0]?.id;
+        if (newestId && newestId !== latestSeenTopIdRef.current) {
+          setHasNewItemsBanner(true);
+        }
+      } catch {
+        // Silent background check
+      }
+    }, 180_000);
+    return () => window.clearInterval(interval);
+  }, [hydrated, onlyMaterial]);
 
   // Trim-aware debounced search (prevents whitespace-only queries from firing redundant requests)
   useEffect(() => {
@@ -275,7 +437,7 @@ export default function KapFeedPageClient() {
     return () => window.clearTimeout(t);
   }, [searchInput, appliedQuery]);
 
-  // Fetch v6 clean Turkish-only & unbroken-table disclosure detail with AbortController
+  // Fetch v7 clean Turkish-only & answer-safe disclosure detail with AbortController + 1-time retry
   useEffect(() => {
     detailAbortRef.current?.abort();
 
@@ -293,7 +455,7 @@ export default function KapFeedPageClient() {
       setDetailLoading(true);
       setDetailError(null);
       try {
-        const res = await fetch(`/api/finai/kap-feed/${kapId}?v=6`, {
+        const res = await fetchWithTransientRetry(`/api/finai/kap-feed/${kapId}?v=7`, {
           signal: controller.signal,
         });
         const json = (await res.json().catch(() => null)) as any;
@@ -326,13 +488,21 @@ export default function KapFeedPageClient() {
     return () => {
       controller.abort();
     };
-  }, [selectedItem, detailRetryTick]);
+  }, [selectedItem, detailRetryTick, fetchWithTransientRetry]);
 
   const handleSelectItem = useCallback((item: MynetKapItem) => {
     setSelectedItem(item);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setMobileModalOpen(true);
     }
+  }, []);
+
+  const applyTickerFilter = useCallback((sym: string) => {
+    setSearchInput(sym);
+    setAppliedQuery(sym);
+    setSelectedCategory('all');
+    setPage(1);
+    setMobileModalOpen(false);
   }, []);
 
   const handleCopyShareLink = useCallback((item: MynetKapItem) => {
@@ -344,6 +514,22 @@ export default function KapFeedPageClient() {
       window.setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 2000);
     }).catch(() => {});
   }, []);
+
+  const selectedIndex = useMemo(() => {
+    if (!selectedItem) return -1;
+    return items.findIndex((x) => x.id === selectedItem.id);
+  }, [items, selectedItem]);
+
+  const handleStepModalDisclosure = useCallback(
+    (delta: -1 | 1) => {
+      if (selectedIndex === -1) return;
+      const nextIdx = selectedIndex + delta;
+      if (nextIdx >= 0 && nextIdx < items.length) {
+        setSelectedItem(items[nextIdx]);
+      }
+    },
+    [items, selectedIndex]
+  );
 
   const formatSyncTime = (iso?: string) => {
     if (!iso) return 'Henüz senkronize edilmedi';
@@ -365,22 +551,33 @@ export default function KapFeedPageClient() {
     selectedCategory !== 'all'
       ? meta?.categoryGuide?.[selectedCategory]
       : onlyMaterial
-        ? 'Önemli Bildirimler görünümünde devre kesici, rutin bono/tahvil ve teknik bilgi formları gizlenerek yatırımcı kararını etkileyen açıklamalar öne çıkarılır.'
+        ? 'Önemli Bildirimler görünümünde devre kesici, rutin bono/repo ve teknik bilgi formları gizlenerek yatırımcı kararını etkileyen açıklamalar öne çıkarılır.'
         : 'Tüm KAP Akışı görünümünde devre kesici, bono/tahvil ve teknik bildirimler dahil tüm kayıtlar eksiksiz listelenir.';
 
-  const getOfficialKapPortalUrl = (item: MynetKapItem) => {
-    if (detail?.officialKapUrl) return detail.officialKapUrl;
-    for (const sym of item.symbols) {
-      const memberUrl = getKapUrl(sym, 'bildirimler');
-      if (memberUrl) return memberUrl;
+  const getOfficialKapPortalLink = (item: MynetKapItem): { url: string; label: string } => {
+    if (detail?.officialKapUrl) {
+      return { url: detail.officialKapUrl, label: 'Resmi KAP Bildirimi' };
     }
-    return 'https://www.kap.org.tr/tr/bildirim-sorgu';
+    // Only link to a single company's KAP page when the disclosure belongs to 1 company;
+    // for multi-ticker items (e.g. AVTUR MGROS THYAO), route to KAP's official disclosure search.
+    if (item.symbols.length === 1) {
+      const memberUrl = getKapUrl(item.symbols[0], 'bildirimler');
+      if (memberUrl) {
+        return { url: memberUrl, label: `${item.symbols[0]} KAP Bildirimleri` };
+      }
+    }
+    return { url: 'https://www.kap.org.tr/tr/bildirim-sorgu', label: 'KAP.org.tr Bildirim Sorgu' };
   };
+
+  const paginationSlots = useMemo(
+    () => buildPaginationSlots(page, meta?.totalPages ?? 1),
+    [page, meta?.totalPages]
+  );
 
   // Shared disclosure reader body (used inside desktop aside AND mobile full-screen sheet)
   const renderReaderContent = (item: MynetKapItem, isMobileSheet = false) => {
-    const kapPortalUrl = getOfficialKapPortalUrl(item);
-    const hasExactOfficialKap = Boolean(detail?.officialKapUrl);
+    const kapLink = getOfficialKapPortalLink(item);
+    const takeaway = extractQuickTakeaway(item, detail);
 
     return (
       <>
@@ -391,13 +588,13 @@ export default function KapFeedPageClient() {
               {item.category}
             </span>
             <div className="flex items-center gap-2.5">
-              <span className="font-mono text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-slate-600 dark:text-slate-300">
                 {item.dateTr}
               </span>
               <button
                 type="button"
                 onClick={() => handleCopyShareLink(item)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200/80 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300 hover:border-[#004BFA]/60 hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200/80 dark:border-white/15 text-[11px] text-slate-600 dark:text-slate-200 hover:border-[#004BFA]/60 hover:text-[#004BFA] dark:hover:text-blue-300 transition-colors cursor-pointer"
                 title="Bu bildirimin bağlantısını kopyala"
               >
                 {copiedId === item.id ? (
@@ -408,7 +605,7 @@ export default function KapFeedPageClient() {
                 ) : (
                   <>
                     <Link2 className="w-3 h-3" />
-                    <span className="hidden sm:inline">Paylaş</span>
+                    <span>Paylaş</span>
                   </>
                 )}
               </button>
@@ -420,31 +617,54 @@ export default function KapFeedPageClient() {
           </h2>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-sans">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
-              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-200 font-medium">
+              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-300" />
               <span>{item.companyTitle}</span>
             </div>
 
             {item.symbols.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                {item.symbols.slice(0, 4).map((sym) => (
-                  <Link
-                    key={sym}
-                    href={`/varlik/${sym}#kap`}
-                    onClick={() => setMobileModalOpen(false)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100 hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors group"
-                    title={`${sym} hisse KAP sekmesine git`}
-                  >
-                    <StockLogo
-                      symbol={sym}
-                      className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
-                    />
-                    <span className="tracking-wide">{sym}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#004BFA] dark:group-hover:text-blue-400 transition-colors" />
-                  </Link>
-                ))}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {item.symbols.slice(0, 4).map((sym) => {
+                  const verified = isVerifiedBistStock(sym);
+                  return (
+                    <div key={sym} className="inline-flex items-center gap-1">
+                      {verified ? (
+                        <Link
+                          href={`/varlik/${sym}#kap`}
+                          prefetch={false}
+                          onClick={() => setMobileModalOpen(false)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100 hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors group"
+                          title={`${sym} hisse KAP sekmesine git`}
+                        >
+                          <StockLogo
+                            symbol={sym}
+                            className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
+                          />
+                          <span className="tracking-wide">{sym}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#004BFA] dark:group-hover:text-blue-400 transition-colors" />
+                        </Link>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100">
+                          <StockLogo
+                            symbol={sym}
+                            className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
+                          />
+                          <span className="tracking-wide">{sym}</span>
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => applyTickerFilter(sym)}
+                        className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10.5px] font-medium text-slate-600 dark:text-slate-200 hover:bg-[#004BFA] hover:text-white transition-colors cursor-pointer"
+                        title={`${sym} bildirimlerini aynı ekranda süz`}
+                      >
+                        Süz
+                      </button>
+                    </div>
+                  );
+                })}
                 {item.symbols.length > 4 && (
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] font-mono text-slate-400 dark:text-slate-300">
                     +{item.symbols.length - 4}
                   </span>
                 )}
@@ -456,13 +676,13 @@ export default function KapFeedPageClient() {
         {/* Resmi KAP Bölüm Sıralı Belge Görüntüleyici */}
         <div className="space-y-5">
           {detailLoading ? (
-            <div className="py-16 flex items-center justify-center gap-2.5 text-xs text-slate-400 font-sans">
+            <div className="py-16 flex items-center justify-center gap-2.5 text-xs text-slate-500 dark:text-slate-300 font-sans">
               <Loader2 className="w-4 h-4 animate-spin text-[#004BFA]" />
               <span>Resmi bildirim yükleniyor...</span>
             </div>
           ) : detailError ? (
             <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-sans">
-              <div className="flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
+              <div className="flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-200">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{detailError}</span>
               </div>
@@ -483,8 +703,26 @@ export default function KapFeedPageClient() {
                   : 'space-y-5 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto lg:pr-1.5'
               }
             >
+              {/* FinAi Hızlı Bakış — Resmi Veriden Gerçek Özet */}
+              {takeaway && (
+                <div className="rounded-lg border border-blue-200/80 dark:border-blue-500/30 bg-blue-50/70 dark:bg-blue-950/35 px-4 py-3 space-y-1.5 font-sans">
+                  <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#004BFA] dark:text-blue-300">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>{takeaway.headline}</span>
+                  </div>
+                  <ul className="space-y-1 text-xs text-[#0E1E38] dark:text-slate-100 leading-relaxed">
+                    {takeaway.points.map((pt, pIdx) => (
+                      <li key={pIdx} className="flex items-start gap-1.5">
+                        <span className="text-[#004BFA] dark:text-blue-400 mt-0.5">•</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {detail.isFinancialTableTruncated && (
-                <p className="text-xs font-sans text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/40 rounded-lg px-4 py-3 leading-relaxed">
+                <p className="text-xs font-sans text-amber-800 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-700/50 rounded-lg px-4 py-3 leading-relaxed">
                   Bu bildirim çok sayfalı finansal rapor tablosudur. Tüm bilanço ve gelir tablosu kalemlerini hissenin Bilanço sekmesinden eksiksiz inceleyebilirsiniz.
                 </p>
               )}
@@ -537,7 +775,7 @@ export default function KapFeedPageClient() {
                         href={att.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-xs text-[#004BFA] dark:text-blue-300 hover:border-[#004BFA] transition-colors"
+                        className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 text-xs text-[#004BFA] dark:text-blue-300 hover:border-[#004BFA] transition-colors"
                       >
                         <span className="truncate">{att.label}</span>
                         <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -547,13 +785,34 @@ export default function KapFeedPageClient() {
                 </div>
               )}
 
+              {/* Metinde Ekli Belge Referansı Varsa Şeffaf KAP İndirme Yönlendirmesi */}
+              {detail.mentionsExternalAttachment && (!detail.attachments || detail.attachments.length === 0) && (
+                <div className="rounded-lg border border-slate-200/90 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 font-sans text-xs">
+                  <div className="flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                    <Paperclip className="w-3.5 h-3.5 text-[#004BFA] dark:text-blue-400 shrink-0 mt-0.5" />
+                    <span>
+                      Bu bildirimde ekli bir dosya (özgeçmiş, rapor veya PDF) referans verilmektedir. Ek dosyalar resmi KAP portalında barındırılmaktadır.
+                    </span>
+                  </div>
+                  <a
+                    href={kapLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#004BFA] dark:text-blue-300 font-semibold hover:underline shrink-0"
+                  >
+                    <span>KAP&apos;ta İncele</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+
               {(!detail.blocks || detail.blocks.length === 0) &&
                 !detail.summaryInfo &&
                 detail.tables.length === 0 &&
                 detail.paragraphs.length === 0 &&
                 detail.keyValues.length === 0 &&
                 (!detail.attachments || detail.attachments.length === 0) && (
-                  <p className="text-xs font-sans text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs font-sans text-slate-600 dark:text-slate-300 leading-relaxed">
                     Bu bildirim yalnızca ekli PDF veya harici form olarak yayımlanmıştır. Aşağıdaki resmi KAP veya kaynak bağlantısından belgeyi görüntüleyebilirsiniz.
                   </p>
                 )}
@@ -562,26 +821,26 @@ export default function KapFeedPageClient() {
         </div>
 
         {/* Şeffaf Kaynak Satırı (Resmi KAP.org.tr + Kaynak Metin) */}
-        <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-sans">
+        <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 font-sans">
           <span>
             FinAi KAP Arşivi · {detail?.fromArchive ? 'Kalıcı Arşiv' : 'Arşive Kaydedildi'}
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href={kapPortalUrl}
+              href={kapLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#004BFA] dark:text-blue-400 hover:underline font-medium"
+              className="inline-flex items-center gap-1.5 text-[#004BFA] dark:text-blue-300 hover:underline font-medium"
             >
-              <span>{hasExactOfficialKap ? 'Resmi KAP Bildirimi' : 'KAP.org.tr Bildirimleri'}</span>
+              <span>{kapLink.label}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
-            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <span className="text-slate-300 dark:text-slate-600">·</span>
             <a
               href={item.detailUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-[#0E1E38] dark:hover:text-white transition-colors"
             >
               <span>Mynet Finans Kaynağı</span>
               <ExternalLink className="w-3 h-3" />
@@ -608,18 +867,18 @@ export default function KapFeedPageClient() {
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#0E1E38] dark:text-white tracking-tight">
               KAP Haber Akışı
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl font-normal">
+            <p className="text-sm text-slate-600 dark:text-slate-300 max-w-2xl font-normal">
               Borsa İstanbul şirketlerinin resmi bildirimlerini ve işlem tablolarını hisse bazında tek tek inceleyin.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {meta?.archive && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400">
-                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/15 text-slate-600 dark:text-slate-300">
+                <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300 shrink-0" />
                 <span>{formatSyncTime(meta.archive.lastSyncedAt)}</span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-[#0E1E38] dark:text-slate-200 font-mono">
+                <span className="text-slate-300 dark:text-slate-600">·</span>
+                <span className="text-[#0E1E38] dark:text-white font-mono">
                   {meta.archive.totalCount.toLocaleString('tr-TR')} kayıt
                 </span>
               </span>
@@ -627,10 +886,11 @@ export default function KapFeedPageClient() {
             <KapFeedTour />
             <Link
               href="/haberler"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/10 text-[#0E1E38] dark:text-slate-200 transition-colors font-medium"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/[0.06] hover:bg-slate-50 dark:hover:bg-white/[0.12] border border-slate-200/80 dark:border-white/15 text-[#0E1E38] dark:text-slate-100 transition-colors font-medium"
             >
               <span>Haberler</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300" />
             </Link>
             <button
               type="button"
@@ -643,6 +903,31 @@ export default function KapFeedPageClient() {
             </button>
           </div>
         </header>
+
+        {/* Canlı Yeni Bildirim Geldi Uyarısı */}
+        {hasNewItemsBanner && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/90 dark:border-emerald-700/50 text-xs text-emerald-900 dark:text-emerald-200 font-sans"
+          >
+            <div className="flex items-center gap-2 font-medium">
+              <Bell className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Yeni KAP bildirimleri yayımlandı.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                loadFeed(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer transition-colors"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Akışı Güncelle</span>
+            </button>
+          </div>
+        )}
 
         {/* Yenile / Cooldown Kullanıcı Geri Bildirim Bandı */}
         {refreshNotice && (
@@ -666,13 +951,13 @@ export default function KapFeedPageClient() {
           </div>
         )}
 
-        {/* 2. Zarif Filtre ve Arama Şeridi */}
-        <section id="finai-kap-filters" className="space-y-2.5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        {/* 2. Zarif Filtre, Tarih ve Arama Şeridi */}
+        <section id="finai-kap-filters" className="space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Segmented Switch */}
               <div
-                className="inline-flex rounded-lg border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.03] p-0.5"
+                className="inline-flex rounded-lg border border-slate-200/80 dark:border-white/15 bg-white dark:bg-white/[0.04] p-0.5"
                 role="group"
                 aria-label="Bildirim kapsamı"
               >
@@ -687,7 +972,7 @@ export default function KapFeedPageClient() {
                   className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     onlyMaterial
                       ? 'bg-[#0E1E38] text-white dark:bg-[#004BFA]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0E1E38] dark:hover:text-white'
                   }`}
                 >
                   Önemli Bildirimler
@@ -703,24 +988,24 @@ export default function KapFeedPageClient() {
                   className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     !onlyMaterial
                       ? 'bg-[#0E1E38] text-white dark:bg-[#004BFA]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0E1E38] dark:hover:text-white'
                   }`}
                 >
                   Tüm KAP Akışı
                 </button>
               </div>
 
-              {/* Kategori Dropdown */}
+              {/* Kategori Dropdown (Arama ve tarih filtresine göre canlı adetler!) */}
               <div className="relative" ref={catDropdownRef}>
                 <button
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={isCatOpen}
                   onClick={() => setIsCatOpen((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-[#004BFA]/60 rounded-lg text-xs text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 hover:border-[#004BFA]/60 rounded-lg text-xs text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 >
                   <Filter className="w-3.5 h-3.5 text-[#004BFA] dark:text-blue-400" />
-                  <span className="text-slate-400">Kategori:</span>
+                  <span className="text-slate-500 dark:text-slate-300">Kategori:</span>
                   <span className="text-[#0E1E38] dark:text-white font-medium">{activeCategoryLabel}</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isCatOpen ? 'rotate-180' : ''}`}
@@ -731,7 +1016,7 @@ export default function KapFeedPageClient() {
                   <div
                     role="listbox"
                     aria-label="KAP Kategorileri"
-                    className="absolute left-0 mt-1.5 w-64 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-white/10 rounded-xl shadow-xl p-1.5 z-50"
+                    className="absolute left-0 mt-1.5 w-64 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto bg-white dark:bg-[#0B1228] border border-slate-200/80 dark:border-white/15 rounded-xl shadow-xl p-1.5 z-50"
                   >
                     <button
                       type="button"
@@ -745,7 +1030,7 @@ export default function KapFeedPageClient() {
                       className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
                         selectedCategory === 'all'
                           ? 'bg-[#0E1E38] dark:bg-[#004BFA] text-white'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                       }`}
                     >
                       <span>Tüm Kategoriler</span>
@@ -767,11 +1052,11 @@ export default function KapFeedPageClient() {
                           className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
                             isSel
                               ? 'bg-[#0E1E38] dark:bg-[#004BFA] text-white'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                           }`}
                         >
                           <span>{cat.name}</span>
-                          <span className={`font-mono text-[11px] ${isSel ? 'text-blue-100' : 'text-slate-400'}`}>
+                          <span className={`font-mono text-[11px] ${isSel ? 'text-blue-100' : 'text-slate-500 dark:text-slate-300'}`}>
                             {cat.count.toLocaleString('tr-TR')}
                           </span>
                         </button>
@@ -780,18 +1065,73 @@ export default function KapFeedPageClient() {
                   </div>
                 )}
               </div>
+
+              {/* Tarih / Dönem Hızlı Seçici */}
+              <div
+                className="inline-flex items-center rounded-lg border border-slate-200/80 dark:border-white/15 bg-white dark:bg-white/[0.04] p-0.5"
+                role="group"
+                aria-label="Tarih aralığı"
+              >
+                {DATE_RANGE_OPTIONS.map((opt) => {
+                  const active = dateRange === opt.key && selectedMonth === 'all';
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setDateRange(opt.key);
+                        setSelectedMonth('all');
+                        setPage(1);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#0E1E38] text-white dark:bg-[#004BFA]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#0E1E38] dark:hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Arşiv Ay Seçici (birden fazla ay varsa) */}
+              {meta?.archive?.months && meta.archive.months.length > 1 && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 rounded-lg text-xs">
+                  <Calendar className="w-3.5 h-3.5 text-[#004BFA] dark:text-blue-400 shrink-0" />
+                  <select
+                    aria-label="Ay seçimi"
+                    value={selectedMonth}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedMonth(val);
+                      if (val !== 'all') setDateRange('all');
+                      setPage(1);
+                    }}
+                    className="bg-transparent text-xs text-[#0E1E38] dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    <option value="all" className="text-slate-900">Tüm Aylar</option>
+                    {meta.archive.months.map((m) => (
+                      <option key={m} value={m} className="text-slate-900">
+                        {formatMonthLabel(m)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Arama Alanı */}
-            <div className="relative w-full md:w-80 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="relative w-full lg:w-80 shrink-0">
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Hisse kodu (THYAO) veya konu ara..."
                 aria-label="KAP bildirimlerinde hisse kodu veya konu ara"
-                className="w-full pl-9 pr-8 py-2 bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 rounded-lg text-xs text-[#0E1E38] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#004BFA]"
+                className="w-full pl-9 pr-8 py-2 bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/15 rounded-lg text-xs text-[#0E1E38] dark:text-white placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none focus:border-[#004BFA]"
               />
               {searchInput.trim().length > 0 && (
                 <button
@@ -801,7 +1141,7 @@ export default function KapFeedPageClient() {
                     setAppliedQuery('');
                     setPage(1);
                   }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-300 dark:hover:text-white cursor-pointer"
                   aria-label="Aramayı temizle"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -810,9 +1150,9 @@ export default function KapFeedPageClient() {
             </div>
           </div>
 
-          {/* Kategori / Kapsam Açıklama Satırı */}
+          {/* Kategori / Kapsam Açıklama Satırı (Karanlık modda yüksek kontrastlı) */}
           {activeGuideText && (
-            <p className="text-[11.5px] text-slate-500 dark:text-slate-400 font-sans flex items-start gap-1.5 leading-relaxed">
+            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 font-sans flex items-start gap-1.5 leading-relaxed">
               <Info className="w-3.5 h-3.5 text-[#004BFA] dark:text-blue-400 shrink-0 mt-0.5" />
               <span>{activeGuideText}</span>
             </p>
@@ -823,7 +1163,7 @@ export default function KapFeedPageClient() {
         {error && (
           <div
             role="alert"
-            className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm font-sans"
+            className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm font-sans"
           >
             <div className="flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -850,31 +1190,48 @@ export default function KapFeedPageClient() {
             >
               <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
 
-              <div className="relative z-10 px-4 py-3.5 border-b border-white/10 flex items-center justify-between text-xs text-blue-100/80 font-sans">
+              <div className="relative z-10 px-4 py-3.5 border-b border-white/10 flex items-center justify-between text-xs text-blue-100/90 font-sans">
                 <span>
                   <strong className="font-semibold text-white">
                     {(meta?.total ?? 0).toLocaleString('tr-TR')}
                   </strong>{' '}
                   bildirim
                 </span>
-                <span className="font-mono text-[11px] text-blue-200/75">
+                <span className="font-mono text-[11px] text-blue-100/80">
                   Sayfa {meta?.page ?? 1} / {meta?.totalPages ?? 1}
                 </span>
               </div>
 
               {loading && items.length === 0 ? (
-                <div className="relative z-10 py-24 flex flex-col items-center justify-center gap-3 text-blue-100/75 text-xs font-sans">
+                <div className="relative z-10 py-24 flex flex-col items-center justify-center gap-3 text-blue-100/80 text-xs font-sans">
                   <Loader2 className="w-5 h-5 animate-spin text-blue-300" />
                   <span>Bildirimler yükleniyor...</span>
                 </div>
               ) : items.length === 0 ? (
-                <div className="relative z-10 py-16 px-6 text-center space-y-2 font-sans">
+                <div className="relative z-10 py-16 px-6 text-center space-y-2.5 font-sans">
                   <p className="text-sm text-white">
                     Arama kriterlerine uygun bildirim bulunamadı.
                   </p>
-                  <p className="text-xs text-blue-200/70">
-                    Farklı bir hisse kodu veya kategori seçebilirsiniz.
+                  <p className="text-xs text-blue-100/75">
+                    Farklı bir hisse kodu, tarih aralığı veya kategori seçebilirsiniz.
                   </p>
+                  {(appliedQuery || selectedCategory !== 'all' || dateRange !== 'all' || selectedMonth !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput('');
+                        setAppliedQuery('');
+                        setSelectedCategory('all');
+                        setDateRange('all');
+                        setSelectedMonth('all');
+                        setPage(1);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition-colors cursor-pointer mt-2"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Filtreleri Sıfırla</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 <ul
@@ -886,6 +1243,7 @@ export default function KapFeedPageClient() {
                     return (
                       <li
                         key={item.id}
+                        id={idx === 0 ? 'finai-kap-list-sample' : undefined}
                         tabIndex={0}
                         role="button"
                         aria-pressed={isSelected}
@@ -914,33 +1272,60 @@ export default function KapFeedPageClient() {
                       >
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-                            {item.symbols.slice(0, 3).map((sym) => (
-                              <Link
-                                key={sym}
-                                href={`/varlik/${sym}#kap`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1.5 text-white hover:text-blue-200 transition-colors group"
-                                title={`${sym} hisse KAP sekmesine git`}
-                              >
-                                <StockLogo
-                                  symbol={sym}
-                                  className="w-5 h-5 ring-1 ring-white/25"
-                                />
-                                <span className="text-[12px] font-semibold tracking-wide group-hover:underline">
-                                  {sym}
-                                </span>
-                              </Link>
-                            ))}
+                            {item.symbols.slice(0, 3).map((sym) => {
+                              const verified = isVerifiedBistStock(sym);
+                              if (verified) {
+                                return (
+                                  <Link
+                                    key={sym}
+                                    href={`/varlik/${sym}#kap`}
+                                    prefetch={false}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1.5 text-white hover:text-blue-200 transition-colors group"
+                                    title={`${sym} hisse KAP sekmesine git`}
+                                  >
+                                    <StockLogo
+                                      symbol={sym}
+                                      className="w-5 h-5 ring-1 ring-white/25"
+                                    />
+                                    <span className="text-[12px] font-semibold tracking-wide group-hover:underline">
+                                      {sym}
+                                    </span>
+                                  </Link>
+                                );
+                              }
+                              // Non-equity fund / bond / issuer code -> safe in-place KAP filter instead of broken /varlik page!
+                              return (
+                                <button
+                                  key={sym}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    applyTickerFilter(sym);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 text-blue-100 hover:text-white transition-colors group cursor-pointer"
+                                  title={`${sym} bildirimlerini akışta süz`}
+                                >
+                                  <StockLogo
+                                    symbol={sym}
+                                    className="w-5 h-5 ring-1 ring-white/25"
+                                  />
+                                  <span className="text-[12px] font-semibold tracking-wide group-hover:underline">
+                                    {sym}
+                                  </span>
+                                </button>
+                              );
+                            })}
                             {item.symbols.length > 3 && (
-                              <span className="text-[11px] text-blue-200/75 font-mono">
+                              <span className="text-[11px] text-blue-200/80 font-mono">
                                 +{item.symbols.length - 3}
                               </span>
                             )}
-                            <span className="text-[11px] text-blue-200/70 truncate">
+                            <span className="text-[11px] text-blue-200/80 truncate">
                               · {item.category}
                             </span>
                           </div>
-                          <span className="text-[11px] font-mono text-blue-200/75 shrink-0">
+                          <span className="text-[11px] font-mono text-blue-200/80 shrink-0">
                             {item.dateTr}
                           </span>
                         </div>
@@ -949,7 +1334,7 @@ export default function KapFeedPageClient() {
                           {item.header}
                         </p>
                         <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <p className="text-[11.5px] text-blue-100/70 truncate">
+                          <p className="text-[11.5px] text-blue-100/75 truncate">
                             {item.companyTitle}
                           </p>
                           <span className="lg:hidden text-[11px] text-blue-200 font-medium shrink-0">
@@ -962,8 +1347,9 @@ export default function KapFeedPageClient() {
                 </ul>
               )}
 
+              {/* Sayfa Numaralı Hızlı Sayfalama */}
               {meta && meta.totalPages > 1 && (
-                <div className="relative z-10 px-4 py-3 border-t border-white/10 flex items-center justify-between bg-black/15 font-sans">
+                <div className="relative z-10 px-3 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 bg-black/15 font-sans">
                   <button
                     type="button"
                     disabled={page <= 1 || loading}
@@ -971,14 +1357,42 @@ export default function KapFeedPageClient() {
                       setPage((p) => Math.max(1, p - 1));
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-xs text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-xs text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Önceki</span>
+                    <span className="hidden sm:inline">Önceki</span>
                   </button>
-                  <span className="text-xs font-mono text-blue-100/80">
-                    {page} / {meta.totalPages}
-                  </span>
+
+                  <div className="flex items-center gap-1 flex-wrap justify-center">
+                    {paginationSlots.map((slot, sIdx) =>
+                      slot === 'ellipsis' ? (
+                        <span key={`el-${sIdx}`} className="px-1 text-xs text-blue-200/70 select-none">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={slot}
+                          type="button"
+                          disabled={loading}
+                          aria-current={slot === page ? 'page' : undefined}
+                          onClick={() => {
+                            if (slot !== page) {
+                              setPage(slot);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          }}
+                          className={`min-w-[28px] h-7 px-1.5 rounded-md text-xs font-mono transition-colors cursor-pointer ${
+                            slot === page
+                              ? 'bg-white text-[#0E1E38] font-semibold shadow-xs'
+                              : 'text-blue-100 hover:bg-white/15'
+                          }`}
+                        >
+                          {slot}
+                        </button>
+                      )
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     disabled={page >= meta.totalPages || loading}
@@ -986,9 +1400,9 @@ export default function KapFeedPageClient() {
                       setPage((p) => Math.min(meta.totalPages, p + 1));
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-xs text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-xs text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
-                    <span>Sonraki</span>
+                    <span className="hidden sm:inline">Sonraki</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -998,11 +1412,11 @@ export default function KapFeedPageClient() {
             {/* SAĞ SÜTUN (7/12 — Yalnızca Masaüstü lg+): Geniş, Ferah Resmi KAP Okuma Paneli */}
             <aside
               id="finai-kap-reader"
-              className="hidden lg:block lg:col-span-7 lg:sticky lg:top-20 bg-white dark:bg-[#070E24] border border-slate-200/80 dark:border-white/10 rounded-xl p-6 sm:p-7 space-y-5 shadow-sm"
+              className="hidden lg:block lg:col-span-7 lg:sticky lg:top-20 bg-white dark:bg-[#070E24] border border-slate-200/80 dark:border-white/15 rounded-xl p-6 sm:p-7 space-y-5 shadow-sm"
             >
               {!selectedItem ? (
-                <div className="py-24 text-center text-xs text-slate-400 space-y-2 font-sans">
-                  <FileText className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-700" />
+                <div className="py-24 text-center text-xs text-slate-500 dark:text-slate-300 space-y-2 font-sans">
+                  <FileText className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
                   <p>Resmi bildirimi ve tablolarını incelemek için soldan bir kayıt seçin.</p>
                 </div>
               ) : (
@@ -1013,10 +1427,10 @@ export default function KapFeedPageClient() {
         )}
       </div>
 
-      {/* MOBİL / TABLET (<1024px, 700px FinAi Mobil Standardı): Tam Ekran Tek Scroll Detay Modalı */}
+      {/* MOBİL / TABLET (<1024px, 700px FinAi Mobil Standardı): Tek Scroll + Önceki/Sonraki Geçişli Tam Ekran Detay Modalı */}
       {mobileModalOpen && selectedItem && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-slate-950/60 backdrop-blur-[2px] flex flex-col"
+          className="fixed inset-0 z-50 lg:hidden bg-slate-950/65 backdrop-blur-[2px] flex flex-col"
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.header}
@@ -1024,14 +1438,14 @@ export default function KapFeedPageClient() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="mt-auto sm:my-auto sm:mx-auto w-full sm:max-w-2xl h-[92dvh] sm:h-auto sm:max-h-[90dvh] bg-white dark:bg-[#070E24] rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/80 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden"
+            className="mt-auto sm:my-auto sm:mx-auto w-full sm:max-w-2xl h-[93dvh] sm:h-auto sm:max-h-[90dvh] bg-white dark:bg-[#070E24] rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/80 dark:border-white/15 shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Sabit Üst Kapatma Şeridi */}
             <div className="shrink-0 px-4 py-3 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-[#050A1B] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setMobileModalOpen(false)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0E1E38] dark:text-slate-200 hover:text-[#004BFA] cursor-pointer py-1 pr-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0E1E38] dark:text-slate-100 hover:text-[#004BFA] cursor-pointer py-1 pr-2"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Listeye Dön</span>
@@ -1046,10 +1460,37 @@ export default function KapFeedPageClient() {
               </button>
             </div>
 
-            {/* Tek Dikey Kaydırmalı Ferah İçerik Alanı (Çift Scroll Yok!) */}
+            {/* Tek Dikey Kaydırmalı Ferah İçerik Alanı */}
             <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
               {renderReaderContent(selectedItem, true)}
             </div>
+
+            {/* Sabit Alt Önceki / Sonraki Bildirim Geçiş Şeridi */}
+            {selectedIndex !== -1 && items.length > 1 && (
+              <div className="shrink-0 px-4 py-2.5 border-t border-slate-200/80 dark:border-white/10 bg-slate-50/95 dark:bg-[#050A1B] flex items-center justify-between gap-2 text-xs font-sans">
+                <button
+                  type="button"
+                  disabled={selectedIndex <= 0}
+                  onClick={() => handleStepModalDisclosure(-1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-white/15 bg-white dark:bg-white/[0.06] text-[#0E1E38] dark:text-slate-100 font-medium disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Önceki</span>
+                </button>
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-300">
+                  {selectedIndex + 1} / {items.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={selectedIndex >= items.length - 1}
+                  onClick={() => handleStepModalDisclosure(1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-white/15 bg-white dark:bg-white/[0.06] text-[#0E1E38] dark:text-slate-100 font-medium disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <span>Sonraki</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

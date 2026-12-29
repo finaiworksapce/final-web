@@ -15,6 +15,20 @@ export interface StockLogoProps {
 }
 
 /**
+ * Returns true if the symbol is a verified BIST equity stock in our catalog
+ * (prevents linking non-equity fund/bond/issuer codes like YATVK, OPET, ROP to empty stock pages).
+ */
+export function isVerifiedBistStock(rawSymbol: string): boolean {
+  if (!rawSymbol) return false;
+  const clean = rawSymbol
+    .toUpperCase()
+    .replace(/\.IS$/, "")
+    .replace(/^BIST:/, "")
+    .trim();
+  return Boolean(stockLogosMap[clean]);
+}
+
+/**
  * Returns the public URL path for a given stock symbol if present in catalog.
  */
 export function getStockLogoUrl(rawSymbol: string): string | null {
