@@ -1341,7 +1341,7 @@ export function DebtXRayTable() {
               <span>{isLessonCompleted ? 'Güncellemeyi Kaydet' : 'Borç Profilimi Kilitle ve Tamamla'}</span>
             </button>
 
-            {isLessonCompleted && nextActiveTopic && (
+            {isLessonCompleted && nextActiveTopic ? (
               <button
                 type="button"
                 onClick={() => router.push(`/akademi/${nextActiveTopic.slug}`)}
@@ -1350,7 +1350,11 @@ export function DebtXRayTable() {
                 <span>{nextActiveTopic.weekNumber}. Haftaya Geç</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-            )}
+            ) : isLessonCompleted ? (
+              <span className="text-xs font-medium text-slate-500 text-center sm:text-right">
+                Sıradaki ders haftaya Pazartesi gelecektir.
+              </span>
+            ) : null}
           </div>
         </div>
       </section>

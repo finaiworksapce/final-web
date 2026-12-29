@@ -59,9 +59,9 @@ export const UNIT_1_CONFIG: UnitConfig = {
       weekNumber: 4,
       title: 'Borçluluk Nedir? Kötü Borç ile İyi Borç Ayrımı',
       shortTitle: 'Kötü Borç ile İyi Borç Ayrımı',
-      status: 'locked',
+      status: 'active',
       description: 'Tüketen borç köleleştirir, üreten borç kaldıraç yaratır.',
-      readTime: 'Hafta 4',
+      readTime: '3 dk okuma + Borç Röntgen Masası',
     },
     {
       id: '1-5',
@@ -245,7 +245,44 @@ export const getLesson3Content = (userName?: string | null): LessonContent => {
   };
 };
 
+export const getLesson4Content = (userName?: string | null): LessonContent => {
+  const name = userName ? userName.split(' ')[0] : 'Öğrencimiz';
+
+  return {
+    id: '1-4',
+    title: 'Borçluluk Nedir? Kötü Borç ile İyi Borç Ayrımı',
+    readTime: '3 dk okuma + Borç Röntgen Masası',
+    actionButtonText: 'Anlatımı Okudum, Borç Röntgen Masasına Geçmek İstiyorum',
+    paragraphs: [
+      `Geçtiğimiz üç haftada kendi finansal motorunun temelini adım adım kurduk ${name}: İlk hafta nakit akışındaki sızıntılarla yüzleştik, ikinci hafta harcamalarında pazarlık yaparak taze serbest nakit ürettik, geçen hafta ise 50/30/20 dengesiyle her liraya net bir görev verip aylık yatırım payını kilitledik. Şimdi bu motoru ya içeriden sessizce kemiren ya da doğru kullanıldığında sana yıllar kazandıran en kritik kavramla yüzleşme zamanı: Borçluluk. Pek çok kişi borç kelimesini duyduğunda ya tamamen korkup uzak durur ya da kredi kartı limitini kendi parası gibi görüp kontrolsüzce harcar. Oysa borç ne tek başına düşmandır ne de bedava paradır; borç, en yalın haliyle gelecekteki emeğinden ve gelirinden bugüne kaynak çekmektir.`,
+      `Finansal okuryazarlık araştırmaları çok çarpıcı bir gerçeği ortaya koyuyor: İnsanların büyük bölümü bankaların ilan ettiği aylık faiz oranını gerçek maliyet sanıyor ve bileşik borç büyümesini hafife alıyor. Türkiye Bankalar Birliği kaynaklarında da net biçimde görüldüğü üzere, Türkiye’de bireysel kredi ve kredi kartı faizlerinin üzerine %15 KKDF ve %15 BSMV eklendiğinde efektif borç maliyetin ilan edilen oranın tam 1,30 katına çıkar. Yani aylık %4,50 görünen bir kredi kartı veya nakit avans faizi, vergilerle birlikte aylık %5,85’e, yıllık bileşikte ise enflasyonu katlayan ağır bir servet erimesine dönüşür. Tam da bu yüzden FinAi Workspace ekibi olarak her borcu aynı kefeye koymuyor, üçe ayırarak röntgenini çekiyoruz:`,
+      `Şimdi seninle bir iş ortağı dürüstlüğüyle en kritik kör noktayı konuşalım ${name}: İyi borç ile kötü borç arasındaki sınır siyah-beyaz değildir; yalnızca borcun adına bakarak karar verilemez. Teoride "iyi borç" sayılan enflasyon altı sabit faizli bir konut kredisi ya da iş ekipmanı kredisi bile, aylık taksiti senin 3. Haftadaki net gelirinin %35–%40’ını aşıp nefes alanını ve yatırım payını yutuyorsa senin bütçende kötü borca, yani aşırı yüke dönüşür. Aynı şekilde ABD Sermaye Piyasası Kurulu’nun (SEC) özellikle uyardığı gibi, "nasıl olsa kazandırır" diyerek kredi çekip borsaya girmek de her gelir seviyesinde tehlikeli bir tuzaktır; çünkü piyasa %30 düştüğünde portföyün erirken bankanın sabit taksiti kuruşu kuruşuna kapına dayanmaya devam eder.`,
+      `Peki hâlihazırda yüksek faizli kredi kartı veya tüketici borcun varsa nereden başlamalısın? SEC’nin yatırımcılara verdiği ilk altın kural çok nettir: Yüksek faizli bir borcu kapatmak, neredeyse hiçbir yatırım aracının risksiz sunamayacağı garantili bir getiridir. Çıkışta ise iki kanıtlanmış bilimsel yöntem vardır: Matematiksel olarak en yüksek efektif faizli borçtan başlayıp toplam ödenen faizi en aza indiren Çığ (Avalanche) yöntemi ve en küçük bakiyeli borcu hızla sıfırlayarak sana psikolojik ivme ve alışkanlık kazandıran Kartopu (Snowball) yöntemi. Bugün hiç borcun yoksa da bu ders senin için altın değerindedir; çünkü henüz borca girmemişken güvenli taksit tavanını belirlemek, gelecekteki tüm finansal tuzaklara karşı en güçlü bağışıklıktır.`,
+      `Şimdi aşağıdaki İyi Borç / Kötü Borç Röntgen & Kaldıraç Masası’na geçelim ortak. Geçen hafta kilitlediğin aylık gelirin ve yatırım payın masada seni hazır bekliyor. Önce 6 gerçekçi hayat kararını kendi bütçene göre sınıflandırıp taksit kırılma testlerini canlı deneyimleyeceğiz; ardından ister borçsuz ol ister aktif borcun bulunsun, 5. Haftadaki Acil Durum Fonu planına doğrudan aktarılacak canlı borç kalkanını birlikte kilitleyeceğiz.`,
+    ],
+    highlightInsertAfterIndex: 2,
+    highlightBullets: [
+      {
+        prefix: 'Kötü Borç (Tüketen Borç):',
+        text: 'Tatil, anlık tüketim veya kredi kartı asgari ödeme döngüsü gibi borç bittiğinde geride değerlenen hiçbir varlık bırakmayan; vergilerle (×1,30) büyüyerek gelecekteki gelirini ipotek altına alan borçlardır.',
+      },
+      {
+        prefix: 'Gri Alan (Koşullu Borç):',
+        text: 'Vade farksız taksitli alışverişler gibi kâğıt üstünde masum görünen; ancak kontrolsüzce üst üste bindiğinde 3. Haftada kilitlediğin yatırım payını sessizce eriten harcamalardır.',
+      },
+      {
+        prefix: 'İyi Borç (Üreten Kaldıraç):',
+        text: 'Borç kapandığında elinde değerlenen bir varlık veya gelir musluğunu büyüten bir beceri/ekipman bırakan, enflasyona göre reel maliyeti düşük ve bütçendeki güvenli taksit tavanını aşmayan borçlardır.',
+      },
+    ],
+    blocks: undefined,
+  };
+};
+
 export const getLessonContent = (topicId: string, userName?: string | null): LessonContent => {
+  if (topicId === '1-4') {
+    return getLesson4Content(userName);
+  }
   if (topicId === '1-3') {
     return getLesson3Content(userName);
   }
