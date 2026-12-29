@@ -695,13 +695,7 @@ export default function KapFeedPageClient() {
               </button>
             </div>
           ) : detail ? (
-            <div
-              className={
-                isMobileSheet
-                  ? 'space-y-5'
-                  : 'space-y-5 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto lg:pr-1.5'
-              }
-            >
+            <div className="space-y-5">
               {/* Özet Kartı — Resmi Veriden Gerçek Özet (FinAi İmza Lacivert Gradyan) */}
               {takeaway && (
                 <div className="relative overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] px-4 py-3.5 space-y-2 shadow-md shadow-[#0E1E38]/15 font-sans text-white">
@@ -1376,10 +1370,10 @@ export default function KapFeedPageClient() {
               )}
             </div>
 
-            {/* SAĞ SÜTUN (7/12 — Yalnızca Masaüstü lg+): Geniş, Ferah Resmi KAP Okuma Paneli */}
+            {/* SAĞ SÜTUN (7/12 — Yalnızca Masaüstü lg+): Çerçevesiz, Ferah Resmi KAP Okuma Alanı */}
             <aside
               id="finai-kap-reader"
-              className="hidden lg:block lg:col-span-7 lg:sticky lg:top-20 bg-white dark:bg-[#070E24] border border-slate-200/80 dark:border-white/15 rounded-xl p-6 sm:p-7 space-y-5 shadow-sm"
+              className="hidden lg:block lg:col-span-7 lg:pl-4 space-y-5 min-w-0"
             >
               {!selectedItem ? (
                 <div className="py-24 text-center text-xs text-slate-500 dark:text-slate-300 space-y-2 font-sans">
