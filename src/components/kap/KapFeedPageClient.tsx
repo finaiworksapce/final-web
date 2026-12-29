@@ -54,7 +54,7 @@ interface KapFeedMeta {
 
 type DateRangeKey = 'all' | 'today' | '7d' | '30d';
 
-const ITEMS_PER_PAGE = 25;
+const ITEMS_PER_PAGE = 15;
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
   { key: 'all', label: 'Tümü' },
   { key: 'today', label: 'Son 24 Saat' },
@@ -530,15 +530,6 @@ export default function KapFeedPageClient() {
     }
   }, []);
 
-  const applyTickerFilter = useCallback((sym: string) => {
-    pinnedKapIdRef.current = null;
-    setSearchInput(sym);
-    setAppliedQuery(sym);
-    setSelectedCategory('all');
-    setPage(1);
-    setMobileModalOpen(false);
-  }, []);
-
   const handleCopyShareLink = useCallback((item: MynetKapItem) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
@@ -661,41 +652,33 @@ export default function KapFeedPageClient() {
               <div className="flex flex-wrap items-center gap-2.5">
                 {item.symbols.slice(0, 4).map((sym) => {
                   const verified = isVerifiedBistStock(sym);
-                  return (
-                    <div key={sym} className="inline-flex items-center gap-1">
-                      {verified ? (
-                        <Link
-                          href={`/varlik/${sym}#kap`}
-                          prefetch={false}
-                          onClick={() => setMobileModalOpen(false)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100 hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors group"
-                          title={`${sym} hisse KAP sekmesine git`}
-                        >
-                          <StockLogo
-                            symbol={sym}
-                            className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
-                          />
-                          <span className="tracking-wide">{sym}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#004BFA] dark:group-hover:text-blue-400 transition-colors" />
-                        </Link>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100">
-                          <StockLogo
-                            symbol={sym}
-                            className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
-                          />
-                          <span className="tracking-wide">{sym}</span>
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => applyTickerFilter(sym)}
-                        className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10.5px] font-medium text-slate-600 dark:text-slate-200 hover:bg-[#004BFA] hover:text-white transition-colors cursor-pointer"
-                        title={`${sym} bildirimlerini aynı ekranda süz`}
-                      >
-                        Süz
-                      </button>
-                    </div>
+                  return verified ? (
+                    <Link
+                      key={sym}
+                      href={`/varlik/${sym}#kap`}
+                      prefetch={false}
+                      onClick={() => setMobileModalOpen(false)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100 hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors group"
+                      title={`${sym} hisse KAP sekmesine git`}
+                    >
+                      <StockLogo
+                        symbol={sym}
+                        className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
+                      />
+                      <span className="tracking-wide">{sym}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#004BFA] dark:group-hover:text-blue-400 transition-colors" />
+                    </Link>
+                  ) : (
+                    <span
+                      key={sym}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-100"
+                    >
+                      <StockLogo
+                        symbol={sym}
+                        className="w-6 h-6 ring-1 ring-slate-200 dark:ring-white/15"
+                      />
+                      <span className="tracking-wide">{sym}</span>
+                    </span>
                   );
                 })}
                 {item.symbols.length > 4 && (
@@ -1329,26 +1312,20 @@ export default function KapFeedPageClient() {
                                   </Link>
                                 );
                               }
-                              // Non-equity fund / bond / issuer code -> safe in-place KAP filter instead of broken /varlik page!
+                              // Non-equity fund / bond / issuer code -> plain label (no broken /varlik link, no süz click)
                               return (
-                                <button
+                                <span
                                   key={sym}
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    applyTickerFilter(sym);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 text-blue-100 hover:text-white transition-colors group cursor-pointer"
-                                  title={`${sym} bildirimlerini akışta süz`}
+                                  className="inline-flex items-center gap-1.5 text-blue-100"
                                 >
                                   <StockLogo
                                     symbol={sym}
                                     className="w-5 h-5 ring-1 ring-white/25"
                                   />
-                                  <span className="text-[12px] font-semibold tracking-wide group-hover:underline">
+                                  <span className="text-[12px] font-semibold tracking-wide">
                                     {sym}
                                   </span>
-                                </button>
+                                </span>
                               );
                             })}
                             {item.symbols.length > 3 && (
