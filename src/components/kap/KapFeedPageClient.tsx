@@ -10,9 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Building2,
   X,
-  Clock,
   Filter,
   Check,
   AlertCircle,
@@ -23,7 +21,6 @@ import {
   Paperclip,
   RotateCcw,
   Calendar,
-  Sparkles,
   Bell,
 } from 'lucide-react';
 import type { MynetKapItem, KapDetailResult } from '@/lib/kap-mynet-storage';
@@ -127,17 +124,8 @@ function extractQuickTakeaway(item: MynetKapItem, detail: KapDetailResult | null
 
   if (points.length === 0) return null;
 
-  const categoryHints: Record<string, string> = {
-    'Sermaye & Temettü': 'Sermaye / Temettü / Geri Alım Özeti',
-    'Yeni İş & Sözleşme': 'Yeni İş / Yatırım Özeti',
-    'Bilanço & Finansal': 'Finansal Rapor Özeti',
-    'Pay Alım Satım': 'Ortaklık / Pay İşlemi Özeti',
-    'SPK & Denetim': 'Kurul / Tedbir Özeti',
-    'Genel Kurul': 'Genel Kurul Özeti',
-  };
-
   return {
-    headline: categoryHints[item.category] || 'Bildirim Özeti (Hızlı Bakış)',
+    headline: 'Özet',
     points: points.slice(0, 3),
   };
 }
@@ -306,9 +294,13 @@ export default function KapFeedPageClient() {
   const fetchWithTransientRetry = useCallback(async (url: string, init: RequestInit): Promise<Response> => {
     const res = await fetch(url, init);
     if ((res.status === 502 || res.status === 503) && !init.signal?.aborted) {
-      await new Promise((r) => window.setTimeout(r, 650));
+      await new Promise((r) => window.setTimeout(r, 450));
       if (init.signal?.aborted) return res;
-      return fetch(url, init);
+      // refresh=1 sırasında geçici Worker 503 olursa tekrar denemede güvenli arşiv okumasına düş
+      const fallbackUrl = url.includes('refresh=1')
+        ? url.replace(/([?&])refresh=1(&|$)/, (_, sep, trail) => (trail === '&' ? sep : ''))
+        : url;
+      return fetch(fallbackUrl, init);
     }
     return res;
   }, []);
@@ -556,20 +548,6 @@ export default function KapFeedPageClient() {
     [items, selectedIndex]
   );
 
-  const formatSyncTime = (iso?: string) => {
-    if (!iso) return 'Henüz senkronize edilmedi';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return iso;
-    return d.toLocaleString('tr-TR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Europe/Istanbul',
-    });
-  };
-
   const activeCategoryLabel =
     selectedCategory === 'all' ? 'Tüm Kategoriler' : selectedCategory;
 
@@ -582,17 +560,17 @@ export default function KapFeedPageClient() {
 
   const getOfficialKapPortalLink = (item: MynetKapItem): { url: string; label: string } => {
     if (detail?.officialKapUrl) {
-      return { url: detail.officialKapUrl, label: 'Resmi KAP Bildirimi' };
+      return { url: detail.officialKapUrl, label: 'Detaylı bilgi için resmi KAP bildirimini aç' };
     }
     // Only link to a single company's KAP page when the disclosure belongs to 1 company;
     // for multi-ticker items (e.g. AVTUR MGROS THYAO), route to KAP's official disclosure search.
     if (item.symbols.length === 1) {
       const memberUrl = getKapUrl(item.symbols[0], 'bildirimler');
       if (memberUrl) {
-        return { url: memberUrl, label: `${item.symbols[0]} KAP Bildirimleri` };
+        return { url: memberUrl, label: `Detaylı bilgi için ${item.symbols[0]} resmi KAP sayfasına git` };
       }
     }
-    return { url: 'https://www.kap.org.tr/tr/bildirim-sorgu', label: 'KAP.org.tr Bildirim Sorgu' };
+    return { url: 'https://www.kap.org.tr/tr/bildirim-sorgu', label: 'Detaylı bilgi için KAP.org.tr’de görüntüle' };
   };
 
   const paginationSlots = useMemo(
@@ -643,8 +621,11 @@ export default function KapFeedPageClient() {
           </h2>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-sans">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-200 font-medium">
-              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-300" />
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-200 font-medium">
+              <StockLogo
+                symbol={item.symbols[0] || item.companyTitle.slice(0, 2)}
+                className="w-5 h-5 shrink-0 ring-1 ring-slate-200 dark:ring-white/15"
+              />
               <span>{item.companyTitle}</span>
             </div>
 
@@ -721,13 +702,12 @@ export default function KapFeedPageClient() {
                   : 'space-y-5 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto lg:pr-1.5'
               }
             >
-              {/* FinAi Hızlı Bakış — Resmi Veriden Gerçek Özet (FinAi İmza Lacivert Gradyan) */}
+              {/* Özet Kartı — Resmi Veriden Gerçek Özet (FinAi İmza Lacivert Gradyan) */}
               {takeaway && (
                 <div className="relative overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] px-4 py-3.5 space-y-2 shadow-md shadow-[#0E1E38]/15 font-sans text-white">
                   <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
-                  <div className="relative z-10 flex items-center gap-1.5 text-[12px] font-semibold text-blue-200 tracking-wide">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                    <span>{takeaway.headline}</span>
+                  <div className="relative z-10 text-[12px] font-semibold text-blue-200 tracking-wide">
+                    <span>Özet</span>
                   </div>
                   <ul className="relative z-10 space-y-1.5 text-xs text-white/95 leading-relaxed">
                     {takeaway.points.map((pt, pIdx) => (
@@ -867,10 +847,6 @@ export default function KapFeedPageClient() {
         {/* 1. Üst Editoryal Başlık — FinAi Tipografi Sistemi */}
         <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-white/10">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[#004BFA] dark:text-blue-400 text-xs clash-subtitle font-[325] tracking-wide uppercase">
-              <FileText className="w-3.5 h-3.5" />
-              <span>Kamuyu Aydınlatma Platformu</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#0E1E38] dark:text-white tracking-tight">
               KAP Haber Akışı
             </h1>
@@ -880,16 +856,6 @@ export default function KapFeedPageClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {meta?.archive && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/15 text-slate-600 dark:text-slate-300">
-                <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300 shrink-0" />
-                <span>{formatSyncTime(meta.archive.lastSyncedAt)}</span>
-                <span className="text-slate-300 dark:text-slate-600">·</span>
-                <span className="text-[#0E1E38] dark:text-white font-mono">
-                  {meta.archive.totalCount.toLocaleString('tr-TR')} kayıt
-                </span>
-              </span>
-            )}
             <KapFeedTour />
             <Link
               href="/haberler"

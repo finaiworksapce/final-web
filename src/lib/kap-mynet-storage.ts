@@ -645,19 +645,42 @@ export async function syncMynetKapArchive(options?: {
   const monthsUpdated: string[] = [];
   let newlyAdded = 0;
 
+  // Zero-work fast path: Mynet'te yeni bildirim yoksa 15.000 kaydı yeniden okuyup indeksleme (Cloudflare Worker CPU/503 koruması)
+  if (collectedByMonth.size === 0 && existingIndex) {
+    const refreshedIndex: KapArchiveIndex = {
+      ...existingIndex,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    await storageUpload(INDEX_PATH, JSON.stringify(refreshedIndex, null, 2), 'application/json');
+    indexMemoryCache = { data: refreshedIndex, fetchedAt: Date.now() };
+    return {
+      fetchedRaw,
+      newlyAdded: 0,
+      monthsUpdated: [],
+      totalArchived: refreshedIndex.totalCount,
+      lastKapId: refreshedIndex.lastKapId,
+      durationMs: Date.now() - start,
+    };
+  }
+
   const monthMetaMap = new Map<string, KapArchiveIndex['months'][number]>();
   for (const m of existingIndex?.months || []) {
     monthMetaMap.set(m.month, m);
   }
 
+  const newestByMonth = new Map<string, { id: string; publishedAt: string }>();
+  const isLightweightRequestSync = options?.preCacheDetails === false;
+
   for (const [monthKey, newItems] of collectedByMonth.entries()) {
-    const existingItems = await getKapMonthItems(monthKey, true);
+    const existingItems = await getKapMonthItems(monthKey, !isLightweightRequestSync);
     const existingIds = new Set(existingItems.map((i) => i.id));
     let addedInMonth = 0;
     for (const ni of newItems) {
       if (!existingIds.has(ni.id)) addedInMonth++;
     }
     newlyAdded += addedInMonth;
+
+    if (addedInMonth === 0) continue;
 
     const merged = [...newItems, ...existingItems];
     // Deduplicate & sort
@@ -667,6 +690,9 @@ export async function syncMynetKapArchive(options?: {
 
     const bytes = await saveKapMonthItems(monthKey, finalItems);
     const materialCount = finalItems.filter((x) => x.isMaterial).length;
+    if (finalItems.length > 0) {
+      newestByMonth.set(monthKey, { id: finalItems[0].id, publishedAt: finalItems[0].publishedAt });
+    }
     monthMetaMap.set(monthKey, {
       month: monthKey,
       count: finalItems.length,
@@ -679,14 +705,21 @@ export async function syncMynetKapArchive(options?: {
 
   const sortedMonths = Array.from(monthMetaMap.values()).sort((a, b) => b.month.localeCompare(a.month));
 
-  // Determine newest kapId across archive
+  // Determine newest kapId across archive without extra gzip decompression when already computed
   let newestKapId = existingIndex?.lastKapId || null;
   let newestPubAt = existingIndex?.lastPublishedAt || null;
   if (sortedMonths.length > 0) {
-    const newestMonthItems = await getKapMonthItems(sortedMonths[0].month, false);
-    if (newestMonthItems.length > 0) {
-      newestKapId = newestMonthItems[0].id;
-      newestPubAt = newestMonthItems[0].publishedAt;
+    const topMonth = sortedMonths[0].month;
+    const fromUpdated = newestByMonth.get(topMonth);
+    if (fromUpdated) {
+      newestKapId = fromUpdated.id;
+      newestPubAt = fromUpdated.publishedAt;
+    } else if (!newestKapId) {
+      const newestMonthItems = await getKapMonthItems(topMonth, false);
+      if (newestMonthItems.length > 0) {
+        newestKapId = newestMonthItems[0].id;
+        newestPubAt = newestMonthItems[0].publishedAt;
+      }
     }
   }
 
@@ -705,7 +738,9 @@ export async function syncMynetKapArchive(options?: {
 
   await storageUpload(INDEX_PATH, JSON.stringify(newIndex, null, 2), 'application/json');
   indexMemoryCache = { data: newIndex, fetchedAt: Date.now() };
-  archiveViewCache = null;
+  if (monthsUpdated.length > 0) {
+    archiveViewCache = null;
+  }
 
   // Pre-cache up to 10 newly added material KAP disclosures permanently into File Storage (details/v6/)
   if (options?.preCacheDetails !== false) {
@@ -778,7 +813,7 @@ export async function ensureKapArchiveFreshWithStatus(options?: { force?: boolea
 
     await syncMynetKapArchive({
       sinceDate: idx?.sinceDate || '2026-12-01T00:00:00+03:00',
-      maxBatches: 15, // Hızlı artımlı senkronizasyon (en fazla 300 yeni kayıt/istek)
+      maxBatches: 5, // Hafif artımlı senkronizasyon (Worker CPU bütçesi içinde en fazla 100 yeni kayıt)
       preCacheDetails: false,
     }).catch((err) => {
       console.warn('[KAP Self-Healing Auto-Sync Warning]:', err instanceof Error ? err.message : err);
