@@ -55,6 +55,7 @@ export const metadata: Metadata = {
 
 import { UserProvider } from "@/components/providers/UserProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
+import { WatchlistProvider } from "@/components/providers/WatchlistProvider";
 import { NetworkStatusProvider } from "@/components/providers/NetworkStatusProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
@@ -80,9 +81,11 @@ export default function RootLayout({
         >
           <UserProvider>
             <ToastProvider>
-              <NetworkStatusProvider>
-                {children}
-              </NetworkStatusProvider>
+              <WatchlistProvider>
+                <NetworkStatusProvider>
+                  {children}
+                </NetworkStatusProvider>
+              </WatchlistProvider>
             </ToastProvider>
           </UserProvider>
         </ThemeProvider>

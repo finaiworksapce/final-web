@@ -27,6 +27,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Star,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
@@ -336,6 +337,12 @@ export function DashboardChrome({
       subItems: portfolioSubItems,
       isExpanded: isPortfolioExpanded,
       toggleExpand: () => setIsPortfolioExpanded((prev) => !prev),
+    },
+    {
+      icon: Star,
+      label: "Favorilerim",
+      href: "/dashboard/favoriler",
+      isActive: pathname.startsWith("/dashboard/favoriler"),
     },
     {
       icon: GraduationCap,

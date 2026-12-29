@@ -5,6 +5,7 @@ import { Search, Loader2, X, Building2, ChevronRight } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
+import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
 
 interface SearchResultItem {
   symbol: string;
@@ -184,24 +185,32 @@ export function GlobalSearch({
               {results.map((item, idx) => {
                 const isSelected = selectedIndex === idx;
                 const cleanSym = item.symbol.toUpperCase().replace(/\.IS$/, '');
+                const isBistEquity =
+                  item.exchange === 'BIST' || item.quoteType === 'EQUITY';
                 return (
-                  <button
+                  <div
                     key={`${cleanSym}-${idx}`}
                     id={`search-result-${idx}`}
                     role="option"
+                    tabIndex={0}
                     aria-selected={isSelected}
-                    type="button"
                     onClick={() => handleSelect(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelect(item);
+                      }
+                    }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={cn(
-                      "w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-center justify-between group",
+                      "w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-center justify-between gap-2 group cursor-pointer",
                       isSelected
                         ? "bg-[#0E1E38] text-white shadow-sm"
                         : "hover:bg-blue-50/70 text-slate-800"
                     )}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <StockLogo symbol={cleanSym} className="w-8 h-8 shadow-xs" />
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <StockLogo symbol={cleanSym} className="w-8 h-8 shadow-xs shrink-0" />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span
@@ -236,13 +245,23 @@ export function GlobalSearch({
                       </div>
                     </div>
 
-                    <ChevronRight
-                      className={cn(
-                        "w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5",
-                        isSelected ? "text-white" : "text-slate-300"
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isBistEquity && (
+                        <FavoriteToggleButton
+                          symbol={cleanSym}
+                          displayName={item.shortname || item.longname}
+                          variant="icon"
+                          className="w-7 h-7"
+                        />
                       )}
-                    />
-                  </button>
+                      <ChevronRight
+                        className={cn(
+                          "w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5",
+                          isSelected ? "text-white" : "text-slate-300"
+                        )}
+                      />
+                    </div>
+                  </div>
                 );
               })}
             </div>

@@ -939,6 +939,7 @@ function getDateRangeCutoffIso(range?: string): string | null {
 
 export async function queryKapArchive(params: {
   symbol?: string;
+  symbols?: string[];
   onlyMaterial?: boolean;
   category?: string;
   q?: string;
@@ -970,10 +971,17 @@ export async function queryKapArchive(params: {
     if (found) pinnedItem = found.item;
   }
 
-  // Filter by symbol if specified
+  // Filter by symbol or symbols list if specified
   let scoped = allRecords;
-  if (params.symbol) {
-    const sym = params.symbol.toUpperCase().trim();
+  if (params.symbols && params.symbols.length > 0) {
+    const symSet = new Set(
+      params.symbols
+        .map((s) => s.toUpperCase().replace(/\.IS$/i, '').trim())
+        .filter(Boolean)
+    );
+    scoped = scoped.filter((r) => r.item.symbols.some((s) => symSet.has(s)));
+  } else if (params.symbol) {
+    const sym = params.symbol.toUpperCase().replace(/\.IS$/i, '').trim();
     scoped = scoped.filter((r) => r.item.symbols.includes(sym));
   }
 

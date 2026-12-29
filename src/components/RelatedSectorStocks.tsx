@@ -5,6 +5,7 @@ import Link from "next/link";
 import { sectorMapping } from "@/data/sectorMapping";
 import { getSectorDefinitionByName } from "@/lib/seo-bilanco-shared";
 import StockLogo from "./StockLogo";
+import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
 import { Layers } from "lucide-react";
 
 interface RelatedSectorStocksProps {
@@ -123,43 +124,51 @@ export default function RelatedSectorStocks({
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 pt-1">
         {peerStocks.map((peer) => (
-          <Link
-            key={peer}
-            href={`/varlik/${peer}`}
-            className={
-              isNavy
-                ? "group flex flex-col items-center justify-center p-3 rounded-2xl border border-white/15 bg-white/10 hover:bg-white/20 hover:border-white/35 transition-all duration-200 text-center backdrop-blur-sm"
-                : "group flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-500 hover:shadow-md transition-all duration-200 text-center"
-            }
-            title={`${peer} Hisse ve Bilanço Analizi`}
-          >
-            <StockLogo
-              symbol={peer}
+          <div key={peer} className="relative group">
+            <div className="absolute top-1.5 right-1.5 z-10">
+              <FavoriteToggleButton
+                symbol={peer}
+                variant="icon"
+                className="w-6 h-6 rounded-lg"
+              />
+            </div>
+            <Link
+              href={`/varlik/${peer}`}
               className={
                 isNavy
-                  ? "w-10 h-10 rounded-full ring-2 ring-white/20 group-hover:ring-sky-300 group-hover:scale-105 transition-all mb-2 bg-white"
-                  : "w-10 h-10 rounded-full ring-2 ring-slate-100 group-hover:ring-blue-400 group-hover:scale-105 transition-all mb-2"
+                  ? "flex flex-col items-center justify-center p-3 pt-4 rounded-2xl border border-white/15 bg-white/10 hover:bg-white/20 hover:border-white/35 transition-all duration-200 text-center backdrop-blur-sm h-full"
+                  : "flex flex-col items-center justify-center p-3 pt-4 rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-500 hover:shadow-md transition-all duration-200 text-center h-full"
               }
-            />
-            <span
-              className={
-                isNavy
-                  ? "text-sm font-bold text-white group-hover:text-sky-200 transition-colors"
-                  : "text-sm font-bold text-[#0E1E38] group-hover:text-blue-600 transition-colors"
-              }
+              title={`${peer} Hisse ve Bilanço Analizi`}
             >
-              {peer}
-            </span>
-            <span
-              className={
-                isNavy
-                  ? "text-[10px] text-blue-200/75 font-medium group-hover:text-white truncate max-w-[80px]"
-                  : "text-[10px] text-slate-400 font-medium group-hover:text-slate-600 truncate max-w-[80px]"
-              }
-            >
-              Analiz & Grafik
-            </span>
-          </Link>
+              <StockLogo
+                symbol={peer}
+                className={
+                  isNavy
+                    ? "w-10 h-10 rounded-full ring-2 ring-white/20 group-hover:ring-sky-300 group-hover:scale-105 transition-all mb-2 bg-white"
+                    : "w-10 h-10 rounded-full ring-2 ring-slate-100 group-hover:ring-blue-400 group-hover:scale-105 transition-all mb-2"
+                }
+              />
+              <span
+                className={
+                  isNavy
+                    ? "text-sm font-bold text-white group-hover:text-sky-200 transition-colors"
+                    : "text-sm font-bold text-[#0E1E38] group-hover:text-blue-600 transition-colors"
+                }
+              >
+                {peer}
+              </span>
+              <span
+                className={
+                  isNavy
+                    ? "text-[10px] text-blue-200/75 font-medium group-hover:text-white truncate max-w-[80px]"
+                    : "text-[10px] text-slate-400 font-medium group-hover:text-slate-600 truncate max-w-[80px]"
+                }
+              >
+                Analiz & Grafik
+              </span>
+            </Link>
+          </div>
         ))}
       </div>
     </section>

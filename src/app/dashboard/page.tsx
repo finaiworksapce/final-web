@@ -14,6 +14,7 @@ import { FinAiAkademiWidget } from "@/components/dashboard/FinAiAkademiWidget";
 import { MarketOverviewWidget } from "@/components/dashboard/MarketOverviewWidget";
 import { DailyAgendaWidget } from "@/components/dashboard/DailyAgendaWidget";
 import { LatestNewsWidget } from "@/components/dashboard/LatestNewsWidget";
+import { WatchlistSummaryWidget } from "@/components/dashboard/WatchlistSummaryWidget";
 import { FinancialTicker } from "@/components/FinancialTicker";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import Link from "next/link";
@@ -243,6 +244,11 @@ export default function DashboardPage() {
                             </div>
                         </div>
                     )}
+
+                    {/* 1.5. FAVORİ TAKİP RADARI (%100) */}
+                    <div id="finai-widget-watchlist" className="w-full">
+                        <WatchlistSummaryWidget />
+                    </div>
 
                     {/* 2. İKİNCİ BÖLÜM: PİYASA GENEL GÖRÜNÜMÜ (%50) & GÜNLÜK AJANDA (%50) */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 xl:gap-5 items-stretch w-full">

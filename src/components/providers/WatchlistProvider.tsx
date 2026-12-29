@@ -1,0 +1,640 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { supabase } from '@/lib/supabase';
+import { useUser } from '@/components/providers/UserProvider';
+import { useToast } from '@/components/providers/ToastProvider';
+import {
+  normalizeBistSymbol,
+  type WatchlistGroup,
+  type WatchlistItem,
+  type WatchlistPriority,
+} from '@/types/watchlist';
+
+interface AddFavoriteInput {
+  symbol: string;
+  displayName?: string | null;
+  addedPrice?: number | null;
+  groupId?: string | null;
+  targetBuyPrice?: number | null;
+  targetBuyLow?: number | null;
+  priority?: WatchlistPriority;
+  thesisTags?: string[];
+  note?: string | null;
+}
+
+interface UpdateFavoriteInput {
+  groupId?: string | null;
+  targetBuyPrice?: number | null;
+  targetBuyLow?: number | null;
+  priority?: WatchlistPriority;
+  thesisTags?: string[];
+  note?: string | null;
+  sortOrder?: number;
+}
+
+interface WatchlistContextType {
+  items: WatchlistItem[];
+  groups: WatchlistGroup[];
+  isLoading: boolean;
+  isLoaded: boolean;
+  migrationRequired: boolean;
+  watchlistSymbolSet: Set<string>;
+  portfolioSymbolSet: Set<string>;
+  isFavorited: (symbol: string) => boolean;
+  isInPortfolio: (symbol: string) => boolean;
+  getItem: (symbol: string) => WatchlistItem | undefined;
+  addFavorite: (input: AddFavoriteInput) => Promise<WatchlistItem | null>;
+  removeFavorite: (symbol: string) => Promise<boolean>;
+  toggleFavorite: (symbol: string, opts?: Omit<AddFavoriteInput, 'symbol'>) => Promise<boolean>;
+  updateFavorite: (symbolOrId: string, updates: UpdateFavoriteInput) => Promise<WatchlistItem | null>;
+  createGroup: (name: string, color?: string) => Promise<WatchlistGroup | null>;
+  createTemplateGroups: () => Promise<WatchlistGroup[]>;
+  updateGroup: (id: string, updates: { name?: string; color?: string }) => Promise<WatchlistGroup | null>;
+  deleteGroup: (id: string) => Promise<boolean>;
+  refreshWatchlist: () => Promise<void>;
+}
+
+const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
+
+async function getAuthHeaders(): Promise<Record<string, string> | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  if (!token) return null;
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+}
+
+export function WatchlistProvider({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated, myAssets = [], prices = {} } = useUser();
+  const { addToast } = useToast();
+
+  const [items, setItems] = useState<WatchlistItem[]>([]);
+  const [groups, setGroups] = useState<WatchlistGroup[]>([]);
+  const [serverPortfolioSymbols, setServerPortfolioSymbols] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [migrationRequired, setMigrationRequired] = useState(false);
+
+  const lastLoadedUserIdRef = useRef<string | null>(null);
+
+  // Reactive portfolio symbol set combining client myAssets + server response
+  const portfolioSymbolSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const sym of serverPortfolioSymbols) {
+      const clean = normalizeBistSymbol(sym);
+      if (clean) set.add(clean);
+    }
+    for (const asset of myAssets || []) {
+      const qty = Number(asset.quantity) || 0;
+      const clean = normalizeBistSymbol(asset.symbol || '');
+      if (
+        qty > 0 &&
+        asset.type !== 'CASH' &&
+        clean &&
+        clean !== 'NAKİT' &&
+        clean !== 'TRY_CASH'
+      ) {
+        set.add(clean);
+      }
+    }
+    return set;
+  }, [myAssets, serverPortfolioSymbols]);
+
+  // Keep client watchlist immediately consistent whenever a stock enters the portfolio
+  useEffect(() => {
+    if (portfolioSymbolSet.size === 0) return;
+    setItems((prev) => {
+      const filtered = prev.filter((item) => !portfolioSymbolSet.has(item.symbol));
+      return filtered.length === prev.length ? prev : filtered;
+    });
+  }, [portfolioSymbolSet]);
+
+  const watchlistSymbolSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of items) {
+      set.add(item.symbol);
+    }
+    return set;
+  }, [items]);
+
+  const persistSessionCache = useCallback(
+    (uid: string, nextItems: WatchlistItem[], nextGroups: WatchlistGroup[]) => {
+      if (typeof window === 'undefined') return;
+      try {
+        sessionStorage.setItem(
+          `finai_watchlist_${uid}`,
+          JSON.stringify({ items: nextItems, groups: nextGroups, ts: Date.now() })
+        );
+      } catch {
+        // ignore storage quota
+      }
+    },
+    []
+  );
+
+  const refreshWatchlist = useCallback(async () => {
+    if (!isAuthenticated || !user?.id) {
+      setItems([]);
+      setGroups([]);
+      setServerPortfolioSymbols([]);
+      setIsLoaded(true);
+      return;
+    }
+
+    const headers = await getAuthHeaders();
+    if (!headers) {
+      setIsLoaded(true);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await fetch('/api/watchlist', {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (json?.success) {
+        const nextItems: WatchlistItem[] = Array.isArray(json.items) ? json.items : [];
+        const nextGroups: WatchlistGroup[] = Array.isArray(json.groups) ? json.groups : [];
+        const nextPortfolioSyms: string[] = Array.isArray(json.portfolioSymbols)
+          ? json.portfolioSymbols
+          : [];
+
+        setItems(nextItems);
+        setGroups(nextGroups);
+        setServerPortfolioSymbols(nextPortfolioSyms);
+        setMigrationRequired(Boolean(json.migrationRequired));
+        persistSessionCache(user.id, nextItems, nextGroups);
+      }
+    } catch (err) {
+      console.error('[WatchlistProvider] Fetch error:', err);
+    } finally {
+      setIsLoading(false);
+      setIsLoaded(true);
+    }
+  }, [isAuthenticated, user?.id, persistSessionCache]);
+
+  // Hydrate from sessionStorage + fetch fresh on user auth change
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      lastLoadedUserIdRef.current = null;
+      setItems([]);
+      setGroups([]);
+      setServerPortfolioSymbols([]);
+      setIsLoaded(true);
+      return;
+    }
+
+    if (lastLoadedUserIdRef.current !== user.id) {
+      lastLoadedUserIdRef.current = user.id;
+      if (typeof window !== 'undefined') {
+        try {
+          const cached = sessionStorage.getItem(`finai_watchlist_${user.id}`);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed?.items)) setItems(parsed.items);
+            if (Array.isArray(parsed?.groups)) setGroups(parsed.groups);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      refreshWatchlist();
+    }
+  }, [isAuthenticated, user?.id, refreshWatchlist]);
+
+  const isFavorited = useCallback(
+    (symbol: string) => watchlistSymbolSet.has(normalizeBistSymbol(symbol)),
+    [watchlistSymbolSet]
+  );
+
+  const isInPortfolio = useCallback(
+    (symbol: string) => portfolioSymbolSet.has(normalizeBistSymbol(symbol)),
+    [portfolioSymbolSet]
+  );
+
+  const getItem = useCallback(
+    (symbol: string) => {
+      const clean = normalizeBistSymbol(symbol);
+      return items.find((i) => i.symbol === clean);
+    },
+    [items]
+  );
+
+  const addFavorite = useCallback(
+    async (input: AddFavoriteInput): Promise<WatchlistItem | null> => {
+      const clean = normalizeBistSymbol(input.symbol);
+      if (!clean) return null;
+
+      if (!isAuthenticated || !user?.id) {
+        addToast('Hisse favorilemek için giriş yapmalısınız.', 'error');
+        return null;
+      }
+
+      if (portfolioSymbolSet.has(clean)) {
+        addToast(
+          `${clean} zaten portföyünüzde yer alıyor. Favoriler yalnızca portföy dışı takip içindir.`,
+          'error'
+        );
+        return null;
+      }
+
+      const headers = await getAuthHeaders();
+      if (!headers) {
+        addToast('Oturum doğrulanamadı, lütfen tekrar giriş yapın.', 'error');
+        return null;
+      }
+
+      const knownPrice =
+        input.addedPrice ??
+        prices[clean] ??
+        prices[`${clean}.IS`] ??
+        null;
+
+      // Optimistic item
+      const tempId = `temp-${clean}-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+      const optimisticItem: WatchlistItem = {
+        id: tempId,
+        userId: user.id,
+        groupId: input.groupId ?? null,
+        symbol: clean,
+        displayName: input.displayName || clean,
+        addedPrice: knownPrice && knownPrice > 0 ? knownPrice : null,
+        targetBuyPrice: input.targetBuyPrice ?? null,
+        targetBuyLow: input.targetBuyLow ?? null,
+        priority: input.priority || 'medium',
+        thesisTags: input.thesisTags || [],
+        note: input.note ?? null,
+        sortOrder: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const prevItems = items;
+      setItems((curr) => [optimisticItem, ...curr.filter((i) => i.symbol !== clean)]);
+
+      try {
+        const res = await fetch('/api/watchlist', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            ...input,
+            symbol: clean,
+            addedPrice: knownPrice && knownPrice > 0 ? knownPrice : undefined,
+          }),
+        });
+        const json = await res.json();
+
+        if (!res.ok || !json?.success || !json?.item) {
+          setItems(prevItems);
+          addToast(json?.error || `${clean} favorilere eklenemedi.`, 'error');
+          return null;
+        }
+
+        const saved: WatchlistItem = json.item;
+        setItems((curr) => {
+          const next = [saved, ...curr.filter((i) => i.symbol !== clean && i.id !== tempId)];
+          persistSessionCache(user.id, next, groups);
+          return next;
+        });
+        addToast(`${clean} takip listenize eklendi.`, 'success');
+        return saved;
+      } catch (err) {
+        console.error('[WatchlistProvider] addFavorite error:', err);
+        setItems(prevItems);
+        addToast(`${clean} eklenirken bir hata oluştu.`, 'error');
+        return null;
+      }
+    },
+    [isAuthenticated, user?.id, portfolioSymbolSet, prices, items, groups, addToast, persistSessionCache]
+  );
+
+  const removeFavorite = useCallback(
+    async (symbol: string): Promise<boolean> => {
+      const clean = normalizeBistSymbol(symbol);
+      if (!clean || !user?.id) return false;
+
+      const headers = await getAuthHeaders();
+      if (!headers) return false;
+
+      const prevItems = items;
+      const nextItems = prevItems.filter((i) => i.symbol !== clean);
+      setItems(nextItems);
+
+      try {
+        const res = await fetch('/api/watchlist', {
+          method: 'DELETE',
+          headers,
+          body: JSON.stringify({ symbol: clean }),
+        });
+        const json = await res.json();
+
+        if (!res.ok || !json?.success) {
+          setItems(prevItems);
+          addToast(json?.error || `${clean} favorilerden çıkarılamadı.`, 'error');
+          return false;
+        }
+
+        persistSessionCache(user.id, nextItems, groups);
+        addToast(`${clean} takip listenizden çıkarıldı.`, 'success');
+        return true;
+      } catch (err) {
+        console.error('[WatchlistProvider] removeFavorite error:', err);
+        setItems(prevItems);
+        addToast('İşlem sırasında hata oluştu.', 'error');
+        return false;
+      }
+    },
+    [user?.id, items, groups, addToast, persistSessionCache]
+  );
+
+  const toggleFavorite = useCallback(
+    async (symbol: string, opts?: Omit<AddFavoriteInput, 'symbol'>): Promise<boolean> => {
+      const clean = normalizeBistSymbol(symbol);
+      if (isFavorited(clean)) {
+        return removeFavorite(clean);
+      }
+      const created = await addFavorite({ symbol: clean, ...(opts || {}) });
+      return Boolean(created);
+    },
+    [isFavorited, removeFavorite, addFavorite]
+  );
+
+  const updateFavorite = useCallback(
+    async (symbolOrId: string, updates: UpdateFavoriteInput): Promise<WatchlistItem | null> => {
+      if (!user?.id) return null;
+      const headers = await getAuthHeaders();
+      if (!headers) return null;
+
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(symbolOrId);
+      const payload = isUuid
+        ? { id: symbolOrId, ...updates }
+        : { symbol: normalizeBistSymbol(symbolOrId), ...updates };
+
+      const prevItems = items;
+      setItems((curr) =>
+        curr.map((item) => {
+          const match = isUuid
+            ? item.id === symbolOrId
+            : item.symbol === normalizeBistSymbol(symbolOrId);
+          if (!match) return item;
+          return {
+            ...item,
+            groupId: updates.groupId !== undefined ? updates.groupId : item.groupId,
+            targetBuyPrice:
+              updates.targetBuyPrice !== undefined ? updates.targetBuyPrice : item.targetBuyPrice,
+            targetBuyLow:
+              updates.targetBuyLow !== undefined ? updates.targetBuyLow : item.targetBuyLow,
+            priority: updates.priority !== undefined ? updates.priority : item.priority,
+            thesisTags: updates.thesisTags !== undefined ? updates.thesisTags : item.thesisTags,
+            note: updates.note !== undefined ? updates.note : item.note,
+            sortOrder: updates.sortOrder !== undefined ? updates.sortOrder : item.sortOrder,
+          };
+        })
+      );
+
+      try {
+        const res = await fetch('/api/watchlist', {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success || !json?.item) {
+          setItems(prevItems);
+          addToast(json?.error || 'Favori güncellenemedi.', 'error');
+          return null;
+        }
+
+        const updated: WatchlistItem = json.item;
+        setItems((curr) => {
+          const next = curr.map((item) => (item.id === updated.id ? updated : item));
+          persistSessionCache(user.id, next, groups);
+          return next;
+        });
+        return updated;
+      } catch (err) {
+        console.error('[WatchlistProvider] updateFavorite error:', err);
+        setItems(prevItems);
+        addToast('Güncelleme sırasında hata oluştu.', 'error');
+        return null;
+      }
+    },
+    [user?.id, items, groups, addToast, persistSessionCache]
+  );
+
+  const createGroup = useCallback(
+    async (name: string, color?: string): Promise<WatchlistGroup | null> => {
+      if (!user?.id) return null;
+      const headers = await getAuthHeaders();
+      if (!headers) return null;
+
+      try {
+        const res = await fetch('/api/watchlist/groups', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ name, color }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success || !json?.group) {
+          addToast(json?.error || 'Liste oluşturulamadı.', 'error');
+          return null;
+        }
+
+        const created: WatchlistGroup = json.group;
+        setGroups((curr) => {
+          const next = [...curr, created];
+          persistSessionCache(user.id, items, next);
+          return next;
+        });
+        addToast(`"${created.name}" listesi oluşturuldu.`, 'success');
+        return created;
+      } catch {
+        addToast('Liste oluşturulurken hata oluştu.', 'error');
+        return null;
+      }
+    },
+    [user?.id, items, addToast, persistSessionCache]
+  );
+
+  const createTemplateGroups = useCallback(async (): Promise<WatchlistGroup[]> => {
+    if (!user?.id) return [];
+    const headers = await getAuthHeaders();
+    if (!headers) return [];
+
+    try {
+      const res = await fetch('/api/watchlist/groups', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ useTemplates: true }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        addToast(json?.error || 'Hazır listeler kurulamadı.', 'error');
+        return [];
+      }
+      const createdList: WatchlistGroup[] = Array.isArray(json.groups) ? json.groups : [];
+      if (createdList.length > 0) {
+        setGroups((curr) => {
+          const next = [...curr, ...createdList];
+          persistSessionCache(user.id, items, next);
+          return next;
+        });
+        addToast(`${createdList.length} hazır takip listesi kuruldu.`, 'success');
+      }
+      return createdList;
+    } catch {
+      addToast('Hazır listeler kurulurken hata oluştu.', 'error');
+      return [];
+    }
+  }, [user?.id, items, addToast, persistSessionCache]);
+
+  const updateGroup = useCallback(
+    async (
+      id: string,
+      updates: { name?: string; color?: string }
+    ): Promise<WatchlistGroup | null> => {
+      if (!user?.id) return null;
+      const headers = await getAuthHeaders();
+      if (!headers) return null;
+
+      try {
+        const res = await fetch('/api/watchlist/groups', {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ id, ...updates }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success || !json?.group) {
+          addToast(json?.error || 'Liste güncellenemedi.', 'error');
+          return null;
+        }
+        const updated: WatchlistGroup = json.group;
+        setGroups((curr) => {
+          const next = curr.map((g) => (g.id === updated.id ? updated : g));
+          persistSessionCache(user.id, items, next);
+          return next;
+        });
+        addToast('Liste güncellendi.', 'success');
+        return updated;
+      } catch {
+        addToast('Liste güncellenirken hata oluştu.', 'error');
+        return null;
+      }
+    },
+    [user?.id, items, addToast, persistSessionCache]
+  );
+
+  const deleteGroup = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!user?.id) return false;
+      const headers = await getAuthHeaders();
+      if (!headers) return false;
+
+      const prevGroups = groups;
+      const prevItems = items;
+      const nextGroups = prevGroups.filter((g) => g.id !== id);
+      const nextItems = prevItems.map((item) =>
+        item.groupId === id ? { ...item, groupId: null } : item
+      );
+      setGroups(nextGroups);
+      setItems(nextItems);
+
+      try {
+        const res = await fetch('/api/watchlist/groups', {
+          method: 'DELETE',
+          headers,
+          body: JSON.stringify({ id }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success) {
+          setGroups(prevGroups);
+          setItems(prevItems);
+          addToast(json?.error || 'Liste silinemedi.', 'error');
+          return false;
+        }
+        persistSessionCache(user.id, nextItems, nextGroups);
+        addToast('Liste silindi (hisseler Tümü altında korundu).', 'success');
+        return true;
+      } catch {
+        setGroups(prevGroups);
+        setItems(prevItems);
+        addToast('Liste silinirken hata oluştu.', 'error');
+        return false;
+      }
+    },
+    [user?.id, groups, items, addToast, persistSessionCache]
+  );
+
+  const value = useMemo<WatchlistContextType>(
+    () => ({
+      items,
+      groups,
+      isLoading,
+      isLoaded,
+      migrationRequired,
+      watchlistSymbolSet,
+      portfolioSymbolSet,
+      isFavorited,
+      isInPortfolio,
+      getItem,
+      addFavorite,
+      removeFavorite,
+      toggleFavorite,
+      updateFavorite,
+      createGroup,
+      createTemplateGroups,
+      updateGroup,
+      deleteGroup,
+      refreshWatchlist,
+    }),
+    [
+      items,
+      groups,
+      isLoading,
+      isLoaded,
+      migrationRequired,
+      watchlistSymbolSet,
+      portfolioSymbolSet,
+      isFavorited,
+      isInPortfolio,
+      getItem,
+      addFavorite,
+      removeFavorite,
+      toggleFavorite,
+      updateFavorite,
+      createGroup,
+      createTemplateGroups,
+      updateGroup,
+      deleteGroup,
+      refreshWatchlist,
+    ]
+  );
+
+  return <WatchlistContext.Provider value={value}>{children}</WatchlistContext.Provider>;
+}
+
+export function useWatchlist() {
+  const ctx = useContext(WatchlistContext);
+  if (!ctx) {
+    throw new Error('useWatchlist must be used within WatchlistProvider');
+  }
+  return ctx;
+}

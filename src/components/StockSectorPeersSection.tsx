@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
+import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
 import type {
   SectorMetricKey,
   SectorPeerRow,
@@ -786,33 +787,42 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                 >
                   <td
                     className={cn(
-                      "py-2 px-2.5 sm:py-2.5 sm:px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 max-w-[130px] sm:max-w-none",
+                      "py-2 px-2.5 sm:py-2.5 sm:px-4 sticky left-0 z-10 border-r border-slate-200/60 dark:border-slate-800 max-w-[165px] sm:max-w-none",
                       peer.isCurrent
                         ? "bg-blue-50 dark:bg-[#102045] border-l-[3px] border-l-[#0E1E38]"
                         : "bg-white dark:bg-[#0B1228]"
                     )}
                   >
-                    <Link
-                      href={`${baseHref}/${peer.symbol}`}
-                      className="flex items-center gap-2.5 group"
-                    >
-                      <StockLogo symbol={peer.symbol} className="w-7 h-7 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-[#0E1E38] dark:text-white group-hover:text-blue-600 transition-colors">
-                            {peer.symbol}
-                          </span>
-                          {peer.isCurrent && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#0E1E38] text-white font-medium">
-                              Seçili
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <FavoriteToggleButton
+                        symbol={peer.symbol}
+                        displayName={peer.name}
+                        currentPrice={peer.price}
+                        variant="icon"
+                        className="w-7 h-7"
+                      />
+                      <Link
+                        href={`${baseHref}/${peer.symbol}`}
+                        className="flex items-center gap-2 group min-w-0 flex-1"
+                      >
+                        <StockLogo symbol={peer.symbol} className="w-7 h-7 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-[#0E1E38] dark:text-white group-hover:text-blue-600 transition-colors">
+                              {peer.symbol}
                             </span>
-                          )}
+                            {peer.isCurrent && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#0E1E38] text-white font-medium">
+                                Seçili
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate max-w-[115px] font-normal">
+                            {peer.name}
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate max-w-[130px] font-normal">
-                          {peer.name}
-                        </div>
-                      </div>
-                    </Link>
+                      </Link>
+                    </div>
                   </td>
 
                   <td className="py-2.5 px-3 text-right whitespace-nowrap">

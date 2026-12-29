@@ -15,10 +15,13 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Star,
   X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StockLogo from "@/components/StockLogo";
+import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
+import { useWatchlist } from "@/components/providers/WatchlistProvider";
 import type { BistScreenerStockItem } from "@/app/api/bist/screener/route";
 
 export type ColumnTabId =
@@ -642,6 +645,8 @@ function TradingViewScreenerWidget({
   const [error, setError] = useState<string | null>(null);
 
   // Üst Araç Çubuğu: Arama Motoru + Orijinal Görünüm / Sütun / Ekran / Filtreler Kontrolleri
+  const { watchlistSymbolSet } = useWatchlist();
+  const [onlyFavorites, setOnlyFavorites] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeColumnsTab, setActiveColumnsTab] = useState<ColumnTabId>(resolvedInitialColumns);
   const [activeScreen, setActiveScreen] = useState<ScreenPresetId>(resolvedInitialScreen);
@@ -825,7 +830,12 @@ function TradingViewScreenerWidget({
       });
     }
 
-    // 2. Doğrudan Hisse Arama Motoru
+    // 2. Favorilerim Hızlı Filtresi
+    if (onlyFavorites) {
+      list = list.filter((s) => watchlistSymbolSet.has(s.symbol));
+    }
+
+    // 3. Doğrudan Hisse Arama Motoru
     const q = searchQuery.trim().toLocaleLowerCase("tr-TR");
     if (q) {
       list = list.filter(
@@ -835,7 +845,7 @@ function TradingViewScreenerWidget({
       );
     }
 
-    // 3. Sıralama
+    // 4. Sıralama
     return [...list].sort((a, b) => {
       if (q) {
         const aExact = a.symbol.toLocaleLowerCase("tr-TR") === q;
@@ -866,15 +876,17 @@ function TradingViewScreenerWidget({
     filterRatingOsc,
     filterRatingMA,
     rangeFilters,
+    onlyFavorites,
+    watchlistSymbolSet,
     searchQuery,
     sortKey,
     sortOrder
   ]);
 
   const displayedStocks = useMemo(() => {
-    if (searchQuery.trim() || appliedFilterCount > 0) return filteredAndSortedStocks;
+    if (searchQuery.trim() || appliedFilterCount > 0 || onlyFavorites) return filteredAndSortedStocks;
     return filteredAndSortedStocks.slice(0, visibleLimit);
-  }, [filteredAndSortedStocks, visibleLimit, searchQuery, appliedFilterCount]);
+  }, [filteredAndSortedStocks, visibleLimit, searchQuery, appliedFilterCount, onlyFavorites]);
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && filteredAndSortedStocks.length > 0) {
@@ -1045,8 +1057,39 @@ function TradingViewScreenerWidget({
           )}
         </div>
 
-        {/* SAĞ KONTROLLER: ORİJİNAL EKRAN FİLTRELERİ (Hacim Liderleri ▾) + FİLTRELER BUTONU */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* SAĞ KONTROLLER: FAVORİLERİM + ORİJİNAL EKRAN FİLTRELERİ (Hacim Liderleri ▾) + FİLTRELER BUTONU */}
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setOnlyFavorites((prev) => !prev)}
+            aria-pressed={onlyFavorites}
+            className={cn(
+              "h-8 px-2.5 rounded-md text-xs font-medium flex items-center gap-1.5 border transition-colors",
+              onlyFavorites
+                ? "bg-amber-50 border-amber-300 text-amber-800 shadow-2xs"
+                : "bg-white border-slate-200/90 text-[#131722] hover:bg-slate-50"
+            )}
+            title="Yalnızca favori hisselerimi göster"
+          >
+            <Star
+              className={cn(
+                "w-3.5 h-3.5",
+                onlyFavorites ? "fill-amber-400 text-amber-500" : "text-slate-400"
+              )}
+            />
+            <span>Favorilerim</span>
+            {watchlistSymbolSet.size > 0 && (
+              <span
+                className={cn(
+                  "text-[10px] font-bold px-1.5 py-0.2 rounded-full",
+                  onlyFavorites ? "bg-amber-200/80 text-amber-900" : "bg-slate-100 text-slate-600"
+                )}
+              >
+                {watchlistSymbolSet.size}
+              </span>
+            )}
+          </button>
+
           {/* Ekranlar Açılır Menüsü (18 Orijinal Ekran) */}
           <div className="relative">
             <button
@@ -1215,29 +1258,38 @@ function TradingViewScreenerWidget({
                     key={item.symbol}
                     className="hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] group border-b border-slate-200/60 dark:border-[#5B80FF]/20 last:border-b-0"
                   >
-                    <td className="py-2.5 pl-1.5 pr-2 md:pl-2 md:pr-3.5 sticky left-0 bg-[#F8FAFC] dark:bg-[#02041A] group-hover:bg-[#02041A] z-10 min-w-[130px] max-w-[140px] md:min-w-[215px] md:max-w-[260px] rounded-l-lg">
-                      <Link
-                        href={`/varlik/${item.symbol}`}
-                        className="flex items-center gap-1.5 md:gap-3 min-w-0"
-                      >
-                        <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 leading-tight">
-                            <span className="font-bold text-xs text-[#0E1E38] dark:text-white group-hover:text-white">
-                              {item.symbol}
-                            </span>
-                            <span className="text-[10px] font-bold text-[#ba68c8] group-hover:text-sky-300">
-                              GS
+                    <td className="py-2.5 pl-1.5 pr-2 md:pl-2 md:pr-3.5 sticky left-0 bg-[#F8FAFC] dark:bg-[#02041A] group-hover:bg-[#02041A] z-10 min-w-[155px] max-w-[175px] md:min-w-[240px] md:max-w-[285px] rounded-l-lg">
+                      <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
+                        <FavoriteToggleButton
+                          symbol={item.symbol}
+                          displayName={item.name}
+                          currentPrice={item.price}
+                          variant="icon"
+                          className="w-7 h-7"
+                        />
+                        <Link
+                          href={`/varlik/${item.symbol}`}
+                          className="flex items-center gap-1.5 md:gap-2.5 min-w-0 flex-1"
+                        >
+                          <StockLogoAvatar symbol={item.symbol} logoId={item.logoId} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 leading-tight">
+                              <span className="font-bold text-xs text-[#0E1E38] dark:text-white group-hover:text-white">
+                                {item.symbol}
+                              </span>
+                              <span className="text-[10px] font-bold text-[#ba68c8] group-hover:text-sky-300">
+                                GS
+                              </span>
+                            </div>
+                            <span
+                              className="text-[11px] text-slate-500 group-hover:text-blue-200/80 truncate block max-w-[70px] md:max-w-[140px] leading-tight mt-0.5"
+                              title={item.name}
+                            >
+                              {item.name}
                             </span>
                           </div>
-                          <span
-                            className="text-[11px] text-slate-500 group-hover:text-blue-200/80 truncate block max-w-[76px] md:max-w-[150px] leading-tight mt-0.5"
-                            title={item.name}
-                          >
-                            {item.name}
-                          </span>
-                        </div>
-                      </Link>
+                        </Link>
+                      </div>
                     </td>
 
                     {visibleColumns.map((col, colIdx) => (

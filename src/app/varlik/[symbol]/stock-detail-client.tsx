@@ -44,6 +44,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import halkarzAboutDb from "@/data/halkarz_about_db.json";
 import { prefetchKurumsalDataset } from "@/lib/use-kurumsal-dataset";
 import StockLogo from "@/components/StockLogo";
+import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
 import RelatedSectorStocks from "@/components/RelatedSectorStocks";
 import StockFinancialSummaryWidget from "@/components/StockFinancialSummaryWidget";
 import StockBilancoSeoSummary from "@/components/StockBilancoSeoSummary";
@@ -973,19 +974,28 @@ export default function StockDetailClient({
         <div className="space-y-6">
           
           {/* SEMBOL, ŞİRKET ADI VE CANLI FİYAT */}
-          <div className="flex items-center gap-3 border-b border-white/20 pb-5">
-            <StockLogo symbol={symbol} className="w-11 h-11 ring-2 ring-white/30 shadow-md" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <div className="text-xl font-normal text-white tracking-tight truncate">{symbol}</div>
+          <div className="border-b border-white/20 pb-5 space-y-3">
+            <div className="flex items-center gap-3">
+              <StockLogo symbol={symbol} className="w-11 h-11 ring-2 ring-white/30 shadow-md" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="text-xl font-normal text-white tracking-tight truncate">{symbol}</div>
+                  </div>
+                  <span className="text-xs font-normal text-white whitespace-nowrap bg-blue-900/60 px-2 py-0.5 rounded-lg border border-white/20">
+                    {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
+                  </span>
                 </div>
-                <span className="text-xs font-normal text-white whitespace-nowrap bg-blue-900/60 px-2 py-0.5 rounded-lg border border-white/20">
-                  {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
-                </span>
+                <p className="text-xs font-normal text-white/90 truncate max-w-[150px] mt-0.5">{fullName}</p>
               </div>
-              <p className="text-xs font-normal text-white/90 truncate max-w-[150px] mt-0.5">{fullName}</p>
             </div>
+            <FavoriteToggleButton
+              symbol={symbol}
+              displayName={fullName}
+              currentPrice={stockData?.currentPrice ?? BIST_REAL_PRICES[symbol]?.current}
+              variant="pill"
+              className="w-full justify-center"
+            />
           </div>
 
           {/* MODÜLER SEKME BUTONLARI (Public rotada Genel Bakış <-> Bilanço gerçek SEO Link'i olarak çalışır) */}
@@ -1105,16 +1115,25 @@ export default function StockDetailClient({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileSectionOpen((prev) => !prev)}
-                    aria-expanded={isMobileSectionOpen}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-[#0E1E38] dark:bg-[#004BFA] text-white text-xs font-medium shadow-sm shrink-0 active:scale-95"
-                  >
-                    <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="max-w-[110px] truncate">{activeTabObj.label}</span>
-                    <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform duration-150", isMobileSectionOpen && "rotate-180")} />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <FavoriteToggleButton
+                      symbol={symbol}
+                      displayName={fullName}
+                      currentPrice={livePrice}
+                      variant="icon"
+                      className="w-10 h-10 min-w-[40px] min-h-[40px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileSectionOpen((prev) => !prev)}
+                      aria-expanded={isMobileSectionOpen}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-[#0E1E38] dark:bg-[#004BFA] text-white text-xs font-medium shadow-sm shrink-0 active:scale-95"
+                    >
+                      <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="max-w-[100px] truncate">{activeTabObj.label}</span>
+                      <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform duration-150", isMobileSectionOpen && "rotate-180")} />
+                    </button>
+                  </div>
                 </div>
 
                 {isMobileSectionOpen && (
@@ -1253,17 +1272,25 @@ export default function StockDetailClient({
                   </div>
                 </div>
 
-                {/* CANLI FİYAT VE GÜNLÜK DEĞİŞİM (KUTUSUZ - SADECE YAZI VE RAKAMLAR) */}
-                <div className="text-right shrink-0 self-start sm:self-auto">
-                  <div className="text-2xl sm:text-3xl font-normal text-white tracking-tight">
-                    {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
+                {/* CANLI FİYAT, GÜNLÜK DEĞİŞİM VE FAVORİLE BUTONU */}
+                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2.5 shrink-0 w-full sm:w-auto">
+                  <div className="text-left sm:text-right">
+                    <div className="text-2xl sm:text-3xl font-normal text-white tracking-tight">
+                      {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
+                    </div>
+                    <div className={cn(
+                      "text-xs font-bold flex items-center sm:justify-end gap-1 mt-0.5",
+                      (stockData?.changePercent || 0) >= 0 ? "text-emerald-300" : "text-rose-300"
+                    )}>
+                      {(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.change ? stockData.change.toFixed(2) : "0.00"} ₺ ({(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.changePercent ? stockData.changePercent.toFixed(2) : "0.00"}%)
+                    </div>
                   </div>
-                  <div className={cn(
-                    "text-xs font-bold flex items-center justify-end gap-1 mt-0.5",
-                    (stockData?.changePercent || 0) >= 0 ? "text-emerald-300" : "text-rose-300"
-                  )}>
-                    {(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.change ? stockData.change.toFixed(2) : "0.00"} ₺ ({(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.changePercent ? stockData.changePercent.toFixed(2) : "0.00"}%)
-                  </div>
+                  <FavoriteToggleButton
+                    symbol={symbol}
+                    displayName={fullName}
+                    currentPrice={stockData?.currentPrice ?? BIST_REAL_PRICES[symbol]?.current}
+                    variant="pill"
+                  />
                 </div>
               </div>
 
