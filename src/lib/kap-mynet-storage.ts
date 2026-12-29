@@ -61,11 +61,18 @@ export type KapDocumentBlock =
   | { type: 'table'; title?: string; headers: string[]; rows: string[][]; totalRows: number }
   | { type: 'text'; paragraphs: string[]; footnote?: boolean };
 
+export interface KapAttachment {
+  label: string;
+  url: string;
+}
+
 export interface KapDetailResult {
   id: string;
   title: string;
   publishedDateText: string;
   detailUrl: string;
+  officialKapUrl?: string | null;
+  attachments?: KapAttachment[];
   summaryInfo: string | null;
   paragraphs: string[];
   keyValues: { label: string; value: string }[];
@@ -74,6 +81,14 @@ export interface KapDetailResult {
   isFinancialTableTruncated: boolean;
   fromArchive?: boolean;
   fetchedAt: string;
+}
+
+export class KapDetailNotFoundError extends Error {
+  readonly status = 404;
+  constructor(message = 'Bu kimliğe ait KAP bildirimi bulunamadı.') {
+    super(message);
+    this.name = 'KapDetailNotFoundError';
+  }
 }
 
 const BUCKET_NAME = 'kap-archive';
@@ -206,8 +221,42 @@ export function parseMynetDate(rawDate: string, fallbackId?: string): { iso: str
   };
 }
 
+/**
+ * Türkçe İ/I/ı/i/Ş/Ğ/Ç/Ö/Ü harflerini bozmadan küçük harfe çevirir.
+ * Standart JS .toLowerCase() 'İ' harfini 'i\u0307', 'I' harfini 'i' yaptığı için Türkçe aramaları bozar.
+ */
+export function toTurkishLower(input: string): string {
+  if (!input) return '';
+  return input
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'ı')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/\u0307/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Türkçe karakterleri ASCII karşılıklarına katlar (ör. "yatirim" -> "yatırım" araması için).
+ */
+export function foldTurkishAscii(input: string): string {
+  const tr = toTurkishLower(input);
+  return tr
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/â/g, 'a')
+    .replace(/î/g, 'i')
+    .replace(/û/g, 'u');
+}
+
 export function classifyKapDisclosure(header: string, companyTitle: string): { category: string; isMaterial: boolean } {
-  const text = `${header} ${companyTitle}`.toLowerCase();
+  // Şirket unvanındaki "Yatırım" (GYO / Yatırım Menkul Değerler / Yatırım Holding) gibi kelimeler
+  // kategori sınıflandırmasını bozmasın diye yalnızca bildirim başlığı esas alınır.
+  const text = toTurkishLower(header || companyTitle);
 
   // Routine / technical non-material noise
   if (text.includes('devre kesici') || text.includes('bistech')) {
@@ -232,7 +281,7 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
     return { category: 'Diğer KAP', isMaterial: false };
   }
 
-  // Material corporate disclosures
+  // Specific material corporate disclosures first (prevents broad keywords from hijacking)
   if (
     text.includes('sermaye artırımı') ||
     text.includes('sermaye azaltımı') ||
@@ -243,17 +292,6 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
     text.includes('geri alım')
   ) {
     return { category: 'Sermaye & Temettü', isMaterial: true };
-  }
-  if (
-    text.includes('yeni iş ilişkisi') ||
-    text.includes('ihale') ||
-    text.includes('sözleşme') ||
-    text.includes('sipariş') ||
-    text.includes('maddi duran varlık alımı') ||
-    text.includes('maddi duran varlık satımı') ||
-    text.includes('yatırım')
-  ) {
-    return { category: 'Yeni İş & Sözleşme', isMaterial: true };
   }
   if (
     text.includes('finansal rapor') ||
@@ -284,6 +322,21 @@ export function classifyKapDisclosure(header: string, companyTitle: string): { c
   }
   if (text.includes('genel kurul')) {
     return { category: 'Genel Kurul', isMaterial: true };
+  }
+  if (
+    text.includes('yeni iş ilişkisi') ||
+    text.includes('ihale') ||
+    text.includes('sözleşme') ||
+    text.includes('sipariş') ||
+    text.includes('maddi duran varlık alımı') ||
+    text.includes('maddi duran varlık satımı') ||
+    text.includes('yatırım teşvik') ||
+    text.includes('yatırım kararı') ||
+    text.includes('yatırım harcaması') ||
+    text.includes('kapasite artışı') ||
+    text.includes('yeni yatırım')
+  ) {
+    return { category: 'Yeni İş & Sözleşme', isMaterial: true };
   }
   if (text.includes('özel durum açıklaması') || text.includes('geleceğe dönük değerlendirmeler')) {
     return { category: 'Özel Durum', isMaterial: true };
@@ -348,32 +401,77 @@ async function storageDownloadBytes(objectPath: string, bustCache = false): Prom
   return new Uint8Array(ab);
 }
 
-// In-memory short-lived cache for blazing fast page loads on Vercel Serverless
+// In-memory short-lived cache for blazing fast page loads on Cloudflare Workers / Serverless
 interface CachedMonth {
   items: MynetKapItem[];
   fetchedAt: number;
 }
+
+interface IndexedKapRecord {
+  item: MynetKapItem;
+  searchTr: string;
+  searchFold: string;
+}
+
+interface CachedArchiveView {
+  key: string;
+  records: IndexedKapRecord[];
+  fetchedAt: number;
+}
+
 const monthMemoryCache = new Map<string, CachedMonth>();
+const inFlightMonthPromises = new Map<string, Promise<MynetKapItem[]>>();
 let indexMemoryCache: { data: KapArchiveIndex; fetchedAt: number } | null = null;
+let inFlightIndexPromise: Promise<KapArchiveIndex | null> | null = null;
+let archiveViewCache: CachedArchiveView | null = null;
+
 const detailMemoryCache = new Map<string, { data: KapDetailResult; fetchedAt: number }>();
+const inFlightDetailPromises = new Map<string, Promise<KapDetailResult>>();
 
 const MEMORY_TTL_MS = 2 * 60 * 1000; // 2 minutes
 const DETAIL_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_DETAIL_CACHE_ENTRIES = 120;
+const MAX_ARCHIVED_MONTHS_IN_MEMORY = 12;
+
+function comparePublishedAtDesc(a: MynetKapItem, b: MynetKapItem): number {
+  const pa = a.publishedAt || '';
+  const pb = b.publishedAt || '';
+  if (pb > pa) return 1;
+  if (pb < pa) return -1;
+  return b.id > a.id ? 1 : b.id < a.id ? -1 : 0;
+}
+
+function setDetailCache(key: string, data: KapDetailResult) {
+  if (detailMemoryCache.size >= MAX_DETAIL_CACHE_ENTRIES) {
+    const oldestKey = detailMemoryCache.keys().next().value;
+    if (oldestKey) detailMemoryCache.delete(oldestKey);
+  }
+  detailMemoryCache.set(key, { data, fetchedAt: Date.now() });
+}
 
 export async function getKapArchiveIndex(forceRefresh = false): Promise<KapArchiveIndex | null> {
   if (!forceRefresh && indexMemoryCache && Date.now() - indexMemoryCache.fetchedAt < MEMORY_TTL_MS) {
     return indexMemoryCache.data;
   }
-  try {
-    const bytes = await storageDownloadBytes(INDEX_PATH);
-    if (!bytes) return null;
-    const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as KapArchiveIndex;
-    indexMemoryCache = { data: parsed, fetchedAt: Date.now() };
-    return parsed;
-  } catch (err) {
-    console.warn('[KAP Storage Index Read Warning]:', err instanceof Error ? err.message : err);
-    return null;
+  if (!forceRefresh && inFlightIndexPromise) {
+    return inFlightIndexPromise;
   }
+  const run = (async () => {
+    try {
+      const bytes = await storageDownloadBytes(INDEX_PATH, forceRefresh);
+      if (!bytes) return null;
+      const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as KapArchiveIndex;
+      indexMemoryCache = { data: parsed, fetchedAt: Date.now() };
+      return parsed;
+    } catch (err) {
+      console.warn('[KAP Storage Index Read Warning]:', err instanceof Error ? err.message : err);
+      return null;
+    } finally {
+      if (!forceRefresh) inFlightIndexPromise = null;
+    }
+  })();
+  if (!forceRefresh) inFlightIndexPromise = run;
+  return run;
 }
 
 export async function getKapMonthItems(monthKey: string, forceRefresh = false): Promise<MynetKapItem[]> {
@@ -381,34 +479,43 @@ export async function getKapMonthItems(monthKey: string, forceRefresh = false): 
   if (!forceRefresh && cached && Date.now() - cached.fetchedAt < MEMORY_TTL_MS) {
     return cached.items;
   }
-  try {
-    const bytes = await storageDownloadBytes(`months/${monthKey}.json.gz`);
-    if (!bytes) return [];
-    const jsonStr = await gzipDecompressUtf8(bytes);
-    const items = JSON.parse(jsonStr) as MynetKapItem[];
-    monthMemoryCache.set(monthKey, { items, fetchedAt: Date.now() });
-    return items;
-  } catch (err) {
-    console.warn(`[KAP Storage Month Read Warning ${monthKey}]:`, err instanceof Error ? err.message : err);
-    return [];
+  if (!forceRefresh) {
+    const pending = inFlightMonthPromises.get(monthKey);
+    if (pending) return pending;
   }
+  const run = (async () => {
+    try {
+      const bytes = await storageDownloadBytes(`months/${monthKey}.json.gz`, forceRefresh);
+      if (!bytes) return [];
+      const jsonStr = await gzipDecompressUtf8(bytes);
+      const items = JSON.parse(jsonStr) as MynetKapItem[];
+      monthMemoryCache.set(monthKey, { items, fetchedAt: Date.now() });
+      return items;
+    } catch (err) {
+      console.warn(`[KAP Storage Month Read Warning ${monthKey}]:`, err instanceof Error ? err.message : err);
+      return [];
+    } finally {
+      inFlightMonthPromises.delete(monthKey);
+    }
+  })();
+  if (!forceRefresh) inFlightMonthPromises.set(monthKey, run);
+  return run;
 }
 
 export async function saveKapMonthItems(monthKey: string, items: MynetKapItem[]): Promise<number> {
-  // Sort newest first & deduplicate by id
+  // Sort newest first & deduplicate by id (ISO string comparison avoids thousands of Date allocations)
   const map = new Map<string, MynetKapItem>();
   for (const item of items) {
     if (item && item.id) {
       map.set(item.id, item);
     }
   }
-  const sorted = Array.from(map.values()).sort(
-    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
+  const sorted = Array.from(map.values()).sort(comparePublishedAtDesc);
 
   const gz = await gzipCompressUtf8(JSON.stringify(sorted));
   await storageUpload(`months/${monthKey}.json.gz`, gz, 'application/gzip');
   monthMemoryCache.set(monthKey, { items: sorted, fetchedAt: Date.now() });
+  archiveViewCache = null;
   return gz.byteLength;
 }
 
@@ -555,9 +662,7 @@ export async function syncMynetKapArchive(options?: {
     // Deduplicate & sort
     const dedupMap = new Map<string, MynetKapItem>();
     for (const it of merged) dedupMap.set(it.id, it);
-    const finalItems = Array.from(dedupMap.values()).sort(
-      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    );
+    const finalItems = Array.from(dedupMap.values()).sort(comparePublishedAtDesc);
 
     const bytes = await saveKapMonthItems(monthKey, finalItems);
     const materialCount = finalItems.filter((x) => x.isMaterial).length;
@@ -599,8 +704,9 @@ export async function syncMynetKapArchive(options?: {
 
   await storageUpload(INDEX_PATH, JSON.stringify(newIndex, null, 2), 'application/json');
   indexMemoryCache = { data: newIndex, fetchedAt: Date.now() };
+  archiveViewCache = null;
 
-  // Pre-cache up to 10 newly added material KAP disclosures permanently into File Storage (details/v4/)
+  // Pre-cache up to 10 newly added material KAP disclosures permanently into File Storage (details/v6/)
   if (options?.preCacheDetails !== false) {
     const newlyMaterialToPreCache: MynetKapItem[] = [];
     for (const newItems of collectedByMonth.values()) {
@@ -638,7 +744,13 @@ const AUTO_SYNC_STALE_MS = 10 * 60 * 1000; // 10 dakika
 const MANUAL_REFRESH_COOLDOWN_MS = 2 * 60 * 1000; // 2 dakika (Yenile butonu koruması)
 let activeAutoSyncPromise: Promise<void> | null = null;
 
-export async function ensureKapArchiveFresh(options?: { force?: boolean }): Promise<boolean> {
+export interface KapFreshnessStatus {
+  synced: boolean;
+  status: 'synced' | 'cooldown' | 'fresh';
+  cooldownRemainingSec: number;
+}
+
+export async function ensureKapArchiveFreshWithStatus(options?: { force?: boolean }): Promise<KapFreshnessStatus> {
   const force = Boolean(options?.force);
   const thresholdMs = force ? MANUAL_REFRESH_COOLDOWN_MS : AUTO_SYNC_STALE_MS;
 
@@ -648,7 +760,12 @@ export async function ensureKapArchiveFresh(options?: { force?: boolean }): Prom
     const ageMs = lastSyncMs > 0 ? Date.now() - lastSyncMs : Number.POSITIVE_INFINITY;
 
     if (ageMs < thresholdMs) {
-      return false;
+      const remainingSec = Math.max(0, Math.ceil((thresholdMs - ageMs) / 1000));
+      return {
+        synced: false,
+        status: force ? 'cooldown' : 'fresh',
+        cooldownRemainingSec: force ? remainingSec : 0,
+      };
     }
 
     if (!activeAutoSyncPromise) {
@@ -667,16 +784,131 @@ export async function ensureKapArchiveFresh(options?: { force?: boolean }): Prom
     }
 
     await activeAutoSyncPromise;
-    return true;
+    return { synced: true, status: 'synced', cooldownRemainingSec: 0 };
   } catch (err) {
     console.warn('[KAP Freshness Check Warning]:', err instanceof Error ? err.message : err);
-    return false;
+    return { synced: false, status: 'fresh', cooldownRemainingSec: 0 };
   }
+}
+
+export async function ensureKapArchiveFresh(options?: { force?: boolean }): Promise<boolean> {
+  const res = await ensureKapArchiveFreshWithStatus(options);
+  return res.synced;
 }
 
 // =========================================================================
 // Unified Query Engine (Powers /kap-haberleri, /haberler, /varlik/[symbol], Narrative Engine)
 // =========================================================================
+
+function isGenericKapPlaceholderTitle(title: string): boolean {
+  const norm = toTurkishLower(title);
+  return (
+    !norm ||
+    norm === 'kamuyu aydınlatma platformu' ||
+    norm === 'kap' ||
+    norm === 'borsa istanbul' ||
+    norm === 'borsa istanbul a.ş.'
+  );
+}
+
+function buildIndexedArchiveRecords(rawItems: MynetKapItem[]): IndexedKapRecord[] {
+  // 1. Build a symbol -> real company title map from valid disclosures in the archive
+  const symbolTitleMap = new Map<string, string>();
+  for (const raw of rawItems) {
+    if (raw.symbols.length === 1 && !isGenericKapPlaceholderTitle(raw.companyTitle)) {
+      const sym = raw.symbols[0];
+      if (!symbolTitleMap.has(sym)) {
+        symbolTitleMap.set(sym, raw.companyTitle);
+      }
+    }
+  }
+
+  // 2. Sort once using ISO string comparison (0 Date allocations)
+  const sorted = [...rawItems].sort(comparePublishedAtDesc);
+
+  // 3. Deduplicate (by id AND identical symbol+header+dateTr), re-classify with accurate header rules,
+  //    fix placeholder "KAMUYU AYDINLATMA PLATFORMU" titles, and precompute Turkish search indexes once.
+  const seenIds = new Set<string>();
+  const seenSemantic = new Set<string>();
+  const records: IndexedKapRecord[] = [];
+
+  for (const raw of sorted) {
+    if (!raw || !raw.id || seenIds.has(raw.id)) continue;
+    seenIds.add(raw.id);
+
+    const dateTr = normalizeTurkishDateStr(raw.dateTr);
+    const headerLower = toTurkishLower(raw.header);
+    const semanticKey = `${raw.symbols.join(',')}|${headerLower}|${dateTr}`;
+    if (seenSemantic.has(semanticKey)) continue;
+    seenSemantic.add(semanticKey);
+
+    let resolvedTitle = raw.companyTitle;
+    if (isGenericKapPlaceholderTitle(resolvedTitle) && raw.symbols.length > 0) {
+      for (const sym of raw.symbols) {
+        const known = symbolTitleMap.get(sym);
+        if (known) {
+          resolvedTitle = known;
+          break;
+        }
+      }
+    }
+
+    const { category, isMaterial } = classifyKapDisclosure(raw.header, resolvedTitle);
+    const normalizedItem: MynetKapItem = {
+      ...raw,
+      companyTitle: resolvedTitle,
+      category,
+      isMaterial,
+      dateTr,
+    };
+
+    const rawSearchBlob = `${normalizedItem.symbols.join(' ')} ${normalizedItem.header} ${normalizedItem.companyTitle}`;
+    const searchTr = toTurkishLower(rawSearchBlob);
+    const searchFold = foldTurkishAscii(rawSearchBlob);
+
+    records.push({
+      item: normalizedItem,
+      searchTr,
+      searchFold,
+    });
+  }
+
+  return records;
+}
+
+async function loadIndexedArchiveRecords(index: KapArchiveIndex | null, month?: string): Promise<IndexedKapRecord[]> {
+  if (index && index.months.length > 0) {
+    const targetMonths = month
+      ? index.months.filter((m) => m.month === month).map((m) => m.month)
+      : index.months.slice(0, MAX_ARCHIVED_MONTHS_IN_MEMORY).map((m) => m.month);
+
+    const cacheKey = `${index.lastSyncedAt}|${targetMonths.join(',')}`;
+    if (
+      archiveViewCache &&
+      archiveViewCache.key === cacheKey &&
+      Date.now() - archiveViewCache.fetchedAt < MEMORY_TTL_MS
+    ) {
+      return archiveViewCache.records;
+    }
+
+    const loadedArrays = await Promise.all(targetMonths.map((mk) => getKapMonthItems(mk)));
+    const flat = loadedArrays.flat();
+    const records = buildIndexedArchiveRecords(flat);
+    archiveViewCache = { key: cacheKey, records, fetchedAt: Date.now() };
+    return records;
+  }
+
+  // Graceful live fallback if archive hasn't been seeded yet
+  try {
+    const liveBatch = await fetchMynetKapBatch();
+    const liveItems = liveBatch
+      .map((r) => normalizeMynetRaw(r)?.item)
+      .filter((x): x is MynetKapItem => Boolean(x));
+    return buildIndexedArchiveRecords(liveItems);
+  } catch {
+    return [];
+  }
+}
 
 export async function queryKapArchive(params: {
   symbol?: string;
@@ -691,50 +923,31 @@ export async function queryKapArchive(params: {
   total: number;
   page: number;
   totalPages: number;
+  limit: number;
+  searchableCount: number;
   index: KapArchiveIndex | null;
   categories: { name: string; count: number }[];
 }> {
   const index = await getKapArchiveIndex();
-  let allItems: MynetKapItem[] = [];
-
-  if (index && index.months.length > 0) {
-    const targetMonths = params.month
-      ? index.months.filter((m) => m.month === params.month).map((m) => m.month)
-      : index.months.slice(0, 6).map((m) => m.month); // Up to 6 months in memory
-
-    const loadedArrays = await Promise.all(targetMonths.map((mk) => getKapMonthItems(mk)));
-    allItems = loadedArrays.flat();
-  } else {
-    // Graceful live fallback if archive hasn't been seeded yet
-    try {
-      const liveBatch = await fetchMynetKapBatch();
-      allItems = liveBatch
-        .map((r) => normalizeMynetRaw(r)?.item)
-        .filter((x): x is MynetKapItem => Boolean(x));
-    } catch {
-      allItems = [];
-    }
-  }
-
-  // Sort newest first
-  allItems.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  const allRecords = await loadIndexedArchiveRecords(index, params.month);
+  const searchableCount = allRecords.length;
 
   // Filter by symbol if specified
-  let scoped = allItems;
+  let scoped = allRecords;
   if (params.symbol) {
     const sym = params.symbol.toUpperCase().trim();
-    scoped = scoped.filter((item) => item.symbols.includes(sym));
+    scoped = scoped.filter((r) => r.item.symbols.includes(sym));
   }
 
   // Filter by material flag
   if (params.onlyMaterial) {
-    scoped = scoped.filter((item) => item.isMaterial);
+    scoped = scoped.filter((r) => r.item.isMaterial);
   }
 
   // Build category counts before applying category filter
   const catCounts = new Map<string, number>();
-  for (const item of scoped) {
-    catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
+  for (const r of scoped) {
+    catCounts.set(r.item.category, (catCounts.get(r.item.category) || 0) + 1);
   }
   const categories = Array.from(catCounts.entries())
     .map(([name, count]) => ({ name, count }))
@@ -742,44 +955,46 @@ export async function queryKapArchive(params: {
 
   // Filter by category
   if (params.category && params.category !== 'all') {
-    scoped = scoped.filter((item) => item.category === params.category);
+    scoped = scoped.filter((r) => r.item.category === params.category);
   }
 
-  // Search query
-  if (params.q && params.q.trim()) {
-    const needle = params.q.trim().toLowerCase();
+  // Turkish-safe search query (İ/I/ı/i/Ş/Ğ/Ç/Ö/Ü exact + ASCII-folded fallback for 3+ chars)
+  const rawQuery = (params.q || '').trim();
+  if (rawQuery) {
+    const needleTr = toTurkishLower(rawQuery);
+    const needleFold = foldTurkishAscii(rawQuery);
+    const hasTurkishSpecificChar = /[çğıöşü]/i.test(needleTr);
+    const allowFoldedMatch = !hasTurkishSpecificChar && needleFold.length >= 3;
+
     scoped = scoped.filter(
-      (item) =>
-        item.header.toLowerCase().includes(needle) ||
-        item.companyTitle.toLowerCase().includes(needle) ||
-        item.symbols.some((s) => s.toLowerCase().includes(needle))
+      (r) => r.searchTr.includes(needleTr) || (allowFoldedMatch && r.searchFold.includes(needleFold))
     );
   }
 
-  const page = Math.max(1, params.page || 1);
   const limit = Math.min(100, Math.max(1, params.limit || 25));
   const total = scoped.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
+  const requestedPage = Number.isFinite(params.page) ? Math.floor(params.page as number) : 1;
+  const page = Math.min(totalPages, Math.max(1, requestedPage));
   const startIdx = (page - 1) * limit;
 
   return {
-    items: scoped.slice(startIdx, startIdx + limit).map((item) => ({
-      ...item,
-      dateTr: normalizeTurkishDateStr(item.dateTr),
-    })),
+    items: scoped.slice(startIdx, startIdx + limit).map((r) => r.item),
     total,
     page,
     totalPages,
+    limit,
+    searchableCount,
     index,
     categories,
   };
 }
 
 // =========================================================================
-// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v5)
+// Permanent Supabase File Storage Detail Cache + Structured Turkish KAP Parser (v6)
 // =========================================================================
 
-const DETAIL_ARCHIVE_PREFIX = 'details/v5';
+const DETAIL_ARCHIVE_PREFIX = 'details/v6';
 
 /**
  * Genel geçer KAP form kalıpları (mevcut ve yeni gelecek tüm bildirimlerden kesin olarak silinir)
@@ -842,6 +1057,8 @@ function cleanTurkishBilingualSuffix(val: string): string {
     .replace(/\bTürkçe\s*\(\s*Turkish\s*\)/gi, 'Türkçe')
     .replace(/\bAlış\s*\(\s*Buy\s*\)/gi, 'Alış')
     .replace(/\bSatış\s*\(\s*Sell\s*\)/gi, 'Satış')
+    .replace(/\bVadesonu\b/g, 'Vade Sonu')
+    .replace(/\bvadesonu\b/g, 'vade sonu')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -886,388 +1103,460 @@ export async function fetchKapDetailText(kapId: string, forceRefresh = false): P
       return cached.data;
     }
 
+    // Single-flight deduplication prevents concurrent identical cheerio parses (Cloudflare Worker 1102 guard)
+    const pending = inFlightDetailPromises.get(cleanId);
+    if (pending) return pending;
+  }
+
+  const task = (async (): Promise<KapDetailResult> => {
     // 2. Permanent Supabase File Storage check (0 bytes in Postgres DB — Mynet is NEVER hit again!)
-    try {
-      const archivedBytes = await storageDownloadBytes(`${DETAIL_ARCHIVE_PREFIX}/${cleanId}.json.gz`);
-      if (archivedBytes) {
-        const parsed = JSON.parse(await gzipDecompressUtf8(archivedBytes)) as KapDetailResult;
-        const resultFromArchive: KapDetailResult = { ...parsed, fromArchive: true };
-        detailMemoryCache.set(cleanId, { data: resultFromArchive, fetchedAt: Date.now() });
-        return resultFromArchive;
+    if (!forceRefresh) {
+      try {
+        const archivedBytes = await storageDownloadBytes(`${DETAIL_ARCHIVE_PREFIX}/${cleanId}.json.gz`);
+        if (archivedBytes) {
+          const parsed = JSON.parse(await gzipDecompressUtf8(archivedBytes)) as KapDetailResult;
+          const resultFromArchive: KapDetailResult = { ...parsed, fromArchive: true };
+          setDetailCache(cleanId, resultFromArchive);
+          return resultFromArchive;
+        }
+      } catch (err) {
+        console.warn(`[KAP Detail Storage Read Warning ${cleanId}]:`, err instanceof Error ? err.message : err);
       }
-    } catch (err) {
-      console.warn(`[KAP Detail Storage Read Warning ${cleanId}]:`, err instanceof Error ? err.message : err);
     }
-  }
 
-  // 3. First-time live fetch from Mynet Finans KAP
-  const detailUrl = `https://finans.mynet.com/borsa/haberdetay/${cleanId}/`;
-  const res = await fetch(detailUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    },
-    signal: AbortSignal.timeout(12000),
-  });
+    // 3. First-time live fetch from Mynet Finans KAP
+    const detailUrl = `https://finans.mynet.com/borsa/haberdetay/${cleanId}/`;
+    const res = await fetch(detailUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      },
+      signal: AbortSignal.timeout(12000),
+    });
 
-  if (!res.ok) {
-    throw new Error(`KAP detay sayfası alınamadı (HTTP ${res.status})`);
-  }
-
-  const html = await res.text();
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  const title = h1Match ? decodeHtmlEntities(h1Match[1].replace(/<[^>]+>/g, ' ')) : 'KAP Bildirimi';
-
-  const isFinancialTableTruncated = /ifrs-full_|kap-fr_/i.test(html) && html.length > 250000;
-
-  // Isolate main content area after <h1> and before related news/footer
-  const h1End = h1Match && h1Match.index !== undefined ? h1Match.index + h1Match[0].length : 0;
-  let contentSlice = html.slice(h1End, h1End + 450000);
-  const stopMarkers = ['class="finans-news-section', 'id="responsive_body_', 'MynetAds.Gpt', 'Borsa Haberleri</h2>'];
-  for (const marker of stopMarkers) {
-    const idx = contentSlice.indexOf(marker);
-    if (idx > 100) {
-      contentSlice = contentSlice.slice(0, idx);
+    if (res.status === 404) {
+      throw new KapDetailNotFoundError('Bu kimliğe ait KAP bildirimi bulunamadı.');
     }
-  }
-
-  // Parse DOM with cheerio and strip 100% of English (.content-en) & hidden nodes
-  const $ = cheerio.load(contentSlice);
-  $('script, style, .content-en, [style*="display: none"], [style*="display:none"]').remove();
-
-  const keyValues: { label: string; value: string }[] = [];
-  const tables: KapParsedTable[] = [];
-  const paragraphs: string[] = [];
-  const blocks: KapDocumentBlock[] = [];
-  let summaryInfo: string | null = null;
-
-  const seenParagraphKeys = new Set<string>();
-  const tableHeaderSet = new Set<string>();
-
-  const pushTextBlock = (lines: string[], footnote = false) => {
-    if (lines.length === 0) return;
-    const prev = blocks[blocks.length - 1];
-    if (prev && prev.type === 'text' && Boolean(prev.footnote) === footnote) {
-      prev.paragraphs.push(...lines);
-    } else {
-      blocks.push({ type: 'text', paragraphs: [...lines], ...(footnote ? { footnote: true } : {}) });
+    if (!res.ok) {
+      throw new Error(`KAP detay sayfası alınamadı (HTTP ${res.status})`);
     }
-  };
 
-  const pushKvRow = (row: { label: string; value: string }) => {
-    const prev = blocks[blocks.length - 1];
-    if (prev && prev.type === 'kv') {
-      prev.rows.push(row);
-    } else {
-      blocks.push({ type: 'kv', rows: [row] });
-    }
-    if (keyValues.length < 150) {
-      keyValues.push(row);
-    }
-  };
+    const html = await res.text();
+    const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    const title = h1Match ? decodeHtmlEntities(h1Match[1].replace(/<[^>]+>/g, ' ')) : 'KAP Bildirimi';
 
-  const pushSectionBand = (rawTitle: string) => {
-    const titleClean = cleanTurkishBilingualSuffix(decodeHtmlEntities(rawTitle));
-    if (!titleClean || titleClean.length > 120) return;
-    if (isLikelyEnglishText(titleClean)) return;
-    if (/^(bildirim içeriği|türkçe|eklenen dokümanlar|ilgili şirketler|ilgili fonlar)$/i.test(titleClean)) return;
-    const prev = blocks[blocks.length - 1];
-    if (prev && prev.type === 'section' && prev.title.toLocaleLowerCase('tr-TR') === titleClean.toLocaleLowerCase('tr-TR')) {
-      return;
-    }
-    blocks.push({ type: 'section', title: titleClean });
-  };
+    // Check if an official kap.org.tr disclosure URL appears anywhere in the HTML
+    const officialKapMatch = html.match(/https?:\/\/(?:www\.)?kap\.org\.tr\/tr\/Bildirim\/\d+/i);
+    const officialKapUrl = officialKapMatch ? officialKapMatch[0] : null;
 
-  const addParagraph = (rawText: string, intoBlocks = true): string | null => {
-    const strippedBoilerplate = stripInlineBoilerplate(rawText);
-    const clean = cleanTurkishBilingualSuffix(decodeHtmlEntities(strippedBoilerplate));
-    if (clean.length < 14) return null;
-    if (isLikelyEnglishText(clean)) return null;
-    if (isBoilerplateKapText(clean)) return null;
-    if (/^(oda_|ifrs-full_|kap-fr_|CONSOLIDATION_METHOD)/i.test(clean)) return null;
-    if (tableHeaderSet.has(clean.toLowerCase())) return null;
-    const key = clean.slice(0, 75).toLowerCase();
-    if (!seenParagraphKeys.has(key)) {
-      seenParagraphKeys.add(key);
-      paragraphs.push(clean);
-      if (intoBlocks) {
-        const isFoot = /^\*\s*/.test(clean) && clean.length < 160;
-        pushTextBlock([clean], isFoot);
+    const isFinancialTableTruncated = /ifrs-full_|kap-fr_/i.test(html) && html.length > 250000;
+
+    // Isolate main content area after <h1> and before related news/footer
+    const h1End = h1Match && h1Match.index !== undefined ? h1Match.index + h1Match[0].length : 0;
+    let contentSlice = html.slice(h1End, h1End + 360000);
+    const stopMarkers = ['class="finans-news-section', 'id="responsive_body_', 'MynetAds.Gpt', 'Borsa Haberleri</h2>'];
+    for (const marker of stopMarkers) {
+      const idx = contentSlice.indexOf(marker);
+      if (idx > 100) {
+        contentSlice = contentSlice.slice(0, idx);
       }
-      return clean;
     }
-    return null;
-  };
 
-  // Extract clean individual paragraphs from a cell/container without smashing <p>/<br> together or pulling in nested tables
-  const extractBlockParagraphs = ($node: ReturnType<typeof $>) => {
-    const $clone = $node.clone();
-    $clone.find('table').remove();
-    $clone.find('br').replaceWith('\n');
-    const blockEls = $clone.find('p, li');
-    if (blockEls.length > 0) {
-      blockEls.each((_, el) => {
-        const lines = $(el)
+    // Parse DOM with cheerio and strip 100% of English (.content-en) & hidden nodes
+    const $ = cheerio.load(contentSlice);
+    $('script, style, .content-en, [style*="display: none"], [style*="display:none"]').remove();
+
+    // Extract PDF / official document attachment links before stripping boilerplate labels
+    const attachments: KapAttachment[] = [];
+    const seenAttachmentUrls = new Set<string>();
+    $('a[href]').each((_, a) => {
+      const href = ($(a).attr('href') || '').trim();
+      if (!href) return;
+      const isDocLink =
+        /\.pdf(\?|$)/i.test(href) ||
+        /kap\.org\.tr\/tr\/ek-indir\//i.test(href) ||
+        /FileDownload|Attachment/i.test(href);
+      if (!isDocLink) return;
+      let resolvedUrl = href;
+      if (href.startsWith('/')) {
+        resolvedUrl = `https://www.kap.org.tr${href}`;
+      }
+      if (!/^https?:\/\//i.test(resolvedUrl) || seenAttachmentUrls.has(resolvedUrl)) return;
+      seenAttachmentUrls.add(resolvedUrl);
+      const label = cleanTurkishBilingualSuffix(decodeHtmlEntities($(a).text())) || 'Ekli Belge (PDF)';
+      attachments.push({ label: label.slice(0, 140), url: resolvedUrl });
+    });
+
+    const keyValues: { label: string; value: string }[] = [];
+    const tables: KapParsedTable[] = [];
+    const paragraphs: string[] = [];
+    const blocks: KapDocumentBlock[] = [];
+    let summaryInfo: string | null = null;
+
+    const seenParagraphKeys = new Set<string>();
+    const tableHeaderSet = new Set<string>();
+
+    const pushTextBlock = (lines: string[], footnote = false) => {
+      if (lines.length === 0) return;
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.type === 'text' && Boolean(prev.footnote) === footnote) {
+        prev.paragraphs.push(...lines);
+      } else {
+        blocks.push({ type: 'text', paragraphs: [...lines], ...(footnote ? { footnote: true } : {}) });
+      }
+    };
+
+    const pushKvRow = (row: { label: string; value: string }) => {
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.type === 'kv') {
+        prev.rows.push(row);
+      } else {
+        blocks.push({ type: 'kv', rows: [row] });
+      }
+      if (keyValues.length < 150) {
+        keyValues.push(row);
+      }
+    };
+
+    const pushSectionBand = (rawTitle: string) => {
+      const titleClean = cleanTurkishBilingualSuffix(decodeHtmlEntities(rawTitle));
+      if (!titleClean || titleClean.length > 120) return;
+      if (isLikelyEnglishText(titleClean)) return;
+      if (/^(bildirim içeriği|türkçe|eklenen dokümanlar|ilgili şirketler|ilgili fonlar)$/i.test(titleClean)) return;
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.type === 'section' && prev.title.toLocaleLowerCase('tr-TR') === titleClean.toLocaleLowerCase('tr-TR')) {
+        return;
+      }
+      blocks.push({ type: 'section', title: titleClean });
+    };
+
+    const addParagraph = (rawText: string, intoBlocks = true): string | null => {
+      const strippedBoilerplate = stripInlineBoilerplate(rawText);
+      const clean = cleanTurkishBilingualSuffix(decodeHtmlEntities(strippedBoilerplate));
+      if (clean.length < 14) return null;
+      if (isLikelyEnglishText(clean)) return null;
+      if (isBoilerplateKapText(clean)) return null;
+      if (/^(oda_|ifrs-full_|kap-fr_|CONSOLIDATION_METHOD)/i.test(clean)) return null;
+      if (tableHeaderSet.has(toTurkishLower(clean))) return null;
+      const key = toTurkishLower(clean.slice(0, 75));
+      if (!seenParagraphKeys.has(key)) {
+        seenParagraphKeys.add(key);
+        paragraphs.push(clean);
+        if (intoBlocks) {
+          const isFoot = /^\*\s*/.test(clean) && clean.length < 160;
+          pushTextBlock([clean], isFoot);
+        }
+        return clean;
+      }
+      return null;
+    };
+
+    // Extract clean individual paragraphs from a cell/container without smashing <p>/<br> together or pulling in nested tables
+    const extractBlockParagraphs = ($node: ReturnType<typeof $>) => {
+      const hasComplexChildren = $node.find('table, br, p, li').length > 0;
+      if (!hasComplexChildren) {
+        const text = $node.text().trim();
+        if (text) addParagraph(text, true);
+        return;
+      }
+      const $clone = $node.clone();
+      $clone.find('table').remove();
+      $clone.find('br').replaceWith('\n');
+      const blockEls = $clone.find('p, li');
+      if (blockEls.length > 0) {
+        blockEls.each((_, el) => {
+          const lines = $(el)
+            .text()
+            .split(/\n+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          for (const line of lines) addParagraph(line, true);
+        });
+        $clone.find('p, li').remove();
+        const leftover = $clone
+          .text()
+          .split(/\n+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        for (const line of leftover) addParagraph(line, true);
+      } else {
+        const lines = $clone
           .text()
           .split(/\n+/)
           .map((s) => s.trim())
           .filter(Boolean);
         for (const line of lines) addParagraph(line, true);
-      });
-      $clone.find('p, li').remove();
-      const leftover = $clone
-        .text()
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      for (const line of leftover) addParagraph(line, true);
-    } else {
-      const lines = $clone
-        .text()
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      for (const line of lines) addParagraph(line, true);
-    }
-  };
-
-  // Shared pending sub-table heading across sibling rows/nested tables
-  let sharedPendingTitle: string | undefined = undefined;
-
-  const walkTable = ($tbl: ReturnType<typeof $>) => {
-    const tblHtml = $tbl.html() || '';
-    if (/ifrs-full_|kap-fr_|CONSOLIDATION_METHOD_TITLE/i.test(tblHtml)) return;
-
-    const directRows = $tbl.children('thead, tbody, tfoot').children('tr').add($tbl.children('tr'));
-    if (directRows.length === 0) return;
-
-    let currentGroup: string[][] = [];
-
-    const flushTableGroup = () => {
-      if (currentGroup.length >= 2) {
-        const maxCols = currentGroup.reduce((m, r) => Math.max(m, r.length), 0);
-        const activeCols: number[] = [];
-        for (let c = 0; c < maxCols; c++) {
-          if (currentGroup.some((r) => r[c] && r[c].trim() !== '')) {
-            activeCols.push(c);
-          }
-        }
-        if (activeCols.length >= 3) {
-          const headers = activeCols.map((c) => currentGroup[0][c] || '');
-          headers.forEach((h) => {
-            if (h) tableHeaderSet.add(h.toLowerCase());
-          });
-          const dataRows = currentGroup
-            .slice(1)
-            .map((r) => activeCols.map((c) => r[c] || '-'))
-            .filter((r) => r.some((v) => v && v !== '-'));
-
-          if (dataRows.length > 0) {
-            const parsedTbl: KapParsedTable = {
-              title: sharedPendingTitle,
-              headers,
-              rows: dataRows,
-              totalRows: dataRows.length,
-            };
-            tables.push(parsedTbl);
-            blocks.push({ type: 'table', ...parsedTbl });
-            sharedPendingTitle = undefined;
-          }
-        }
       }
-      currentGroup = [];
     };
 
-    directRows.each((_, tr) => {
-      const $tr = $(tr);
+    // Shared pending sub-table heading across sibling rows/nested tables
+    let sharedPendingTitle: string | undefined = undefined;
 
-      // If this row contains a nested table, walk its cells in exact document order!
-      if ($tr.children('td, th').find('table').length > 0) {
-        flushTableGroup();
-        $tr.children('td, th').each((__, cell) => {
-          const $cell = $(cell);
-          // Extract any loose narrative text in the cell outside nested tables (e.g. ISFIN explanation before inline table)
-          const $textOnly = $cell.clone();
-          $textOnly.find('table').remove();
-          const looseText = cleanTurkishBilingualSuffix(decodeHtmlEntities($textOnly.text()));
-          if (looseText && !isTechnicalTaxonomyCell(looseText)) {
-            if ($textOnly.find('.bgGreen').length > 0) {
-              pushSectionBand(looseText);
-            } else if (looseText.length <= 90 && !/[.!?]$/.test(looseText) && !isBoilerplateKapText(looseText) && !isLikelyEnglishText(looseText)) {
-              sharedPendingTitle = looseText;
-            } else if (looseText.length >= 18) {
-              extractBlockParagraphs($textOnly);
+    const walkTable = ($tbl: ReturnType<typeof $>) => {
+      const tblHtml = $tbl.html() || '';
+      if (/ifrs-full_|kap-fr_|CONSOLIDATION_METHOD_TITLE/i.test(tblHtml)) return;
+
+      const directRows = $tbl.children('thead, tbody, tfoot').children('tr').add($tbl.children('tr'));
+      if (directRows.length === 0) return;
+
+      let currentGroup: string[][] = [];
+
+      const flushTableGroup = () => {
+        if (currentGroup.length >= 2) {
+          const maxCols = currentGroup.reduce((m, r) => Math.max(m, r.length), 0);
+          const activeCols: number[] = [];
+          for (let c = 0; c < maxCols; c++) {
+            if (currentGroup.some((r) => r[c] && r[c].trim() !== '')) {
+              activeCols.push(c);
             }
           }
-          // Now recurse into direct nested tables in exact DOM order
-          $cell.find('table').each((___, nested) => {
-            const $nested = $(nested);
-            if ($nested.parentsUntil($cell, 'table').length === 0) {
-              walkTable($nested);
+          if (activeCols.length >= 3) {
+            const headers = activeCols.map((c) => currentGroup[0][c] || '');
+            headers.forEach((h) => {
+              if (h) tableHeaderSet.add(toTurkishLower(h));
+            });
+            const dataRows = currentGroup
+              .slice(1)
+              .map((r) => activeCols.map((c) => r[c] || '-'))
+              .filter((r) => r.some((v) => v && v !== '-'));
+
+            if (dataRows.length > 0) {
+              const parsedTbl: KapParsedTable = {
+                title: sharedPendingTitle,
+                headers,
+                rows: dataRows,
+                totalRows: dataRows.length,
+              };
+              tables.push(parsedTbl);
+              blocks.push({ type: 'table', ...parsedTbl });
+              sharedPendingTitle = undefined;
             }
+          }
+        }
+        currentGroup = [];
+      };
+
+      directRows.each((_, tr) => {
+        const $tr = $(tr);
+
+        // If this row contains a nested table, walk its cells in exact document order!
+        if ($tr.children('td, th').find('table').length > 0) {
+          flushTableGroup();
+          $tr.children('td, th').each((__, cell) => {
+            const $cell = $(cell);
+            const $textOnly = $cell.clone();
+            $textOnly.find('table').remove();
+            const looseText = cleanTurkishBilingualSuffix(decodeHtmlEntities($textOnly.text()));
+            if (looseText && !isTechnicalTaxonomyCell(looseText)) {
+              if ($textOnly.find('.bgGreen').length > 0) {
+                pushSectionBand(looseText);
+              } else if (looseText.length <= 90 && !/[.!?]$/.test(looseText) && !isBoilerplateKapText(looseText) && !isLikelyEnglishText(looseText)) {
+                sharedPendingTitle = looseText;
+              } else if (looseText.length >= 18) {
+                extractBlockParagraphs($textOnly);
+              }
+            }
+            $cell.find('table').each((___, nested) => {
+              const $nested = $(nested);
+              if ($nested.parentsUntil($cell, 'table').length === 0) {
+                walkTable($nested);
+              }
+            });
           });
-        });
-        return;
-      }
+          return;
+        }
 
-      // Official KAP green section header band (<div class="bgGreen ..."><div class="txtWhite">...</div></div>)
-      const $sectionBand = $tr.find('.bgGreen').first();
-      if ($sectionBand.length > 0) {
+        // Official KAP green section header band (<div class="bgGreen ..."><div class="txtWhite">...</div></div>)
+        const $sectionBand = $tr.find('.bgGreen').first();
+        if ($sectionBand.length > 0) {
+          flushTableGroup();
+          sharedPendingTitle = undefined;
+          pushSectionBand($sectionBand.text());
+          return;
+        }
+
+        const rawCells: string[] = [];
+        const visibleCellNodes: ReturnType<typeof $>[] = [];
+        const $cellEls = $tr.children('td, th');
+        $cellEls.each((__, cell) => {
+          const $cell = $(cell);
+          let rawTxt: string;
+          if ($cell.find('br, p, div, li').length > 0) {
+            const $cellClone = $cell.clone();
+            $cellClone.find('br').replaceWith(' ');
+            $cellClone.find('p, div, li').each((___, b) => {
+              $(b).append(' ');
+            });
+            rawTxt = $cellClone.text();
+          } else {
+            rawTxt = $cell.text();
+          }
+          const txt = cleanTurkishBilingualSuffix(decodeHtmlEntities(rawTxt));
+          if (!isTechnicalTaxonomyCell(txt)) {
+            rawCells.push(txt);
+            if (txt) visibleCellNodes.push($cell);
+          }
+        });
+
+        const nonEmpty = rawCells.filter(Boolean);
+        if (nonEmpty.length === 0) {
+          // Empty spacer row inside a table should not split a multi-row table unless followed by non-table content
+          if (currentGroup.length === 0) flushTableGroup();
+          return;
+        }
+
+        const joined = nonEmpty.join(' ');
+        if (/^İlgili (Şirketler|Fonlar)|^Türkçe$|^Eklenen Dokümanlar$|^CONSOLIDATION_METHOD/i.test(joined)) {
+          flushTableGroup();
+          return;
+        }
+        if (isLikelyEnglishText(joined)) {
+          return;
+        }
+
+        // Multi-column row (3+ visible cells) -> part of a KAP data table!
+        if (nonEmpty.length >= 3) {
+          currentGroup.push(rawCells);
+          return;
+        }
+
+        // Keep partial rows (e.g. dividend rows like "15. Ortaklara İkinci Kâr Payı | 0 | ") inside the active table
+        // instead of flushing and turning row 16 into a false <th> header!
+        if (
+          currentGroup.length >= 1 &&
+          rawCells.length >= 3 &&
+          nonEmpty.length >= 1 &&
+          joined.length <= 220 &&
+          !/^\*\s*/.test(nonEmpty[0])
+        ) {
+          currentGroup.push(rawCells);
+          return;
+        }
+
+        // Not a multi-col data row -> flush any open table group first
         flushTableGroup();
-        sharedPendingTitle = undefined;
-        pushSectionBand($sectionBand.text());
-        return;
-      }
 
-      const rawCells: string[] = [];
-      const visibleCellNodes: ReturnType<typeof $>[] = [];
-      $tr.children('td, th').each((__, cell) => {
-        const $cell = $(cell);
-        const $cellClone = $cell.clone();
-        $cellClone.find('br').replaceWith(' ');
-        $cellClone.find('p, div, li').each((___, b) => {
-          $(b).append(' ');
-        });
-        const txt = cleanTurkishBilingualSuffix(decodeHtmlEntities($cellClone.text()));
-        if (!isTechnicalTaxonomyCell(txt)) {
-          rawCells.push(txt);
-          if (txt) visibleCellNodes.push($cell);
+        // Single-cell row: footnote (* ...), sub-table title (short), or verbatim Turkish explanation paragraph (long)
+        if (nonEmpty.length === 1) {
+          const sole = nonEmpty[0];
+          if (/^\*\s*/.test(sole)) {
+            addParagraph(sole, true);
+            return;
+          }
+          if (sole.length <= 95 && !/[.!?]$/.test(sole)) {
+            if (!isTechnicalTaxonomyCell(sole) && !isBoilerplateKapText(sole) && !isLikelyEnglishText(sole)) {
+              sharedPendingTitle = sole;
+            }
+          } else if (visibleCellNodes[0]) {
+            extractBlockParagraphs(visibleCellNodes[0]);
+          } else {
+            addParagraph(sole, true);
+          }
+          return;
+        }
+
+        // 2-cell row: Key-Value metadata or Açıklamalar / Özet Bilgi (strictly Turkish, zero English pairs, zero boilerplate!)
+        if (nonEmpty.length === 2) {
+          const [label, value] = nonEmpty;
+          const labelLower = toTurkishLower(label);
+
+          if (labelLower.includes('özet bilgi')) {
+            const cleanSum = stripInlineBoilerplate(value);
+            if (cleanSum && !isLikelyEnglishText(cleanSum) && !isBoilerplateKapText(cleanSum)) {
+              if (!summaryInfo) summaryInfo = cleanSum;
+              pushKvRow({ label: 'Özet Bilgi', value: cleanSum });
+            }
+            return;
+          }
+          if (labelLower === 'açıklamalar' || labelLower === 'ek açıklamalar') {
+            pushSectionBand(label);
+            if (visibleCellNodes[1]) {
+              extractBlockParagraphs(visibleCellNodes[1]);
+            } else {
+              addParagraph(value, true);
+            }
+            return;
+          }
+
+          if (isBoilerplateKapLabel(label) || isBoilerplateKapText(label)) return;
+          const cleanedValue = stripInlineBoilerplate(value);
+          if (!cleanedValue || isBoilerplateKapText(cleanedValue)) return;
+          if (isLikelyEnglishText(label) || isLikelyEnglishText(cleanedValue)) return;
+
+          if (label.length < 110 && cleanedValue.length < 2500) {
+            pushKvRow({ label, value: cleanedValue });
+          }
         }
       });
 
-      const nonEmpty = rawCells.filter(Boolean);
-      if (nonEmpty.length === 0) {
-        flushTableGroup();
-        return;
-      }
-
-      const joined = nonEmpty.join(' ');
-      if (/^İlgili (Şirketler|Fonlar)|^Türkçe$|^Eklenen Dokümanlar$|^CONSOLIDATION_METHOD/i.test(joined)) {
-        flushTableGroup();
-        return;
-      }
-      if (isLikelyEnglishText(joined)) {
-        return;
-      }
-
-      // Multi-column row (3+ visible cells) -> part of a KAP data table!
-      if (nonEmpty.length >= 3) {
-        currentGroup.push(rawCells);
-        return;
-      }
-
-      // Not a 3+ col row -> flush any open table group first
       flushTableGroup();
+    };
 
-      // Single-cell row: footnote (* ...), sub-table title (short), or verbatim Turkish explanation paragraph (long)
-      if (nonEmpty.length === 1) {
-        const sole = nonEmpty[0];
-        if (/^\*\s*/.test(sole)) {
-          addParagraph(sole, true);
-          return;
-        }
-        if (sole.length <= 95 && !/[.!?]$/.test(sole)) {
-          if (!isTechnicalTaxonomyCell(sole) && !isBoilerplateKapText(sole) && !isLikelyEnglishText(sole)) {
-            sharedPendingTitle = sole;
-          }
-        } else if (visibleCellNodes[0]) {
-          extractBlockParagraphs(visibleCellNodes[0]);
-        } else {
-          addParagraph(sole, true);
-        }
-        return;
-      }
-
-      // 2-cell row: Key-Value metadata or Açıklamalar / Özet Bilgi (strictly Turkish, zero English pairs, zero boilerplate!)
-      if (nonEmpty.length === 2) {
-        const [label, value] = nonEmpty;
-        const labelLower = label.toLocaleLowerCase('tr-TR');
-
-        if (labelLower.includes('özet bilgi')) {
-          const cleanSum = stripInlineBoilerplate(value);
-          if (cleanSum && !isLikelyEnglishText(cleanSum) && !isBoilerplateKapText(cleanSum)) {
-            if (!summaryInfo) summaryInfo = cleanSum;
-            pushKvRow({ label: 'Özet Bilgi', value: cleanSum });
-          }
-          return;
-        }
-        if (labelLower === 'açıklamalar' || labelLower === 'ek açıklamalar') {
-          pushSectionBand(label);
-          if (visibleCellNodes[1]) {
-            extractBlockParagraphs(visibleCellNodes[1]);
-          } else {
-            addParagraph(value, true);
-          }
-          return;
-        }
-
-        if (isBoilerplateKapLabel(label) || isBoilerplateKapText(label)) return;
-        const cleanedValue = stripInlineBoilerplate(value);
-        if (!cleanedValue || isBoilerplateKapText(cleanedValue)) return;
-        if (isLikelyEnglishText(label) || isLikelyEnglishText(cleanedValue)) return;
-
-        if (label.length < 110 && cleanedValue.length < 2500) {
-          pushKvRow({ label, value: cleanedValue });
-        }
+    // Walk ONLY top-level tables in exact document order (nested tables are visited in-place!)
+    $('table').each((_, tbl) => {
+      const $tbl = $(tbl);
+      if ($tbl.parents('table').length === 0) {
+        walkTable($tbl);
       }
     });
 
-    flushTableGroup();
-  };
+    // Also capture any standalone Turkish paragraphs outside tables (never pulling in nested tables)
+    $('p, .text-block-value').each((_, el) => {
+      const $el = $(el);
+      if ($el.closest('table').length === 0 || $el.hasClass('text-block-value')) {
+        extractBlockParagraphs($el);
+      }
+    });
 
-  // Walk ONLY top-level tables in exact document order (nested tables are visited in-place!)
-  $('table').each((_, tbl) => {
-    const $tbl = $(tbl);
-    if ($tbl.parents('table').length === 0) {
-      walkTable($tbl);
+    // Remove trailing or empty section headers that ended up with no body block below them
+    const cleanBlocks: KapDocumentBlock[] = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const blk = blocks[i];
+      if (blk.type === 'section') {
+        const next = blocks[i + 1];
+        if (!next || next.type === 'section') continue;
+      }
+      cleanBlocks.push(blk);
     }
-  });
 
-  // Also capture any standalone Turkish paragraphs outside tables (never pulling in nested tables)
-  $('p, .text-block-value').each((_, el) => {
-    const $el = $(el);
-    if ($el.closest('table').length === 0 || $el.hasClass('text-block-value')) {
-      extractBlockParagraphs($el);
-    }
-  });
+    // Remove any paragraph that accidentally duplicates a table header
+    const finalParagraphs = paragraphs.filter((p) => !tableHeaderSet.has(toTurkishLower(p))).slice(0, 24);
 
-  // Remove trailing or empty section headers that ended up with no body block below them
-  const cleanBlocks: KapDocumentBlock[] = [];
-  for (let i = 0; i < blocks.length; i++) {
-    const blk = blocks[i];
-    if (blk.type === 'section') {
-      const next = blocks[i + 1];
-      if (!next || next.type === 'section') continue;
+    const dateMatch = title.match(/\d{1,2}\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\s+\d{4}/);
+    const result: KapDetailResult = {
+      id: cleanId,
+      title,
+      publishedDateText: dateMatch ? dateMatch[0] : '',
+      detailUrl,
+      officialKapUrl,
+      attachments: attachments.length > 0 ? attachments : undefined,
+      summaryInfo,
+      paragraphs: finalParagraphs,
+      keyValues,
+      tables,
+      blocks: cleanBlocks,
+      isFinancialTableTruncated,
+      fromArchive: false,
+      fetchedAt: new Date().toISOString(),
+    };
+
+    // 4. Permanently save parsed clean Turkish detail + tables to Supabase File Storage (0 MB Postgres DB!)
+    try {
+      const gz = await gzipCompressUtf8(JSON.stringify(result));
+      await storageUpload(`${DETAIL_ARCHIVE_PREFIX}/${cleanId}.json.gz`, gz, 'application/gzip');
+    } catch (err) {
+      console.warn(`[KAP Detail Storage Save Warning ${cleanId}]:`, err instanceof Error ? err.message : err);
     }
-    cleanBlocks.push(blk);
+
+    setDetailCache(cleanId, { ...result, fromArchive: true });
+    return result;
+  })();
+
+  if (!forceRefresh) {
+    inFlightDetailPromises.set(cleanId, task);
   }
-
-  // Remove any paragraph that accidentally duplicates a table header
-  const finalParagraphs = paragraphs.filter((p) => !tableHeaderSet.has(p.toLowerCase())).slice(0, 24);
-
-  const dateMatch = title.match(/\d{1,2}\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\s+\d{4}/);
-  const result: KapDetailResult = {
-    id: cleanId,
-    title,
-    publishedDateText: dateMatch ? dateMatch[0] : '',
-    detailUrl,
-    summaryInfo,
-    paragraphs: finalParagraphs,
-    keyValues,
-    tables,
-    blocks: cleanBlocks,
-    isFinancialTableTruncated,
-    fromArchive: false,
-    fetchedAt: new Date().toISOString(),
-  };
-
-  // 4. Permanently save parsed clean Turkish detail + tables to Supabase File Storage (0 MB Postgres DB!)
   try {
-    const gz = await gzipCompressUtf8(JSON.stringify(result));
-    await storageUpload(`${DETAIL_ARCHIVE_PREFIX}/${cleanId}.json.gz`, gz, 'application/gzip');
-  } catch (err) {
-    console.warn(`[KAP Detail Storage Save Warning ${cleanId}]:`, err instanceof Error ? err.message : err);
+    return await task;
+  } finally {
+    inFlightDetailPromises.delete(cleanId);
   }
-
-  detailMemoryCache.set(cleanId, { data: { ...result, fromArchive: true }, fetchedAt: Date.now() });
-  return result;
 }

@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchKapDetailText } from '@/lib/kap-mynet-storage';
+import { fetchKapDetailText, KapDetailNotFoundError } from '@/lib/kap-mynet-storage';
 
 export async function GET(
   _request: NextRequest,
@@ -8,7 +8,7 @@ export async function GET(
 ) {
   try {
     const { kapId } = await params;
-    if (!kapId || !/^[a-zA-Z0-9]{10,40}$/.test(kapId)) {
+    if (!kapId || !/^(?:[a-f0-9]{24}|\d{5,12})$/i.test(kapId)) {
       return NextResponse.json({ success: false, error: 'Geçersiz KAP bildirim kimliği.' }, { status: 400 });
     }
 
@@ -25,6 +25,15 @@ export async function GET(
       }
     );
   } catch (error) {
+    if (error instanceof KapDetailNotFoundError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message,
+        },
+        { status: 404 }
+      );
+    }
     console.error('[FinAi KAP Detail API Error]:', error);
     return NextResponse.json(
       {

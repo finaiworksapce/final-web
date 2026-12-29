@@ -339,22 +339,24 @@ export default function StockDetailClient({
       setKapDetailLoading(false);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setKapDetailLoading(true);
     setKapDetailData(null);
-    fetch(`/api/finai/kap-feed/${selectedArticle.kapId}?v=5`)
+    fetch(`/api/finai/kap-feed/${selectedArticle.kapId}?v=6`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json() as Promise<any>)
       .then((json: any) => {
-        if (!cancelled && json?.success && json.data) {
+        if (!controller.signal.aborted && json?.success && json.data) {
           setKapDetailData(json.data);
         }
       })
       .catch(() => {})
       .finally(() => {
-        if (!cancelled) setKapDetailLoading(false);
+        if (!controller.signal.aborted) setKapDetailLoading(false);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [selectedArticle?.kapId]);
 
@@ -404,10 +406,11 @@ export default function StockDetailClient({
   const [qualityData, setQualityData] = useState<any>(null);
   const [qualityLoading, setQualityLoading] = useState<boolean>(true);
 
-  // Sync tab with URL hash if present
+  // Sync tab with URL hash if present (and support #kap deep-linking from /kap-haberleri)
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const hash = window.location.hash.replace("#", "");
+    if (typeof window === "undefined") return;
+    const applyHash = () => {
+      const hash = window.location.hash.replace("#", "").toLowerCase();
       if (["overview", "financials", "ratios", "dividends", "ownership", "news"].includes(hash)) {
         setActiveNavTab(hash as NavTabType);
       } else if (hash === "genel") {
@@ -422,8 +425,17 @@ export default function StockDetailClient({
         setActiveNavTab("ownership");
       } else if (hash === "haberler" || hash === "kap") {
         setActiveNavTab("news");
+        if (hash === "kap") {
+          setNewsCategoryFilter("kap");
+          window.setTimeout(() => {
+            document.getElementById("kap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 180);
+        }
       }
-    }
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
   }, []);
 
   const handleTabChange = (tabId: NavTabType) => {
@@ -1611,7 +1623,7 @@ export default function StockDetailClient({
         {/* MODÜL 5: ÖZEL KAP & HABERLER STÜDYOSU (NEWS STUDIO) */}
         {/* ========================================================================= */}
         {activeNavTab === "news" && (
-          <div className="space-y-6">
+          <div id="kap" className="space-y-6 scroll-mt-24">
             
             {/* HABER STÜDYOSU BAŞLIĞI VE CANLI DURUM */}
             <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900/60">

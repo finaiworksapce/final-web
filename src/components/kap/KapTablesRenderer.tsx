@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown, ChevronUp, MoveHorizontal } from 'lucide-react';
 import type { KapDocumentBlock, KapParsedTable } from '@/lib/kap-mynet-storage';
 
 interface KapTablesRendererProps {
   tables?: KapParsedTable[];
   maxInitialRows?: number;
+  docKey?: string;
 }
 
 function isNumericLike(val: string): boolean {
@@ -15,9 +16,58 @@ function isNumericLike(val: string): boolean {
   return /^[%₺$€+\-]?[\d.,\s]+%?$/.test(s);
 }
 
+const DATE_CELL_RE = /^(\d{2})[./-](\d{2})[./-](\d{4})|(\d{4})[./-](\d{2})[./-](\d{2})$/;
+
+function parseDateCellMs(val: string): number | null {
+  const s = val.trim();
+  const mTr = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})/);
+  if (mTr) {
+    const t = Date.UTC(Number(mTr[3]), Number(mTr[2]) - 1, Number(mTr[1]));
+    return Number.isNaN(t) ? null : t;
+  }
+  const mIso = s.match(/^(\d{4})[./-](\d{2})[./-](\d{2})/);
+  if (mIso) {
+    const t = Date.UTC(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+    return Number.isNaN(t) ? null : t;
+  }
+  return null;
+}
+
+/**
+ * Yalnızca gerçekten tarih sütunu içeren ve eskiden yeniye (artan) sıralı kronolojik
+ * işlem tablolarını (ör. pay geri alım / pay alım-satım) ters çevirir.
+ * Kâr payı dağıtım, ortaklık yapısı, yönetim kurulu gibi kronolojik olmayan tabloların
+ * sırasını ASLA bozmaz.
+ */
+function shouldReverseChronologicalTable(table: KapParsedTable): boolean {
+  if (!table.rows || table.rows.length < 2) return false;
+
+  // Check if any of the first 2 columns is a date column
+  let dateColIdx = -1;
+  const maxCheckCols = Math.min(2, table.headers.length || (table.rows[0]?.length ?? 0));
+  for (let c = 0; c < maxCheckCols; c++) {
+    const header = (table.headers[c] || '').toLocaleLowerCase('tr-TR');
+    const sample = table.rows.slice(0, 12);
+    const dateHits = sample.filter((r) => DATE_CELL_RE.test((r[c] || '').trim())).length;
+    if (dateHits >= Math.max(2, Math.ceil(sample.length * 0.6)) || (header.includes('tarih') && dateHits >= 2)) {
+      dateColIdx = c;
+      break;
+    }
+  }
+  if (dateColIdx === -1) return false;
+
+  // Verify the table is actually oldest-first (ascending) before reversing
+  const firstMs = parseDateCellMs(table.rows[0]?.[dateColIdx] || '');
+  const lastMs = parseDateCellMs(table.rows[table.rows.length - 1]?.[dateColIdx] || '');
+  if (firstMs !== null && lastMs !== null) {
+    return lastMs > firstMs;
+  }
+  return false;
+}
+
 function renderCellValue(val: string) {
   const clean = val.trim();
-  const lower = clean.toLowerCase();
+  const lower = clean.toLocaleLowerCase('tr-TR');
   if (lower === 'alış' || lower === 'alım' || lower === 'alıs') {
     return (
       <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-medium text-[11px]">
@@ -45,67 +95,103 @@ export function SingleKapTable({
   maxInitialRows?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const isLargeChronological = table.rows.length > maxInitialRows;
-  const displayPool = isLargeChronological ? [...table.rows].reverse() : table.rows;
+  const isChronologicalReversed = shouldReverseChronologicalTable(table);
+  const isLargeTable = table.rows.length > maxInitialRows;
+  const displayPool = isChronologicalReversed ? [...table.rows].reverse() : table.rows;
   const visibleRows = expanded ? displayPool : displayPool.slice(0, maxInitialRows);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const updateScrollHint = () => {
+      setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+    };
+    updateScrollHint();
+    el.addEventListener('scroll', updateScrollHint, { passive: true });
+    window.addEventListener('resize', updateScrollHint);
+    return () => {
+      el.removeEventListener('scroll', updateScrollHint);
+      window.removeEventListener('resize', updateScrollHint);
+    };
+  }, [table.headers.length, visibleRows.length]);
 
   return (
     <div className="space-y-2 font-sans">
-      {(table.title || isLargeChronological) && (
+      {(table.title || isLargeTable || canScrollRight) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[13px] font-semibold text-[#0E1E38] dark:text-slate-100 tracking-tight">
             {table.title || `İşlem Tablosu ${index + 1}`}
           </span>
-          <span className="text-[11px] font-mono text-slate-400">
-            {table.totalRows} satır
-            {isLargeChronological && !expanded ? ' · en güncel üstte' : ''}
-          </span>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+            {canScrollRight && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#004BFA] dark:text-blue-300 font-sans text-[10.5px] font-medium">
+                <MoveHorizontal className="w-3 h-3" />
+                <span>Sağa kaydır</span>
+              </span>
+            )}
+            <span>
+              {table.totalRows} satır
+              {isChronologicalReversed ? ' · en güncel üstte' : ''}
+            </span>
+          </div>
         </div>
       )}
 
-      <div className="w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#050B1E]">
-        <table className="w-full border-collapse text-left text-[12.5px]">
-          <thead>
-            <tr className="bg-slate-100/90 dark:bg-white/[0.05] border-b border-slate-200 dark:border-white/15">
-              {table.headers.map((header, hIdx) => (
-                <th
-                  key={hIdx}
-                  className="px-3.5 py-2.5 font-semibold text-[#0E1E38] dark:text-slate-100 align-bottom whitespace-normal break-words min-w-[96px] max-w-[210px] leading-snug text-[11.5px] border-r last:border-r-0 border-slate-200/70 dark:border-white/10"
-                >
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.08]">
-            {visibleRows.map((row, rIdx) => (
-              <tr
-                key={rIdx}
-                className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-transparent dark:even:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-white/[0.04] transition-colors"
-              >
-                {row.map((cell, cIdx) => {
-                  const numeric = isNumericLike(cell);
-                  return (
-                    <td
-                      key={cIdx}
-                      className={`px-3.5 py-2.5 align-top leading-snug border-r last:border-r-0 border-slate-100 dark:border-white/[0.06] ${
-                        numeric
-                          ? 'font-mono tabular-nums whitespace-nowrap text-right text-[#0E1E38] dark:text-slate-100 font-medium'
-                          : 'whitespace-normal break-words text-slate-800 dark:text-slate-200'
-                      }`}
-                    >
-                      {renderCellValue(cell)}
-                    </td>
-                  );
-                })}
+      <div className="relative rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#050B1E] overflow-hidden">
+        <div
+          ref={scrollContainerRef}
+          className="w-full overflow-x-auto overscroll-x-contain"
+        >
+          <table className="w-full border-collapse text-left text-[12px] sm:text-[12.5px]">
+            <thead>
+              <tr className="bg-slate-100/90 dark:bg-white/[0.05] border-b border-slate-200 dark:border-white/15">
+                {table.headers.map((header, hIdx) => (
+                  <th
+                    key={hIdx}
+                    className="px-3 py-2 font-semibold text-[#0E1E38] dark:text-slate-100 align-top whitespace-normal break-words min-w-[92px] max-w-[180px] leading-snug text-[11px] sm:text-[11.5px] border-r last:border-r-0 border-slate-200/70 dark:border-white/10"
+                  >
+                    {header}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.08]">
+              {visibleRows.map((row, rIdx) => (
+                <tr
+                  key={rIdx}
+                  className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-transparent dark:even:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-white/[0.04] transition-colors"
+                >
+                  {row.map((cell, cIdx) => {
+                    const numeric = isNumericLike(cell);
+                    return (
+                      <td
+                        key={cIdx}
+                        className={`px-3 py-2 align-top leading-snug border-r last:border-r-0 border-slate-100 dark:border-white/[0.06] ${
+                          numeric
+                            ? 'font-mono tabular-nums whitespace-nowrap text-right text-[#0E1E38] dark:text-slate-100 font-medium'
+                            : 'whitespace-normal break-words text-slate-800 dark:text-slate-200 min-w-[92px] max-w-[240px]'
+                        }`}
+                      >
+                        {renderCellValue(cell)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Sağ kenar yatay kaydırma gölgesi */}
+        {canScrollRight && (
+          <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-white/95 via-white/60 to-transparent dark:from-[#050B1E]/95 dark:via-[#050B1E]/60" />
+        )}
       </div>
 
-      {isLargeChronological && (
+      {isLargeTable && (
         <div className="flex justify-end">
           <button
             type="button"
@@ -115,7 +201,11 @@ export function SingleKapTable({
             {expanded ? (
               <>
                 <ChevronUp className="w-3.5 h-3.5" />
-                <span>Sadece En Güncel {maxInitialRows} Satırı Göster</span>
+                <span>
+                  {isChronologicalReversed
+                    ? `Sadece En Güncel ${maxInitialRows} Satırı Göster`
+                    : `İlk ${maxInitialRows} Satırı Göster`}
+                </span>
               </>
             ) : (
               <>
@@ -136,9 +226,11 @@ export function SingleKapTable({
 export function KapDocumentRenderer({
   blocks,
   maxInitialRows = 20,
+  docKey = 'doc',
 }: {
   blocks?: KapDocumentBlock[];
   maxInitialRows?: number;
+  docKey?: string;
 }) {
   if (!blocks || blocks.length === 0) return null;
 
@@ -150,7 +242,7 @@ export function KapDocumentRenderer({
         if (block.type === 'section') {
           return (
             <div
-              key={idx}
+              key={`${docKey}-sec-${idx}`}
               className="mt-5 first:mt-0 px-4 py-2 rounded-md bg-gradient-to-r from-[#02041A] via-[#0A1E5E] to-[#0E1E38] text-white text-[13px] font-semibold tracking-wide"
             >
               {block.title}
@@ -161,7 +253,7 @@ export function KapDocumentRenderer({
         if (block.type === 'kv') {
           return (
             <div
-              key={idx}
+              key={`${docKey}-kv-${idx}`}
               className="rounded-lg border border-slate-200/80 dark:border-white/10 overflow-hidden bg-white dark:bg-white/[0.02]"
             >
               <dl className="divide-y divide-slate-100 dark:divide-white/[0.06] text-[13px]">
@@ -193,8 +285,9 @@ export function KapDocumentRenderer({
         if (block.type === 'table') {
           const currentIdx = tableCounter++;
           return (
-            <div key={idx} className="pt-1">
+            <div key={`${docKey}-tbl-${idx}`} className="pt-1">
               <SingleKapTable
+                key={`${docKey}-stbl-${currentIdx}`}
                 table={{
                   title: block.title,
                   headers: block.headers,
@@ -211,7 +304,7 @@ export function KapDocumentRenderer({
         if (block.type === 'text') {
           if (block.footnote) {
             return (
-              <div key={idx} className="space-y-1 px-1 text-[12px] text-slate-500 dark:text-slate-400 italic">
+              <div key={`${docKey}-fn-${idx}`} className="space-y-1 px-1 text-[12px] text-slate-500 dark:text-slate-400 italic">
                 {block.paragraphs.map((p, pIdx) => (
                   <p key={pIdx}>{p}</p>
                 ))}
@@ -221,7 +314,7 @@ export function KapDocumentRenderer({
 
           return (
             <div
-              key={idx}
+              key={`${docKey}-txt-${idx}`}
               className="space-y-3 px-1 text-[14.5px] text-[#0E1E38] dark:text-slate-100 leading-[1.75] font-normal"
             >
               {block.paragraphs.map((p, pIdx) => (
@@ -240,6 +333,7 @@ export function KapDocumentRenderer({
 export default function KapTablesRenderer({
   tables,
   maxInitialRows = 20,
+  docKey = 'doc',
 }: KapTablesRendererProps) {
   if (!tables || tables.length === 0) return null;
 
@@ -247,7 +341,7 @@ export default function KapTablesRenderer({
     <div className="space-y-6">
       {tables.map((table, idx) => (
         <SingleKapTable
-          key={idx}
+          key={`${docKey}-tbl-${idx}`}
           table={table}
           index={idx}
           maxInitialRows={maxInitialRows}

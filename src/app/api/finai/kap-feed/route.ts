@@ -1,6 +1,10 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import { queryKapArchive, ensureKapArchiveFresh, KAP_CATEGORY_GUIDE } from '@/lib/kap-mynet-storage';
+import {
+  queryKapArchive,
+  ensureKapArchiveFreshWithStatus,
+  KAP_CATEGORY_GUIDE,
+} from '@/lib/kap-mynet-storage';
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,9 +17,10 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1', 10) || 1;
     const limit = parseInt(searchParams.get('limit') || '25', 10) || 25;
     const refresh = searchParams.get('refresh') === '1' || searchParams.get('refresh') === 'true';
+    const nocache = searchParams.get('nocache') === '1';
 
     // Kendi kendini yenileyen senkronizasyon: arşiv 10 dk+ eskiyse (veya Yenile tıklandıysa) farkı otomatik çeker
-    const didSync = await ensureKapArchiveFresh({ force: refresh });
+    const freshness = await ensureKapArchiveFreshWithStatus({ force: refresh });
 
     const result = await queryKapArchive({
       symbol,
@@ -35,15 +40,18 @@ export async function GET(request: NextRequest) {
           total: result.total,
           page: result.page,
           totalPages: result.totalPages,
-          limit,
+          limit: result.limit,
           categories: result.categories,
           categoryGuide: KAP_CATEGORY_GUIDE,
-          autoSynced: didSync,
+          autoSynced: freshness.synced,
+          refreshStatus: freshness.status,
+          cooldownRemainingSec: freshness.cooldownRemainingSec,
           archive: result.index
             ? {
                 lastSyncedAt: result.index.lastSyncedAt,
                 sinceDate: result.index.sinceDate,
-                totalCount: result.index.totalCount,
+                totalCount: result.searchableCount || result.index.totalCount,
+                totalArchivedCount: result.index.totalCount,
                 totalMaterialCount: result.index.totalMaterialCount,
                 months: result.index.months.map((m) => m.month),
               }
@@ -53,9 +61,9 @@ export async function GET(request: NextRequest) {
       {
         headers: {
           'Cache-Control':
-            refresh || didSync
+            refresh || nocache || freshness.synced
               ? 'no-store, max-age=0'
-              : 'public, s-maxage=60, stale-while-revalidate=120',
+              : 'public, s-maxage=30, stale-while-revalidate=60',
         },
       }
     );
