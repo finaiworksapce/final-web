@@ -15,4 +15,15 @@ export default defineConfig({
       },
     }),
   ],
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            chunkFileNames: "_next/static/chunks/c-[hash].js",
+          },
+        },
+      },
+    },
+  },
 });
