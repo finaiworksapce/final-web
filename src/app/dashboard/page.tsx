@@ -11,11 +11,10 @@ import { DashboardSummaryCards } from "@/components/DashboardSummaryCards";
 import { DynamicAssetAllocationContainer } from "@/components/dashboard/DynamicAssetAllocationContainer";
 import { SamplePortfolioWidget } from "@/components/dashboard/SamplePortfolioWidget";
 import { FinAiAkademiWidget } from "@/components/dashboard/FinAiAkademiWidget";
-import { MarketOverviewWidget } from "@/components/dashboard/MarketOverviewWidget";
+import { DashboardKapFeedWidget } from "@/components/dashboard/DashboardKapFeedWidget";
 import { DailyAgendaWidget } from "@/components/dashboard/DailyAgendaWidget";
 import { LatestNewsWidget } from "@/components/dashboard/LatestNewsWidget";
 import { WatchlistSummaryWidget } from "@/components/dashboard/WatchlistSummaryWidget";
-import { FinancialTicker } from "@/components/FinancialTicker";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import Link from "next/link";
 
@@ -250,12 +249,12 @@ export default function DashboardPage() {
                         <WatchlistSummaryWidget />
                     </div>
 
-                    {/* 2. İKİNCİ BÖLÜM: PİYASA GENEL GÖRÜNÜMÜ (%50) & GÜNLÜK AJANDA (%50) */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 xl:gap-5 items-stretch w-full">
-                        <div id="finai-widget-market" className="flex flex-col min-w-0">
-                            <MarketOverviewWidget />
+                    {/* 2. İKİNCİ BÖLÜM: KAP HABER AKIŞI & FAVORİ TAKİP (%58) & GÜNLÜK AJANDA (%42) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 xl:gap-6 items-stretch w-full">
+                        <div id="finai-widget-kap-feed" className="flex flex-col min-w-0 lg:col-span-7">
+                            <DashboardKapFeedWidget />
                         </div>
-                        <div id="finai-widget-agenda" className="flex flex-col min-w-0">
+                        <div id="finai-widget-agenda" className="flex flex-col min-w-0 lg:col-span-5">
                             <DailyAgendaWidget />
                         </div>
                     </div>

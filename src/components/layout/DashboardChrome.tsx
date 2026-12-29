@@ -36,6 +36,19 @@ import { useUser } from "@/components/providers/UserProvider";
 import { FinAiLogo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import {
+  NavHomeEmblem,
+  NavPortfolioEmblem,
+  NavFavoritesEmblem,
+  NavAcademyEmblem,
+  NavStocksEmblem,
+  NavSectorsEmblem,
+  NavCalendarEmblem,
+  NavNewsEmblem,
+  NavKapEmblem,
+  NavNotificationsEmblem,
+  NavSettingsEmblem,
+} from "@/components/layout/SidebarNavIcons";
 
 export interface DashboardChromeProps {
   children: React.ReactNode;
@@ -319,13 +332,13 @@ export function DashboardChrome({
 
   const menuItems = [
     {
-      icon: Home,
+      icon: NavHomeEmblem,
       label: "Ana Sayfa",
       href: "/dashboard",
       isActive: pathname === "/dashboard",
     },
     {
-      icon: PieChart,
+      icon: NavPortfolioEmblem,
       label: "Portföyüm",
       href: "/dashboard/portfolio",
       isActive:
@@ -339,13 +352,13 @@ export function DashboardChrome({
       toggleExpand: () => setIsPortfolioExpanded((prev) => !prev),
     },
     {
-      icon: Star,
+      icon: NavFavoritesEmblem,
       label: "Favorilerim",
       href: "/dashboard/favoriler",
       isActive: pathname.startsWith("/dashboard/favoriler"),
     },
     {
-      icon: GraduationCap,
+      icon: NavAcademyEmblem,
       label: "FinAi Akademi",
       href: "/akademi",
       isActive:
@@ -354,7 +367,7 @@ export function DashboardChrome({
         pathname.startsWith("/dashboard/academy"),
     },
     {
-      icon: LayoutGrid,
+      icon: NavStocksEmblem,
       label: "Hisseler",
       href: "/varlik",
       isActive:
@@ -364,7 +377,7 @@ export function DashboardChrome({
         pathname.startsWith("/dashboard/varlik"),
     },
     {
-      icon: Layers,
+      icon: NavSectorsEmblem,
       label: "Sektörler",
       href: "/sektorler",
       isActive:
@@ -373,7 +386,7 @@ export function DashboardChrome({
         pathname.startsWith("/varlik/sektor"),
     },
     {
-      icon: Calendar,
+      icon: NavCalendarEmblem,
       label: "Takvim",
       href: "/takvim",
       isActive:
@@ -385,26 +398,26 @@ export function DashboardChrome({
       toggleExpand: () => setIsCalendarExpanded((prev) => !prev),
     },
     {
-      icon: Newspaper,
+      icon: NavNewsEmblem,
       label: "Haberler",
       href: "/haberler",
       isActive:
         pathname.startsWith("/haberler") || pathname.startsWith("/dashboard/news"),
     },
     {
-      icon: FileText,
+      icon: NavKapEmblem,
       label: "KAP Akışı",
       href: "/kap-haberleri",
       isActive: pathname.startsWith("/kap-haberleri"),
     },
     {
-      icon: Bell,
+      icon: NavNotificationsEmblem,
       label: "Bildirimler",
       href: "/dashboard/notifications",
       isActive: pathname.startsWith("/dashboard/notifications"),
     },
     {
-      icon: Settings,
+      icon: NavSettingsEmblem,
       label: "Ayarlar",
       href: "/dashboard/settings",
       isActive:

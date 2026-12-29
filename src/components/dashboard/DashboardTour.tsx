@@ -95,10 +95,10 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         placement: "left",
       },
       {
-        element: "#finai-widget-market",
-        title: "Piyasa Genel Görünümü & Canlı Grafikler",
+        element: "#finai-widget-kap-feed",
+        title: "Canlı KAP Akışı & Favori Takip",
         description:
-          "Borsa İstanbul endeksinin yanı sıra bu alandaki grafikten en popüler varlıklar olan Gram Altın, Gümüş, Döviz Kurları ve Bitcoin gibi grafiklere hızlıca bakabilirsin. Sekmeler arasında geçiş yaparak canlı fiyat hareketlerini ve teknik grafikleri anında inceleyebilirsin. Kendi yatırımlarının performansını genel piyasa trendleriyle kıyaslamak için en pratik izleme alanındır.",
+          "Borsa İstanbul şirketlerinin resmi KAP bildirimlerini canlı olarak buradan izleyebilir, portföyündeki veya favorilere eklediğin hisselerin kritik açıklamalarını anında okuyabilirsin. Herhangi bir bildirime tıkladığında resmi metin ve tablolar doğrudan açılır.",
         placement: "right",
       },
       {
@@ -137,10 +137,10 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
         placement: "bottom",
       },
       {
-        element: "#finai-widget-market",
-        title: "Piyasa Genel Görünümü & Canlı Grafikler",
+        element: "#finai-widget-kap-feed",
+        title: "Canlı KAP Akışı & Favori Takip",
         description:
-          "Borsa İstanbul endeksinin yanı sıra bu alandaki grafikten en popüler varlıklar olan Gram Altın, Gümüş, Döviz Kurları ve Bitcoin gibi grafiklere hızlıca bakabilirsin. Sekmeler arasında geçiş yaparak canlı fiyat hareketlerini ve teknik grafikleri anında inceleyebilirsin. Kendi yatırımlarının performansını genel piyasa trendleriyle kıyaslamak için en pratik izleme alanındır.",
+          "Borsa İstanbul şirketlerinin resmi KAP bildirimlerini canlı olarak buradan izleyebilir, portföyündeki veya favorilere eklediğin hisselerin kritik açıklamalarını anında okuyabilirsin. Herhangi bir bildirime tıkladığında resmi metin ve tablolar doğrudan açılır.",
         placement: "right",
       },
       {
