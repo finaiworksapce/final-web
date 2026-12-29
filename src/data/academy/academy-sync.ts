@@ -58,9 +58,91 @@ export const LESSON_2_DONE_KEY = 'finai_lesson_2_completed';
 export const LESSON_2_ALT_DONE_KEY = 'finai_academy_1_2_completed';
 export const NEGOTIATED_KEY = 'finai_negotiated_items_v2';
 
+export type DebtClassification = 'good' | 'gray' | 'bad';
+export type PayoffStrategy = 'avalanche' | 'snowball' | 'debt_free';
+
+export interface ActiveDebtItem {
+  id: string;
+  name: string;
+  balance: number;
+  monthlyPayment: number;
+  /** Aylık akdi faiz yüzdesi (örn. 4.25 -> %4,25). Efektif maliyet TR'de ×1,30 (KKDF+BSMV) ile hesaplanır. */
+  monthlyNominalRate: number;
+  /** Hafta 1-3 giderlerinde zaten kayıtlıysa true (Hafta 5+ hesaplarında çift sayımı engeller). */
+  includedInWeek3Budget: boolean;
+  sourceExpenseId?: string;
+}
+
+export interface SavedWeek4DebtProfile {
+  version: 1;
+  updatedAt: string;
+  upstreamFingerprint: string;
+  /** Kullanıcının 6 senaryo kartındaki sınıflandırma seçimleri */
+  cardChoices: Record<string, DebtClassification>;
+  /** 6 karttaki borç okuryazarlığı röntgen puanı (0-100) */
+  xrayScore: number;
+  /** Kullanıcının seçtiği referans yıllık enflasyon oranı (örn. 38 -> %38) */
+  inflationRefPct: number;
+  /** Aktif borcu var mı? (İleriki haftalardan da canlı değiştirilebilir) */
+  hasActiveDebt: boolean;
+  /** Aktif borç listesi */
+  activeDebts: ActiveDebtItem[];
+  /** Seçili güvenli taksit / gelir tavan yüzdesi (varsayılan 30 -> %30) */
+  safeDebtCeilingPct: number;
+  /** Seçili borç çıkış stratejisi */
+  preferredPayoffStrategy: PayoffStrategy;
+  /** Borçsuz kullanıcılar için onaylanan kırmızı çizgiler */
+  acceptedRedLines: boolean;
+  isCompleted: boolean;
+}
+
+export interface EffectiveFinancialProfile {
+  source: 'week3' | 'week2' | 'week1' | 'default';
+  totalIncome: number;
+  baseMandatoryFloor: number;
+  extraMonthlyDebtNotInBudget: number;
+  /** Çift sayım korumalı gerçek aylık zorunlu gider tabanı (Hafta 5 Acil Durum Fonu'nun doğrudan girdisi) */
+  effectiveMandatoryFloor: number;
+  targetInvestMonthly: number;
+  targetWantsAmount: number;
+  /** Yeni eklenen bütçe dışı borçlar düşüldükten sonra kalan serbest yatırım kapasitesi */
+  effectiveInvestCapacity: number;
+  hasActiveDebt: boolean;
+  activeDebts: ActiveDebtItem[];
+  totalMonthlyDebtBurden: number;
+  totalDebtBalance: number;
+  debtToIncomePct: number;
+  /** Herhangi bir aktif borçta efektif aylık faiz >= %3.0 (yüksek faizli borç bayrağı — SEC kuralı) */
+  hasHighInterestDebt: boolean;
+  safeDebtCeilingPct: number;
+  safeDebtCeilingAmount: number;
+  preferredPayoffStrategy: PayoffStrategy;
+  upstreamFingerprint: string;
+  hasUpstreamDrift: boolean;
+  detectedBudgetDebtExpenses: AcademyCashItem[];
+  debtProfile: SavedWeek4DebtProfile | null;
+}
+
+export interface PayoffSimulationResult {
+  months: number;
+  totalInterestPaid: number;
+  totalPaid: number;
+  payoffOrder: string[];
+  cappedAtMax: boolean;
+}
+
+/** Türkiye'de bireysel kredilerde KKDF (%15) + BSMV (%15) efektif faiz çarpanı (TBB / Dr. Ferudun Kaya) */
+export const TR_DEBT_TAX_MULTIPLIER = 1.3;
+
+export const ACADEMY_PROFILE_UPDATED_EVENT = 'finai:academy-profile-updated';
+
 export const LESSON_3_BUDGET_KEY = 'finai_academy_1_3_budget';
 export const LESSON_3_DONE_KEY = 'finai_lesson_3_completed';
 export const LESSON_3_ALT_DONE_KEY = 'finai_academy_1_3_completed';
+
+export const LESSON_4_DEBT_KEY = 'finai_academy_1_4_debt_profile';
+export const LESSON_4_DONE_KEY = 'finai_lesson_4_completed';
+export const LESSON_4_ALT_DONE_KEY = 'finai_academy_1_4_completed';
 
 const DEFAULT_INCOMES: AcademyCashItem[] = [
   { id: 'inc-1', name: 'Aylık Maaş / Ana Gelir', amount: 35000 },
@@ -450,6 +532,404 @@ export function persistWeek3Budget(
       // ignore network error
     }
   }
+
+  notifyAcademyProfileUpdated('week3');
+}
+
+export function notifyAcademyProfileUpdated(scope: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(ACADEMY_PROFILE_UPDATED_EVENT, {
+        detail: { scope, timestamp: Date.now() },
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+export function calculateEffectiveMonthlyRate(
+  monthlyNominalRatePct: number,
+  includeTrTaxes = true
+): number {
+  const clean = Math.max(0, Number(monthlyNominalRatePct) || 0);
+  const raw = includeTrTaxes ? clean * TR_DEBT_TAX_MULTIPLIER : clean;
+  return Math.round(raw * 100) / 100;
+}
+
+export function calculateAnnualCompoundRate(monthlyEffectiveRatePct: number): number {
+  const r = Math.max(0, Number(monthlyEffectiveRatePct) || 0) / 100;
+  return Math.round((Math.pow(1 + r, 12) - 1) * 1000) / 10;
+}
+
+/** Kesin Fisher Denklemi: r_reel = ((1 + r_nominal) / (1 + enflasyon)) - 1 */
+export function calculateRealAnnualRate(
+  annualNominalPct: number,
+  annualInflationPct: number
+): number {
+  const rNom = (Number(annualNominalPct) || 0) / 100;
+  const inf = Math.max(-0.99, (Number(annualInflationPct) || 0) / 100);
+  const real = (1 + rNom) / (1 + inf) - 1;
+  return Math.round(real * 1000) / 10;
+}
+
+/**
+ * Çığ (Avalanche — en yüksek efektif faiz) veya Kartopu (Snowball — en küçük bakiye)
+ * yöntemine göre aylık bileşik borç kapanış simülasyonu (McAllister 2018 / Gal & McShane 2012).
+ */
+export function simulateDebtPayoff(
+  debts: ActiveDebtItem[],
+  extraMonthlyBudget: number,
+  strategy: 'avalanche' | 'snowball'
+): PayoffSimulationResult {
+  const valid = debts
+    .filter((d) => (Number(d.balance) || 0) > 0)
+    .map((d) => ({
+      id: d.id,
+      name: d.name || 'Borç',
+      balance: Math.max(0, Number(d.balance) || 0),
+      minPayment: Math.max(100, Number(d.monthlyPayment) || 0),
+      effMonthlyRate: calculateEffectiveMonthlyRate(d.monthlyNominalRate, true) / 100,
+    }));
+
+  if (valid.length === 0) {
+    return { months: 0, totalInterestPaid: 0, totalPaid: 0, payoffOrder: [], cappedAtMax: false };
+  }
+
+  // Sıralama: Avalanche = en yüksek efektif faiz önce; Snowball = en küçük bakiye önce
+  const ordered = [...valid].sort((a, b) => {
+    if (strategy === 'avalanche') {
+      if (b.effMonthlyRate !== a.effMonthlyRate) return b.effMonthlyRate - a.effMonthlyRate;
+      return a.balance - b.balance;
+    }
+    if (a.balance !== b.balance) return a.balance - b.balance;
+    return b.effMonthlyRate - a.effMonthlyRate;
+  });
+
+  const baseMonthlyPool =
+    ordered.reduce((sum, d) => sum + d.minPayment, 0) + Math.max(0, Number(extraMonthlyBudget) || 0);
+
+  const MAX_MONTHS = 180;
+  let months = 0;
+  let totalInterestPaid = 0;
+  let totalPaid = 0;
+  const payoffOrder: string[] = [];
+
+  while (ordered.some((d) => d.balance > 0.5) && months < MAX_MONTHS) {
+    months += 1;
+
+    // 1. Aylık efektif faiz tahakkuku
+    for (const d of ordered) {
+      if (d.balance <= 0) continue;
+      const interest = d.balance * d.effMonthlyRate;
+      d.balance += interest;
+      totalInterestPaid += interest;
+    }
+
+    // 2. Önce her aktif borcun asgari/sabit taksiti ödenir
+    let remainingPool = baseMonthlyPool;
+    for (const d of ordered) {
+      if (d.balance <= 0 || remainingPool <= 0) continue;
+      const pay = Math.min(d.balance, d.minPayment, remainingPool);
+      d.balance -= pay;
+      remainingPool -= pay;
+      totalPaid += pay;
+      if (d.balance <= 0.5) {
+        d.balance = 0;
+        if (!payoffOrder.includes(d.name)) payoffOrder.push(d.name);
+      }
+    }
+
+    // 3. Kalan ekstra nakit (ve kapanan borçlardan devreden taksitler) öncelikli borca aktarılır
+    for (const d of ordered) {
+      if (d.balance <= 0 || remainingPool <= 0) continue;
+      const extraPay = Math.min(d.balance, remainingPool);
+      d.balance -= extraPay;
+      remainingPool -= extraPay;
+      totalPaid += extraPay;
+      if (d.balance <= 0.5) {
+        d.balance = 0;
+        if (!payoffOrder.includes(d.name)) payoffOrder.push(d.name);
+      }
+    }
+  }
+
+  const cappedAtMax = ordered.some((d) => d.balance > 0.5);
+
+  return {
+    months,
+    totalInterestPaid: Math.round(totalInterestPaid),
+    totalPaid: Math.round(totalPaid),
+    payoffOrder,
+    cappedAtMax,
+  };
+}
+
+export function detectDebtExpensesFromBudget(expenses: AcademyCashItem[]): AcademyCashItem[] {
+  return expenses.filter((e) =>
+    /kredi|borç|taksit|kmh|kartı|mortgage|konut kredisi|taşıt kredisi/i.test(e.name || '')
+  );
+}
+
+function sanitizeActiveDebts(raw: unknown): ActiveDebtItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 15)
+    .map((item: any, idx: number) => ({
+      id: String(item?.id || `debt-${idx}`),
+      name: String(item?.name || 'Kredi / Borç').slice(0, 80),
+      balance: Math.max(0, Math.round(Number(item?.balance) || 0)),
+      monthlyPayment: Math.max(0, Math.round(Number(item?.monthlyPayment) || 0)),
+      monthlyNominalRate: Math.max(0, Math.min(25, Number(item?.monthlyNominalRate) || 0)),
+      includedInWeek3Budget: Boolean(item?.includedInWeek3Budget),
+      sourceExpenseId: item?.sourceExpenseId ? String(item.sourceExpenseId) : undefined,
+    }))
+    .filter((d) => d.balance > 0 || d.monthlyPayment > 0 || d.name.trim().length > 0);
+}
+
+export function loadSavedWeek4DebtProfile(
+  userId?: string | null,
+  userMeta?: Record<string, any> | null
+): SavedWeek4DebtProfile | null {
+  if (typeof window === 'undefined') return null;
+
+  const normalize = (parsed: any): SavedWeek4DebtProfile | null => {
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (typeof parsed.hasActiveDebt !== 'boolean' && !parsed.cardChoices) return null;
+    const activeDebts = sanitizeActiveDebts(parsed.activeDebts);
+    const hasActiveDebt = Boolean(parsed.hasActiveDebt);
+    const rawStrategy = parsed.preferredPayoffStrategy;
+    const preferredPayoffStrategy: PayoffStrategy =
+      rawStrategy === 'avalanche' || rawStrategy === 'snowball' || rawStrategy === 'debt_free'
+        ? rawStrategy
+        : hasActiveDebt
+        ? 'avalanche'
+        : 'debt_free';
+
+    return {
+      version: 1,
+      updatedAt: String(parsed.updatedAt || new Date().toISOString()),
+      upstreamFingerprint: String(parsed.upstreamFingerprint || ''),
+      cardChoices:
+        parsed.cardChoices && typeof parsed.cardChoices === 'object' ? parsed.cardChoices : {},
+      xrayScore: Math.max(0, Math.min(100, Math.round(Number(parsed.xrayScore) || 0))),
+      inflationRefPct: Math.max(5, Math.min(120, Math.round(Number(parsed.inflationRefPct) || 38))),
+      hasActiveDebt,
+      activeDebts,
+      safeDebtCeilingPct: Math.max(
+        10,
+        Math.min(45, Math.round(Number(parsed.safeDebtCeilingPct) || 30))
+      ),
+      preferredPayoffStrategy,
+      acceptedRedLines: Boolean(parsed.acceptedRedLines),
+      isCompleted: Boolean(parsed.isCompleted),
+    };
+  };
+
+  try {
+    const raw = readScopedStorage(LESSON_4_DEBT_KEY, userId);
+    if (raw) {
+      const normalized = normalize(JSON.parse(raw));
+      if (normalized) return normalized;
+    }
+  } catch {
+    // ignore malformed storage
+  }
+
+  if (userMeta?.academy_lesson_4_debt_profile) {
+    return normalize(userMeta.academy_lesson_4_debt_profile);
+  }
+
+  return null;
+}
+
+export function persistWeek4DebtProfile(
+  profile: SavedWeek4DebtProfile,
+  userId?: string | null
+): void {
+  if (typeof window === 'undefined') return;
+
+  const cleanProfile: SavedWeek4DebtProfile = {
+    ...profile,
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    activeDebts: sanitizeActiveDebts(profile.activeDebts),
+    preferredPayoffStrategy: profile.hasActiveDebt
+      ? profile.preferredPayoffStrategy === 'debt_free'
+        ? 'avalanche'
+        : profile.preferredPayoffStrategy
+      : 'debt_free',
+  };
+
+  try {
+    writeScopedStorage(LESSON_4_DEBT_KEY, JSON.stringify(cleanProfile), userId);
+    if (cleanProfile.isCompleted) {
+      writeScopedStorage(LESSON_4_DONE_KEY, 'true', userId);
+      writeScopedStorage(LESSON_4_ALT_DONE_KEY, 'true', userId);
+    } else {
+      removeScopedStorage(LESSON_4_DONE_KEY, userId);
+      removeScopedStorage(LESSON_4_ALT_DONE_KEY, userId);
+    }
+  } catch (err) {
+    console.warn('Week 4 localStorage save error:', err);
+  }
+
+  if (userId) {
+    try {
+      // JWT metadata boyutunu düşük tutmak için kompakt borç profili özeti
+      const compactDebtProfile = {
+        version: cleanProfile.version,
+        updatedAt: cleanProfile.updatedAt,
+        upstreamFingerprint: cleanProfile.upstreamFingerprint,
+        cardChoices: cleanProfile.cardChoices,
+        xrayScore: cleanProfile.xrayScore,
+        inflationRefPct: cleanProfile.inflationRefPct,
+        hasActiveDebt: cleanProfile.hasActiveDebt,
+        activeDebts: cleanProfile.activeDebts.slice(0, 8),
+        safeDebtCeilingPct: cleanProfile.safeDebtCeilingPct,
+        preferredPayoffStrategy: cleanProfile.preferredPayoffStrategy,
+        acceptedRedLines: cleanProfile.acceptedRedLines,
+        isCompleted: cleanProfile.isCompleted,
+      };
+      supabase.auth
+        .updateUser({
+          data: {
+            academy_lesson_4_debt_profile: compactDebtProfile,
+            academy_lesson_4_completed: cleanProfile.isCompleted,
+          },
+        })
+        .catch(() => {});
+    } catch {
+      // ignore network error
+    }
+  }
+
+  notifyAcademyProfileUpdated('week4');
+}
+
+/**
+ * Hafta 4–12 arasındaki tüm haftaların tekil doğruluk kaynağı (Single Source of Truth).
+ * Hafta 1–3 gelir/gider verisi ile Hafta 4+ canlı borç profilini birleştirir,
+ * çift sayımı engeller ve upstream değişikliklerini (drift) otomatik yakalar.
+ */
+export function computeEffectiveFinancialProfile(
+  userId?: string | null,
+  userMeta?: Record<string, any> | null
+): EffectiveFinancialProfile {
+  const upstream = loadUpstreamBudgetSnapshot(userId, userMeta);
+  const savedW3 = loadSavedWeek3Budget(userId, userMeta);
+  const savedW4 = loadSavedWeek4DebtProfile(userId, userMeta);
+
+  // En güncel gelir/gider kaynağı
+  const useW3 = Boolean(savedW3 && Array.isArray(savedW3.incomes) && savedW3.incomes.length > 0);
+  const activeIncomes = useW3 ? savedW3!.incomes : upstream.incomes;
+  const activeExpenses = useW3 ? savedW3!.expenses : upstream.expenses;
+  const currentFingerprint = buildBudgetFingerprint(activeIncomes, activeExpenses);
+  const source: 'week3' | 'week2' | 'week1' | 'default' = useW3 ? 'week3' : upstream.source;
+
+  const totalIncome = activeIncomes.reduce((s, i) => s + Math.max(0, Number(i.amount) || 0), 0);
+
+  let baseMandatoryFloor = 0;
+  let targetInvestMonthly = 0;
+  let targetWantsAmount = 0;
+
+  if (useW3 && savedW3) {
+    baseMandatoryFloor = Math.max(0, Number(savedW3.mandatoryFloorAmount) || 0);
+    targetInvestMonthly = Math.max(0, Number(savedW3.targetInvestMonthly) || 0);
+    targetWantsAmount = Math.max(0, Number(savedW3.targetWantsAmount) || 0);
+  } else {
+    for (const exp of activeExpenses) {
+      if (detectDefaultBucket(exp.name) === 'needs') {
+        baseMandatoryFloor += Math.max(0, Number(exp.amount) || 0);
+      } else {
+        targetWantsAmount += Math.max(0, Number(exp.amount) || 0);
+      }
+    }
+    targetInvestMonthly = Math.max(0, totalIncome - baseMandatoryFloor - targetWantsAmount);
+  }
+
+  const detectedBudgetDebtExpenses = detectDebtExpensesFromBudget(activeExpenses);
+
+  const hasActiveDebt = savedW4 ? savedW4.hasActiveDebt : detectedBudgetDebtExpenses.length > 0;
+  const activeDebts: ActiveDebtItem[] = savedW4
+    ? savedW4.hasActiveDebt
+      ? savedW4.activeDebts
+      : []
+    : detectedBudgetDebtExpenses.map((exp, idx) => ({
+        id: `auto-debt-${idx}`,
+        name: exp.name,
+        balance: Math.round(exp.amount * 12),
+        monthlyPayment: exp.amount,
+        monthlyNominalRate: 4.25,
+        includedInWeek3Budget: true,
+        sourceExpenseId: exp.id,
+      }));
+
+  // Çift sayım koruması: sadece Hafta 3 bütçesinde OLMAYAN yeni borç taksitleri zorunlu tabana eklenir
+  const extraMonthlyDebtNotInBudget = activeDebts
+    .filter((d) => !d.includedInWeek3Budget)
+    .reduce((s, d) => s + Math.max(0, Number(d.monthlyPayment) || 0), 0);
+
+  const totalMonthlyDebtBurden = activeDebts.reduce(
+    (s, d) => s + Math.max(0, Number(d.monthlyPayment) || 0),
+    0
+  );
+  const totalDebtBalance = activeDebts.reduce(
+    (s, d) => s + Math.max(0, Number(d.balance) || 0),
+    0
+  );
+
+  const effectiveMandatoryFloor = baseMandatoryFloor + extraMonthlyDebtNotInBudget;
+  const effectiveInvestCapacity = Math.max(0, targetInvestMonthly - extraMonthlyDebtNotInBudget);
+  const debtToIncomePct =
+    totalIncome > 0 ? Math.round((totalMonthlyDebtBurden / totalIncome) * 100) : 0;
+
+  const hasHighInterestDebt =
+    hasActiveDebt &&
+    activeDebts.some(
+      (d) =>
+        d.balance > 0 &&
+        calculateEffectiveMonthlyRate(d.monthlyNominalRate, true) >= 3.0
+    );
+
+  const safeDebtCeilingPct = savedW4?.safeDebtCeilingPct ?? 30;
+  const safeDebtCeilingAmount = Math.round((totalIncome * safeDebtCeilingPct) / 100);
+  const preferredPayoffStrategy: PayoffStrategy = savedW4
+    ? savedW4.preferredPayoffStrategy
+    : hasActiveDebt
+    ? 'avalanche'
+    : 'debt_free';
+
+  const hasUpstreamDrift = Boolean(
+    savedW4 &&
+      savedW4.upstreamFingerprint &&
+      savedW4.upstreamFingerprint !== currentFingerprint
+  );
+
+  return {
+    source,
+    totalIncome,
+    baseMandatoryFloor,
+    extraMonthlyDebtNotInBudget,
+    effectiveMandatoryFloor,
+    targetInvestMonthly,
+    targetWantsAmount,
+    effectiveInvestCapacity,
+    hasActiveDebt,
+    activeDebts,
+    totalMonthlyDebtBurden,
+    totalDebtBalance,
+    debtToIncomePct,
+    hasHighInterestDebt,
+    safeDebtCeilingPct,
+    safeDebtCeilingAmount,
+    preferredPayoffStrategy,
+    upstreamFingerprint: currentFingerprint,
+    hasUpstreamDrift,
+    detectedBudgetDebtExpenses,
+    debtProfile: savedW4,
+  };
 }
 
 export function syncLesson1ToSupabase(
@@ -458,6 +938,7 @@ export function syncLesson1ToSupabase(
   isCompleted: boolean,
   userId?: string | null
 ): void {
+  notifyAcademyProfileUpdated('week1');
   if (!userId) return;
   try {
     const compactIncomes = incomes.slice(0, 20).map((i) => ({
@@ -551,21 +1032,38 @@ export function getAcademyProgressSnapshot(
     p3 = 50;
   }
 
+  // Hafta 4 (1-4) — Canlı Borç Profili & Röntgen İlerlemesi
+  const savedW4 = loadSavedWeek4DebtProfile(userId, meta);
+  const l4Done =
+    readScopedStorage(LESSON_4_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_4_ALT_DONE_KEY, userId) === 'true' ||
+    meta.academy_lesson_4_completed === true ||
+    savedW4?.isCompleted === true;
+  let p4 = l4Done ? 100 : 0;
+  if (!l4Done && savedW4) {
+    const answeredCount = Object.keys(savedW4.cardChoices || {}).length;
+    if (answeredCount > 0) {
+      p4 = Math.min(90, Math.max(15, Math.round((answeredCount / 6) * 85)));
+    }
+  }
+
   const completedTopics: Record<string, boolean> = {
     '1-1': l1Done,
     '1-2': l2Done,
     '1-3': l3Done,
+    '1-4': l4Done,
   };
 
   const topicProgress: Record<string, number> = {
     '1-1': p1,
     '1-2': p2,
     '1-3': p3,
+    '1-4': p4,
   };
 
-  // Gelecek haftalar (1-4 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
+  // Gelecek haftalar (1-5 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
   for (const topic of UNIT_1_CONFIG.topics) {
-    if (topic.weekNumber <= 3) continue;
+    if (topic.weekNumber <= 4) continue;
     const wk = topic.weekNumber;
     const idSlug = topic.id.replace('-', '_');
     const isDone =

@@ -15,7 +15,9 @@ import { UNIT_1_CONFIG, getLessonContent, getAcademyTopicById } from "@/data/aca
 import { CashFlowSimulator } from "@/components/academy/CashFlowSimulator";
 import { ExpenseNegotiator } from "@/components/academy/ExpenseNegotiator";
 import { BudgetRuleBalancer } from "@/components/academy/BudgetRuleBalancer";
+import { DebtXRayTable } from "@/components/academy/DebtXRayTable";
 import {
+  ACADEMY_PROFILE_UPDATED_EVENT,
   getAcademyProgressSnapshot,
   getFocusWidgetState,
 } from "@/data/academy/academy-sync";
@@ -53,15 +55,28 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   const [topicProgress, setTopicProgress] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    try {
-      if (typeof window !== "undefined") {
-        const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || {};
-        const snapshot = getAcademyProgressSnapshot(userCtx?.user?.id, userMeta);
-        setCompletedTopics(snapshot.completedTopics);
-        setTopicProgress(snapshot.topicProgress);
-      }
-    } catch {}
-  }, [userCtx?.user?.id, selectedTopicId, isSimulatorOpen]);
+    const syncSnapshot = () => {
+      try {
+        if (typeof window !== "undefined") {
+          const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || {};
+          const snapshot = getAcademyProgressSnapshot(userCtx?.user?.id, userMeta);
+          setCompletedTopics(snapshot.completedTopics);
+          setTopicProgress(snapshot.topicProgress);
+        }
+      } catch {}
+    };
+
+    syncSnapshot();
+
+    if (typeof window !== "undefined") {
+      window.addEventListener(ACADEMY_PROFILE_UPDATED_EVENT, syncSnapshot);
+      window.addEventListener("storage", syncSnapshot);
+      return () => {
+        window.removeEventListener(ACADEMY_PROFILE_UPDATED_EVENT, syncSnapshot);
+        window.removeEventListener("storage", syncSnapshot);
+      };
+    }
+  }, [userCtx?.user?.id, userCtx?.user?.user_metadata, userCtx?.userMetadata, selectedTopicId, isSimulatorOpen]);
 
   const focusWidget = useMemo(
     () => getFocusWidgetState(completedTopics),
@@ -501,7 +516,9 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
             ) : (
               /* FAZ 2: SAF UYGULAMA MASASI */
               <div className="flex-1 flex flex-col space-y-6 animate-in fade-in duration-300 w-full">
-                {selectedTopicId === "1-3" ? (
+                {selectedTopicId === "1-4" ? (
+                  <DebtXRayTable />
+                ) : selectedTopicId === "1-3" ? (
                   <BudgetRuleBalancer />
                 ) : selectedTopicId === "1-2" ? (
                   <ExpenseNegotiator />

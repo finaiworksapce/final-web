@@ -29,6 +29,7 @@ import {
   compactNegotiatedItemsForMetadata,
   getNextActiveTopic,
   loadLesson1Cashflow,
+  notifyAcademyProfileUpdated,
   readScopedStorage,
   removeScopedStorage,
   writeScopedStorage,
@@ -156,6 +157,8 @@ export function ExpenseNegotiator() {
     } catch (err) {
       console.warn('Supabase sync error:', err);
     }
+
+    notifyAcademyProfileUpdated('week2');
   };
 
   // 1. Hafta Verisini veya Varsayılanları Yükle
