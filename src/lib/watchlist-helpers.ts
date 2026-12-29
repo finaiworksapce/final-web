@@ -240,3 +240,86 @@ export function formatCompactNumber(value: number | null | undefined): string {
   if (abs >= 1e3) return `${(value / 1e3).toFixed(1)} B₺`;
   return `${value.toFixed(0)} ₺`;
 }
+
+export interface SectorSimulationResult {
+  sectorName: string;
+  beforeWeightPct: number;
+  afterWeightPct: number;
+  deltaPct: number;
+  statusAfter: 'diversifies' | 'balanced' | 'concentrated';
+  summary: string;
+}
+
+export function computeSimulatedSectorWeight(
+  symbol: string,
+  buyAmountTry: number,
+  myAssets: Asset[] = [],
+  prices: Record<string, number> = {}
+): SectorSimulationResult {
+  const cleanSym = normalizeBistSymbol(symbol);
+  const sectorName = getCanonicalSector(cleanSym)?.name || 'Borsa İstanbul';
+
+  const activeNonCash = (myAssets || []).filter((a) => {
+    const qty = Number(a.quantity) || 0;
+    const sym = normalizeBistSymbol(a.symbol || '');
+    return qty > 0 && a.type !== 'CASH' && sym !== 'NAKİT' && sym !== 'TRY_CASH';
+  });
+
+  let totalValue = 0;
+  let sameSectorValue = 0;
+
+  for (const asset of activeNonCash) {
+    const sym = normalizeBistSymbol(asset.symbol || '');
+    const qty = Number(asset.quantity) || 0;
+    const unitPrice =
+      prices[sym] ??
+      prices[`${sym}.IS`] ??
+      prices[asset.symbol] ??
+      Number(asset.avgCost) ??
+      0;
+    const val = qty * unitPrice;
+    if (val <= 0) continue;
+    totalValue += val;
+    if (getCanonicalSector(sym)?.name === sectorName) {
+      sameSectorValue += val;
+    }
+  }
+
+  const addAmt = Math.max(0, Number.isFinite(buyAmountTry) ? buyAmountTry : 0);
+  const beforeWeightPct = totalValue > 0 ? (sameSectorValue / totalValue) * 100 : 0;
+  const newTotal = totalValue + addAmt;
+  const afterWeightPct = newTotal > 0 ? ((sameSectorValue + addAmt) / newTotal) * 100 : 0;
+  const deltaPct = afterWeightPct - beforeWeightPct;
+
+  const statusAfter: SectorSimulationResult['statusAfter'] =
+    afterWeightPct >= 30 ? 'concentrated' : beforeWeightPct === 0 ? 'diversifies' : 'balanced';
+
+  let summary = '';
+  if (totalValue === 0) {
+    summary = `Bu alım portföyünüzdeki ilk hisse pozisyonu olacak (${sectorName}).`;
+  } else if (statusAfter === 'concentrated') {
+    summary = `Dikkat: ${sectorName} sektör ağırlığı %${beforeWeightPct.toFixed(1)} → %${afterWeightPct.toFixed(1)} seviyesine çıkar (yüksek yoğunlaşma).`;
+  } else if (beforeWeightPct === 0) {
+    summary = `Harika çeşitlendirme: ${sectorName} sektörüne ilk kez %${afterWeightPct.toFixed(1)} ağırlıkla giriş yapacaksınız.`;
+  } else {
+    summary = `${sectorName} sektör ağırlığı %${beforeWeightPct.toFixed(1)} → %${afterWeightPct.toFixed(1)} olur (dengeli aralık).`;
+  }
+
+  return {
+    sectorName,
+    beforeWeightPct: parseFloat(beforeWeightPct.toFixed(1)),
+    afterWeightPct: parseFloat(afterWeightPct.toFixed(1)),
+    deltaPct: parseFloat(deltaPct.toFixed(1)),
+    statusAfter,
+    summary,
+  };
+}
+
+export function formatDaysTracked(createdAt: string): string {
+  const createdMs = new Date(createdAt).getTime();
+  if (!Number.isFinite(createdMs)) return 'Yeni';
+  const days = Math.max(0, Math.floor((Date.now() - createdMs) / (1000 * 60 * 60 * 24)));
+  if (days === 0) return 'Bugün eklendi';
+  if (days === 1) return '1 gündür takipte';
+  return `${days} gündür takipte`;
+}

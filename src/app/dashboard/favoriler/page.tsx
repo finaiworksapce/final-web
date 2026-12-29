@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { WatchlistPageClient } from '@/components/watchlist/WatchlistPageClient';
 
@@ -8,5 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default function FavorilerPage() {
-  return <WatchlistPageClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#004BFA]" />
+        </div>
+      }
+    >
+      <WatchlistPageClient />
+    </Suspense>
+  );
 }

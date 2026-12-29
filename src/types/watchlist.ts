@@ -87,12 +87,19 @@ export interface WatchlistNewsItem {
   impact: 'critical' | 'high' | 'medium';
 }
 
+export interface Xu100Benchmark {
+  price: number | null;
+  changePercent: number | null;
+}
+
 export interface WatchlistIntelligenceResponse {
   success: boolean;
   quotes: Record<string, WatchlistMarketQuote>;
+  xu100?: Xu100Benchmark | null;
+  quoteSourceOk?: boolean;
   kapItems: MynetKapItem[];
-  calendarEvents: WatchlistCalendarEvent[];
-  newsItems: WatchlistNewsItem[];
+  calendarEvents?: WatchlistCalendarEvent[];
+  newsItems?: WatchlistNewsItem[];
   fetchedAt: string;
 }
 

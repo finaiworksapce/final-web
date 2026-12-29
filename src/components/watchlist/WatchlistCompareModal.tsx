@@ -361,10 +361,10 @@ export function WatchlistCompareModal({
         {/* Body */}
         <div className="flex-1 overflow-auto p-3 sm:p-5">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse min-w-[520px]">
+            <table className="w-full border-collapse min-w-[540px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800">
-                  <th className="py-3 px-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 w-[180px]">
+                  <th className="py-3 px-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 w-[145px] sm:w-[180px] sticky left-0 z-10 bg-white dark:bg-[#0B1228] border-r border-slate-200/70 dark:border-slate-800">
                     Kriter
                   </th>
                   {candidates.map((c, idx) => (
@@ -402,7 +402,7 @@ export function WatchlistCompareModal({
                       key={row.label}
                       className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                     >
-                      <td className="py-3 px-3 text-left">
+                      <td className="py-3 px-3 text-left sticky left-0 z-10 bg-white dark:bg-[#0B1228] border-r border-slate-200/70 dark:border-slate-800">
                         <div className="text-xs font-semibold text-[#040989] dark:text-slate-200">
                           {row.label}
                         </div>
@@ -439,7 +439,9 @@ export function WatchlistCompareModal({
               </tbody>
               <tfoot>
                 <tr className="border-t border-slate-200 dark:border-slate-800">
-                  <td className="py-4 px-3 text-xs font-semibold text-slate-500">Karar Aksiyonu</td>
+                  <td className="py-4 px-3 text-xs font-semibold text-slate-500 sticky left-0 z-10 bg-white dark:bg-[#0B1228] border-r border-slate-200/70 dark:border-slate-800">
+                    Karar Aksiyonu
+                  </td>
                   {candidates.map((c) => (
                     <td key={c.item.symbol} className="py-4 px-3 text-right">
                       <button

@@ -273,3 +273,48 @@ export async function getLiveBistPrice(symbol: string): Promise<number | null> {
   const map = await getBistScreenerQuoteMap();
   return map.get(clean)?.price ?? null;
 }
+
+interface Xu100Cache {
+  fetchedAt: number;
+  data: { price: number | null; changePercent: number | null };
+}
+
+let xu100Cache: Xu100Cache | null = null;
+const XU100_CACHE_TTL_MS = 30 * 1000;
+
+export async function getXu100Benchmark(): Promise<{
+  price: number | null;
+  changePercent: number | null;
+}> {
+  if (xu100Cache && Date.now() - xu100Cache.fetchedAt < XU100_CACHE_TTL_MS) {
+    return xu100Cache.data;
+  }
+
+  try {
+    const res = await fetch('https://scanner.tradingview.com/global/scan', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      },
+      body: JSON.stringify({
+        symbols: { tickers: ['BIST:XU100'], query: { types: [] } },
+        columns: ['close', 'change'],
+      }),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) throw new Error(`XU100 status ${res.status}`);
+    const json = await res.json();
+    const row = Array.isArray(json?.data) ? json.data[0]?.d : null;
+    const data = {
+      price: row ? numOrNull(row[0]) : null,
+      changePercent: row ? numOrNull(row[1]) : null,
+    };
+    xu100Cache = { fetchedAt: Date.now(), data };
+    return data;
+  } catch (err) {
+    console.warn('[WatchlistServer] XU100 fetch failed:', err);
+    return xu100Cache?.data || { price: null, changePercent: null };
+  }
+}

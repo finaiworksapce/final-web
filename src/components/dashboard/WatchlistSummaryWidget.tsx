@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Star, ArrowRight, Target, Plus, TrendingUp, TrendingDown } from 'lucide-react';
 import StockLogo from '@/components/StockLogo';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/lib/supabase';
 import { useUser } from '@/components/providers/UserProvider';
 import { useWatchlist } from '@/components/providers/WatchlistProvider';
 import {
@@ -18,6 +19,7 @@ export function WatchlistSummaryWidget() {
   const { prices = {} } = useUser();
   const { items, isLoading } = useWatchlist();
   const [quotes, setQuotes] = useState<Record<string, WatchlistMarketQuote>>({});
+  const [quotesLoading, setQuotesLoading] = useState(false);
 
   const symbolsKey = useMemo(
     () =>
@@ -29,24 +31,44 @@ export function WatchlistSummaryWidget() {
     [items]
   );
 
-  useEffect(() => {
+  const fetchQuotes = useCallback(async () => {
     if (!symbolsKey) {
       setQuotes({});
       return;
     }
-    let active = true;
-    fetch(`/api/watchlist/intelligence?symbols=${encodeURIComponent(symbolsKey)}&includeKap=0`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (active && json?.quotes) {
-          setQuotes(json.quotes);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+    setQuotesLoading(true);
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const headers: Record<string, string> = session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {};
+      const res = await fetch(
+        `/api/watchlist/intelligence?symbols=${encodeURIComponent(symbolsKey)}&includeKap=0`,
+        { headers, cache: 'no-store' }
+      );
+      const json = await res.json();
+      if (json?.quotes) {
+        setQuotes(json.quotes);
+      }
+    } catch {
+      // ignore widget polling errors
+    } finally {
+      setQuotesLoading(false);
+    }
   }, [symbolsKey]);
+
+  useEffect(() => {
+    fetchQuotes();
+    if (!symbolsKey) return;
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        fetchQuotes();
+      }
+    }, 60 * 1000);
+    return () => clearInterval(interval);
+  }, [fetchQuotes, symbolsKey]);
 
   const highlightedItems = useMemo(() => {
     return items
@@ -77,6 +99,9 @@ export function WatchlistSummaryWidget() {
       ).length,
     [highlightedItems]
   );
+
+  const showSkeleton =
+    isLoading || (items.length > 0 && quotesLoading && Object.keys(quotes).length === 0);
 
   return (
     <section className="rounded-3xl bg-white dark:bg-[#0B1228] border border-[#D6E4FF]/80 dark:border-[#5B80FF]/25 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4 w-full">
@@ -119,7 +144,16 @@ export function WatchlistSummaryWidget() {
       </div>
 
       {/* Content */}
-      {items.length === 0 && !isLoading ? (
+      {showSkeleton ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className="h-[104px] rounded-2xl bg-slate-100/80 dark:bg-slate-900/60 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#02041A]/70 border border-dashed border-[#D6E4FF] dark:border-slate-800 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-[#040989] dark:text-white">

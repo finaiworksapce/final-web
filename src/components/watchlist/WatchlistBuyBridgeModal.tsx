@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { X, Briefcase, ArrowRight, Loader2, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, Briefcase, ArrowRight, Loader2, Info, PieChart } from 'lucide-react';
 import StockLogo from '@/components/StockLogo';
+import { cn } from '@/lib/utils';
 import { PortfolioService } from '@/lib/portfolio-service';
 import { useUser } from '@/components/providers/UserProvider';
 import { useWatchlist } from '@/components/providers/WatchlistProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { formatTry } from '@/lib/watchlist-helpers';
+import { computeSimulatedSectorWeight, formatTry } from '@/lib/watchlist-helpers';
 import type { WatchlistItem } from '@/types/watchlist';
 
 interface WatchlistBuyBridgeModalProps {
@@ -23,7 +24,7 @@ export function WatchlistBuyBridgeModal({
   currentPrice,
   onClose,
 }: WatchlistBuyBridgeModalProps) {
-  const { refreshDashboardData } = useUser();
+  const { myAssets = [], prices = {}, refreshDashboardData } = useUser();
   const { refreshWatchlist } = useWatchlist();
   const { addToast } = useToast();
 
@@ -45,11 +46,17 @@ export function WatchlistBuyBridgeModal({
     setMode('OPENING_BALANCE');
   }, [item, currentPrice]);
 
-  if (!isOpen || !item) return null;
-
   const qtyNum = Number(quantity.replace(',', '.')) || 0;
   const priceNum = Number(unitPrice.replace(',', '.')) || 0;
   const totalCost = qtyNum * priceNum;
+
+  // Live read-only "What if I buy this?" sector weight simulation
+  const simulation = useMemo(() => {
+    if (!item) return null;
+    return computeSimulatedSectorWeight(item.symbol, totalCost, myAssets, prices);
+  }, [item, totalCost, myAssets, prices]);
+
+  if (!isOpen || !item) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +100,7 @@ export function WatchlistBuyBridgeModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-2xl overflow-hidden"
+        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -106,7 +113,7 @@ export function WatchlistBuyBridgeModal({
                 <span>{item.symbol} — Portföye Al</span>
               </div>
               <p className="text-[11px] text-[#D6E4FF]/80 truncate">
-                Takip listesinden portföye hızlı geçiş
+                Takip listesinden portföye hızlı geçiş &amp; canlı sektör simülasyonu
               </p>
             </div>
           </div>
@@ -114,7 +121,7 @@ export function WatchlistBuyBridgeModal({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -193,6 +200,50 @@ export function WatchlistBuyBridgeModal({
               {totalCost > 0 ? formatTry(totalCost) : '0,00 ₺'}
             </span>
           </div>
+
+          {/* LIVE SECTOR WEIGHT SIMULATOR ("Alırsam Ne Olur?") */}
+          {simulation && (
+            <div
+              className={cn(
+                'p-3.5 rounded-2xl border space-y-2 transition-colors',
+                simulation.statusAfter === 'concentrated'
+                  ? 'bg-amber-50/70 dark:bg-amber-500/10 border-amber-300/80 dark:border-amber-500/35'
+                  : simulation.statusAfter === 'diversifies'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-300/80 dark:border-emerald-500/35'
+                  : 'bg-slate-50/90 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800'
+              )}
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#040989] dark:text-white">
+                  <PieChart className="w-3.5 h-3.5 text-[#004BFA]" />
+                  <span>Alırsam Ne Olur? ({simulation.sectorName})</span>
+                </span>
+                <span className="font-bold tabular-nums text-[#040989] dark:text-[#D6E4FF]">
+                  %{simulation.beforeWeightPct.toFixed(1)} → %{simulation.afterWeightPct.toFixed(1)}
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden relative">
+                <div
+                  className="h-full rounded-full bg-slate-400/70 absolute left-0 top-0"
+                  style={{ width: `${Math.min(100, simulation.beforeWeightPct)}%` }}
+                />
+                <div
+                  className={cn(
+                    'h-full rounded-full transition-all duration-300',
+                    simulation.statusAfter === 'concentrated'
+                      ? 'bg-amber-500'
+                      : simulation.statusAfter === 'diversifies'
+                      ? 'bg-emerald-500'
+                      : 'bg-[#004BFA]'
+                  )}
+                  style={{ width: `${Math.min(100, simulation.afterWeightPct)}%` }}
+                />
+              </div>
+              <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                {simulation.summary}
+              </p>
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-1">
             <button

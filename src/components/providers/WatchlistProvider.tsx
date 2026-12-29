@@ -313,7 +313,20 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
           persistSessionCache(user.id, next, groups);
           return next;
         });
-        addToast(`${clean} takip listenize eklendi.`, 'success');
+        const onWatchlistPage =
+          typeof window !== 'undefined' &&
+          window.location.pathname.startsWith('/dashboard/favoriler');
+        addToast(
+          `${clean} takip listenize eklendi.`,
+          'success',
+          onWatchlistPage
+            ? undefined
+            : {
+                actionLabel: 'Hedef / Liste Ekle →',
+                actionHref: `/dashboard/favoriler?edit=${encodeURIComponent(clean)}`,
+                durationMs: 5500,
+              }
+        );
         return saved;
       } catch (err) {
         console.error('[WatchlistProvider] addFavorite error:', err);
@@ -334,6 +347,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
       if (!headers) return false;
 
       const prevItems = items;
+      const deletedSnapshot = prevItems.find((i) => i.symbol === clean) || null;
       const nextItems = prevItems.filter((i) => i.symbol !== clean);
       setItems(nextItems);
 
@@ -352,7 +366,29 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         }
 
         persistSessionCache(user.id, nextItems, groups);
-        addToast(`${clean} takip listenizden çıkarıldı.`, 'success');
+        addToast(
+          `${clean} takip listenizden çıkarıldı.`,
+          'success',
+          deletedSnapshot
+            ? {
+                actionLabel: 'Geri Al',
+                durationMs: 6500,
+                onAction: () => {
+                  void addFavorite({
+                    symbol: deletedSnapshot.symbol,
+                    displayName: deletedSnapshot.displayName,
+                    addedPrice: deletedSnapshot.addedPrice,
+                    groupId: deletedSnapshot.groupId,
+                    targetBuyPrice: deletedSnapshot.targetBuyPrice,
+                    targetBuyLow: deletedSnapshot.targetBuyLow,
+                    priority: deletedSnapshot.priority,
+                    thesisTags: deletedSnapshot.thesisTags,
+                    note: deletedSnapshot.note,
+                  });
+                },
+              }
+            : undefined
+        );
         return true;
       } catch (err) {
         console.error('[WatchlistProvider] removeFavorite error:', err);
@@ -361,7 +397,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     },
-    [user?.id, items, groups, addToast, persistSessionCache]
+    [user?.id, items, groups, addToast, persistSessionCache, addFavorite]
   );
 
   const toggleFavorite = useCallback(
