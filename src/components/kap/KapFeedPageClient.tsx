@@ -721,17 +721,18 @@ export default function KapFeedPageClient() {
                   : 'space-y-5 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto lg:pr-1.5'
               }
             >
-              {/* FinAi Hızlı Bakış — Resmi Veriden Gerçek Özet */}
+              {/* FinAi Hızlı Bakış — Resmi Veriden Gerçek Özet (FinAi İmza Lacivert Gradyan) */}
               {takeaway && (
-                <div className="rounded-lg border border-blue-200/80 dark:border-blue-500/30 bg-blue-50/70 dark:bg-blue-950/35 px-4 py-3 space-y-1.5 font-sans">
-                  <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#004BFA] dark:text-blue-300">
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <div className="relative overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] px-4 py-3.5 space-y-2 shadow-md shadow-[#0E1E38]/15 font-sans text-white">
+                  <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
+                  <div className="relative z-10 flex items-center gap-1.5 text-[12px] font-semibold text-blue-200 tracking-wide">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                     <span>{takeaway.headline}</span>
                   </div>
-                  <ul className="space-y-1 text-xs text-[#0E1E38] dark:text-slate-100 leading-relaxed">
+                  <ul className="relative z-10 space-y-1.5 text-xs text-white/95 leading-relaxed">
                     {takeaway.points.map((pt, pIdx) => (
-                      <li key={pIdx} className="flex items-start gap-1.5">
-                        <span className="text-[#004BFA] dark:text-blue-400 mt-0.5">•</span>
+                      <li key={pIdx} className="flex items-start gap-2">
+                        <span className="text-blue-300 mt-0.5">•</span>
                         <span>{pt}</span>
                       </li>
                     ))}
