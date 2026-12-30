@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Target, Tag, StickyNote, Folder, Loader2 } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import StockLogo from '@/components/StockLogo';
 import { cn } from '@/lib/utils';
 import {
-  WATCHLIST_THESIS_TAGS,
   type WatchlistGroup,
   type WatchlistItem,
   type WatchlistPriority,
@@ -43,7 +42,6 @@ export function WatchlistEditModal({
   const [targetBuyPrice, setTargetBuyPrice] = useState<string>('');
   const [targetBuyLow, setTargetBuyLow] = useState<string>('');
   const [priority, setPriority] = useState<WatchlistPriority>('medium');
-  const [thesisTags, setThesisTags] = useState<string[]>([]);
   const [note, setNote] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +51,6 @@ export function WatchlistEditModal({
     setTargetBuyPrice(item.targetBuyPrice !== null ? String(item.targetBuyPrice) : '');
     setTargetBuyLow(item.targetBuyLow !== null ? String(item.targetBuyLow) : '');
     setPriority(item.priority || 'medium');
-    setThesisTags(item.thesisTags || []);
     setNote(item.note || '');
   }, [item]);
 
@@ -66,12 +63,6 @@ export function WatchlistEditModal({
     parsedTarget && parsedTarget > 0 ? parsedTarget : null,
     parsedLow && parsedLow > 0 ? parsedLow : null
   );
-
-  const toggleTag = (tag: string) => {
-    setThesisTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.length < 8 ? [...prev, tag] : prev
-    );
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +83,7 @@ export function WatchlistEditModal({
         targetBuyPrice: cleanTarget,
         targetBuyLow: cleanLow,
         priority,
-        thesisTags,
+        thesisTags: item.thesisTags || [],
         note: note.trim() ? note.trim() : null,
       });
       onClose();
@@ -151,12 +142,11 @@ export function WatchlistEditModal({
           {/* Target Buy Zone */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
-                <Target className="w-3.5 h-3.5 text-emerald-600" />
+              <label className="text-xs font-semibold text-[#0E1E38] dark:text-[#D6E4FF]">
                 Hedef Alım Bölgesi (₺)
               </label>
               {previewZone.status !== 'none' && (
-                <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full border', previewZone.badgeClass)}>
+                <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-md border', previewZone.badgeClass)}>
                   {previewZone.label}
                 </span>
               )}
@@ -172,8 +162,7 @@ export function WatchlistEditModal({
                   min="0"
                   value={targetBuyPrice}
                   onChange={(e) => setTargetBuyPrice(e.target.value)}
-                  placeholder={currentPrice ? `Örn: ${(currentPrice * 0.92).toFixed(2)}` : 'Örn: 285.00'}
-                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#040989] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30"
+                  className="w-full h-10 px-3 rounded-lg bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA]"
                 />
               </div>
               <div>
@@ -186,37 +175,21 @@ export function WatchlistEditModal({
                   min="0"
                   value={targetBuyLow}
                   onChange={(e) => setTargetBuyLow(e.target.value)}
-                  placeholder={currentPrice ? `Örn: ${(currentPrice * 0.85).toFixed(2)}` : 'Örn: 265.00'}
-                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#040989] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30"
+                  className="w-full h-10 px-3 rounded-lg bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA]"
                 />
               </div>
             </div>
-            {currentPrice && currentPrice > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {[5, 10, 15].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => setTargetBuyPrice((currentPrice * (1 - pct / 100)).toFixed(2))}
-                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#D6E4FF]/70 text-slate-600 hover:text-[#040989] dark:bg-slate-800 dark:text-slate-300 transition-colors"
-                  >
-                    -%{pct} ({(currentPrice * (1 - pct / 100)).toFixed(2)} ₺)
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
-          {/* Custom List Selector */}
+          {/* Custom List Selector (Yalnızca kullanıcının kendi oluşturduğu listeler) */}
           <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
-              <Folder className="w-3.5 h-3.5 text-[#004BFA]" />
+            <label className="block text-xs font-semibold text-[#0E1E38] dark:text-[#D6E4FF]">
               Özel Liste
             </label>
             <select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#040989] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30"
+              className="w-full h-10 px-3 rounded-lg bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA]"
             >
               <option value="">Grupsuz (Tümü içinde)</option>
               {groups.map((g) => (
@@ -227,50 +200,20 @@ export function WatchlistEditModal({
             </select>
           </div>
 
-          {/* Thesis Tags */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
-              <Tag className="w-3.5 h-3.5 text-[#004BFA]" />
-              Yatırım Tezi Etiketleri
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {WATCHLIST_THESIS_TAGS.map((tag) => {
-                const selected = thesisTags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    className={cn(
-                      'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all',
-                      selected
-                        ? 'bg-[#004BFA] text-white border-[#004BFA] shadow-2xs'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#004BFA]/40 dark:bg-slate-900/60 dark:text-slate-300 dark:border-slate-700'
-                    )}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Personal Note */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
-                <StickyNote className="w-3.5 h-3.5 text-[#004BFA]" />
+              <label className="text-xs font-semibold text-[#0E1E38] dark:text-[#D6E4FF]">
                 Kişisel Takip Notu
               </label>
-              <span className="text-[10px] text-slate-400">{note.length}/500</span>
+              <span className="text-[10px] text-slate-400 tabular-nums">{note.length}/500</span>
             </div>
             <textarea
               rows={3}
               maxLength={500}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Örn: 3Ç bilançosunda FAVÖK marjı %20 üstü gelirse 280 ₺ altında kademeli alım planlıyorum..."
-              className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm text-[#040989] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30 resize-none"
+              className="w-full p-3 rounded-lg bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA] resize-none"
             />
           </div>
 
@@ -279,14 +222,14 @@ export function WatchlistEditModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors min-h-[42px]"
+              className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors min-h-[38px] cursor-pointer"
             >
               Vazgeç
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#040989] text-white text-xs font-semibold transition-colors shadow-sm min-h-[42px] disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white text-xs font-semibold transition-colors min-h-[38px] disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Değişiklikleri Kaydet</span>

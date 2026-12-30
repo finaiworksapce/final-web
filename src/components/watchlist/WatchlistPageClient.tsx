@@ -863,7 +863,7 @@ export function WatchlistPageClient() {
         {/* 2. LİSTE ŞERİDİ — Otomatik şablonlar olmadan yalnızca Tümü ve kullanıcının kendi özel listeleri */}
         <div
           id="finai-watchlist-groups"
-          className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar font-sans"
+          className="flex flex-wrap items-center gap-2 pb-0.5 font-sans"
         >
           <button
             type="button"
@@ -953,7 +953,7 @@ export function WatchlistPageClient() {
         >
           {/* Sekme Şeridi: İzleme Listesi · KAP · Haberler · Takvim */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/10">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1">
               {(
                 [
                   { id: 'overview', label: 'İzleme Listesi', isFlag: true, icon: FileText, count: filteredRows.length },
@@ -1196,7 +1196,7 @@ export function WatchlistPageClient() {
                               <th className="py-3 pr-4 text-left">Hisse</th>
                               <th className="py-3 px-4 text-right">Fiyat &amp; Değişim</th>
                               <th className="py-3 px-4 text-left">Hedef Alım Bölgesi</th>
-                              <th className="py-3 px-4 text-left">Tez &amp; Not</th>
+                              <th className="py-3 px-4 text-left">Not</th>
                               <th className="py-3 pl-4 text-right">Aksiyonlar</th>
                             </tr>
                           </thead>
@@ -1664,9 +1664,9 @@ export function WatchlistPageClient() {
               {/* =================================================================== */}
               {activeTab === 'kap' && (
                 <div className="py-4 sm:py-5 space-y-4">
-                  {/* Editoryal Kutusuz Hisse Seçici + Kategori & Kapsam Filtreleri */}
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200/70 dark:border-white/10 pb-3">
-                    <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+                  {/* Editoryal Kutusuz Hisse Seçici (Yatay Scroll Olmadan Wrap) + Filtreler */}
+                  <div className="space-y-3 border-b border-slate-200/70 dark:border-white/10 pb-3.5">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
                       <button
                         type="button"
                         onClick={() => setKapSymbolFilter('ALL')}
@@ -1704,8 +1704,8 @@ export function WatchlistPageClient() {
                     </div>
 
                     {/* Filtre Çubuğu: Arama + Kategori + Kapsam */}
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <div className="relative w-full sm:w-48">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative w-full sm:w-56">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
@@ -1784,13 +1784,22 @@ export function WatchlistPageClient() {
                         return (
                           <div
                             key={kap.id}
-                            className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors px-1 -mx-1 rounded-lg"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setSelectedKapItem(kap)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedKapItem(kap);
+                              }
+                            }}
+                            className="group py-4 px-3 -mx-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg cursor-pointer transition-colors hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A]"
                           >
                             <div className="flex items-start gap-3 min-w-0">
                               {primarySym && (
                                 <StockLogo
                                   symbol={primarySym}
-                                  className="w-8 h-8 ring-1 ring-slate-200/80 dark:ring-white/10 shrink-0 mt-0.5"
+                                  className="w-8 h-8 ring-1 ring-slate-200/80 dark:ring-white/10 group-hover:ring-white/30 bg-white shrink-0 mt-0.5"
                                 />
                               )}
                               <div className="space-y-1 min-w-0">
@@ -1798,39 +1807,46 @@ export function WatchlistPageClient() {
                                   <span className="inline-flex items-center gap-1.5">
                                     {kap.symbols.slice(0, 3).map((sym, idx) => (
                                       <React.Fragment key={sym}>
-                                        {idx > 0 && <span className="text-slate-300">/</span>}
+                                        {idx > 0 && (
+                                          <span className="text-slate-300 group-hover:text-blue-200/60">
+                                            /
+                                          </span>
+                                        )}
                                         <Link
                                           href={`/varlik/${sym}`}
-                                          className="font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] transition-colors"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="font-bold text-[#0E1E38] dark:text-white group-hover:text-white hover:underline transition-colors"
                                         >
                                           {sym}
                                         </Link>
                                       </React.Fragment>
                                     ))}
                                   </span>
-                                  <span className="text-slate-300 dark:text-slate-600">·</span>
-                                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                                  <span className="text-slate-300 dark:text-slate-600 group-hover:text-blue-200/60">
+                                    ·
+                                  </span>
+                                  <span className="font-medium text-slate-600 dark:text-slate-300 group-hover:text-sky-200 transition-colors">
                                     {kap.category}
                                   </span>
-                                  <span className="text-slate-300 dark:text-slate-600">·</span>
-                                  <span className="text-slate-400 tabular-nums">{kap.dateTr}</span>
+                                  <span className="text-slate-300 dark:text-slate-600 group-hover:text-blue-200/60">
+                                    ·
+                                  </span>
+                                  <span className="text-slate-400 group-hover:text-blue-200/80 tabular-nums transition-colors">
+                                    {kap.dateTr}
+                                  </span>
                                 </div>
-                                <h4 className="text-sm font-semibold text-[#0E1E38] dark:text-white leading-snug">
+                                <h4 className="text-sm font-semibold text-[#0E1E38] dark:text-white group-hover:text-white leading-snug transition-colors">
                                   {kap.header}
                                 </h4>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                <p className="text-xs text-slate-500 dark:text-slate-400 group-hover:text-blue-100/80 truncate transition-colors">
                                   {kap.companyTitle}
                                 </p>
                               </div>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => setSelectedKapItem(kap)}
-                              className="text-xs font-semibold text-[#004BFA] dark:text-blue-400 hover:text-[#040989] dark:hover:text-blue-300 hover:underline underline-offset-4 shrink-0 self-start sm:self-center transition-colors cursor-pointer pl-11 sm:pl-4"
-                            >
+                            <span className="text-xs font-semibold text-[#004BFA] dark:text-blue-400 group-hover:text-white group-hover:underline underline-offset-4 shrink-0 self-start sm:self-center transition-colors pl-11 sm:pl-4">
                               Detay
-                            </button>
+                            </span>
                           </div>
                         );
                       })}
@@ -2169,7 +2185,7 @@ export function WatchlistPageClient() {
             ? quotes[editingItem.symbol]?.price ?? prices[editingItem.symbol] ?? null
             : null
         }
-        groups={groups}
+        groups={visibleGroups}
         onClose={() => setEditingItem(null)}
         onSave={async (id, updates) => {
           const res = await updateFavorite(id, updates);
