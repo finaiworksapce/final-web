@@ -103,42 +103,51 @@ export function WatchlistEditModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/75 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/60 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-2xl"
+        className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-xl bg-white dark:bg-[#070E24] border border-slate-200/90 dark:border-white/12 shadow-2xl font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] text-white">
-          <div className="flex items-center gap-3 min-w-0">
-            <StockLogo symbol={item.symbol} className="w-10 h-10 ring-2 ring-white/25 bg-white" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold tracking-tight flex items-center gap-2">
-                <span>{item.symbol}</span>
+        {/* Editorial Header — Kutusuz Fiyat, Sade Hiyerarşi */}
+        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200/80 dark:border-white/10">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <StockLogo
+              symbol={item.symbol}
+              className="w-10 h-10 ring-1 ring-slate-200/90 dark:ring-white/15 shrink-0"
+            />
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-baseline gap-2.5 flex-wrap">
+                <h2 className="text-xl font-medium font-clash tracking-tight text-[#0E1E38] dark:text-white leading-none">
+                  {item.symbol}
+                </h2>
                 {currentPrice ? (
-                  <span className="text-xs font-normal px-2 py-0.5 rounded-lg bg-white/15 border border-white/20 tabular-nums">
-                    Canlı: {formatTry(currentPrice)}
-                  </span>
+                  <>
+                    <span className="text-slate-300 dark:text-slate-600 text-xs">·</span>
+                    <span className="text-sm font-semibold text-[#0E1E38] dark:text-slate-100 tabular-nums">
+                      {formatTry(currentPrice)}
+                    </span>
+                  </>
                 ) : null}
               </div>
-              <p className="text-[11px] text-[#D6E4FF]/80 truncate">
-                {item.displayName || item.symbol} — Takip Stratejisi
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {item.displayName || item.symbol}
               </p>
             </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-slate-400 hover:text-[#0E1E38] dark:hover:text-white transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {/* Target Buy Zone */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">

@@ -11,13 +11,11 @@ import {
   Calendar,
   FileText,
   Newspaper,
-  Scale,
   Edit3,
   Briefcase,
   Trash2,
   FolderPlus,
   ExternalLink,
-  Check,
   AlertTriangle,
   SlidersHorizontal,
   ArrowUpRight,
@@ -29,6 +27,7 @@ import {
   ArrowDown,
   Tag,
   WifiOff,
+  Filter,
 } from 'lucide-react';
 import { WatchlistFlagIcon } from '@/components/watchlist/WatchlistFlagIcon';
 import { cn } from '@/lib/utils';
@@ -47,17 +46,10 @@ import {
   type WatchlistNewsItem,
 } from '@/types/watchlist';
 import {
-  compute52WeekPosition,
   computeAddedSincePerformance,
   computeBuyZoneStatus,
-  computePortfolioFit,
-  formatDaysTracked,
   formatTry,
 } from '@/lib/watchlist-helpers';
-import {
-  WatchlistCompareModal,
-  type CompareCandidate,
-} from '@/components/watchlist/WatchlistCompareModal';
 import { WatchlistEditModal } from '@/components/watchlist/WatchlistEditModal';
 import { WatchlistBuyBridgeModal } from '@/components/watchlist/WatchlistBuyBridgeModal';
 import { WatchlistGroupManagerModal } from '@/components/watchlist/WatchlistGroupManagerModal';
@@ -70,8 +62,7 @@ type SortMode =
   | 'custom'
   | 'target_distance'
   | 'daily_desc'
-  | 'added_perf_desc'
-  | 'pe_asc';
+  | 'added_perf_desc';
 
 interface QuickSearchResult {
   symbol: string;
@@ -134,7 +125,7 @@ function parseTurkishDateToIso(
 
 export function WatchlistPageClient() {
   const searchParams = useSearchParams();
-  const { myAssets = [], prices = {}, globalNews = [] } = useUser();
+  const { prices = {}, globalNews = [] } = useUser();
   const {
     items,
     groups,
@@ -162,13 +153,13 @@ export function WatchlistPageClient() {
   const [listSearchQuery, setListSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [kapSymbolFilter, setKapSymbolFilter] = useState<string>('ALL');
-  const [onlyMaterialKap, setOnlyMaterialKap] = useState(false);
+  const [kapCategoryFilter, setKapCategoryFilter] = useState<string>('ALL');
+  const [kapScopeFilter, setKapScopeFilter] = useState<'all' | 'material'>('all');
+  const [kapSearchQuery, setKapSearchQuery] = useState<string>('');
 
   // Intelligence Data
   const [quotes, setQuotes] = useState<Record<string, WatchlistMarketQuote>>({});
   const [quoteSourceOk, setQuoteSourceOk] = useState<boolean>(true);
-  const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
-  const [isMarketOpen, setIsMarketOpen] = useState<boolean>(() => isBistMarketOpenNow());
   const [kapItems, setKapItems] = useState<MynetKapItem[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<WatchlistCalendarEvent[]>([]);
   const [newsItems, setNewsItems] = useState<WatchlistNewsItem[]>([]);
@@ -182,10 +173,6 @@ export function WatchlistPageClient() {
   const [quickLoading, setQuickLoading] = useState(false);
   const quickSearchRef = useRef<HTMLDivElement>(null);
 
-  // VS Selection (2-3 stocks)
-  const [compareSymbols, setCompareSymbols] = useState<string[]>([]);
-  const [isCompareOpen, setIsCompareOpen] = useState(false);
-
   // Modals & Inline UX State
   const [editingItem, setEditingItem] = useState<WatchlistItem | null>(null);
   const [buyingItem, setBuyingItem] = useState<WatchlistItem | null>(null);
@@ -193,7 +180,6 @@ export function WatchlistPageClient() {
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<WatchlistGroup | null>(null);
   const [confirmDeleteSymbol, setConfirmDeleteSymbol] = useState<string | null>(null);
-  const [expandedFitSymbol, setExpandedFitSymbol] = useState<string | null>(null);
   const handledEditParamRef = useRef<string | null>(null);
 
   const symbolsKey = useMemo(
@@ -272,7 +258,6 @@ export function WatchlistPageClient() {
         if (intelRes?.quotes) setQuotes(intelRes.quotes);
         setQuoteSourceOk(intelRes?.quoteSourceOk !== false);
         if (intelRes?.fetchedAt) {
-          setLastFetchedAt(intelRes.fetchedAt);
           lastFetchedMsRef.current = Date.now();
         }
         if (Array.isArray(intelRes?.kapItems)) setKapItems(intelRes.kapItems);
@@ -415,30 +400,23 @@ export function WatchlistPageClient() {
     [symbolsKey, globalNews]
   );
 
-  // Keep BIST session status synced once per minute
-  useEffect(() => {
-    setIsMarketOpen(isBistMarketOpenNow());
-    const t = setInterval(() => setIsMarketOpen(isBistMarketOpenNow()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-
   // Initial fetch + 45s auto-polling ONLY when BIST market is open (09:40-18:15 TRT weekdays)
   useEffect(() => {
     fetchIntelligence(false);
 
     if (!symbolsKey) return;
     const interval = setInterval(() => {
-      const openNow = isBistMarketOpenNow();
-      setIsMarketOpen(openNow);
-      if (openNow && (typeof document === 'undefined' || !document.hidden)) {
+      if (isBistMarketOpenNow() && (typeof document === 'undefined' || !document.hidden)) {
         fetchIntelligence(false);
       }
     }, AUTO_REFRESH_INTERVAL_MS);
 
     const onVisibility = () => {
-      const openNow = isBistMarketOpenNow();
-      setIsMarketOpen(openNow);
-      if (openNow && !document.hidden && Date.now() - lastFetchedMsRef.current >= AUTO_REFRESH_INTERVAL_MS) {
+      if (
+        isBistMarketOpenNow() &&
+        !document.hidden &&
+        Date.now() - lastFetchedMsRef.current >= AUTO_REFRESH_INTERVAL_MS
+      ) {
         fetchIntelligence(false);
       }
     };
@@ -488,11 +466,6 @@ export function WatchlistPageClient() {
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
-
-  // Keep compareSymbols & kapSymbolFilter valid if items/group change
-  useEffect(() => {
-    setCompareSymbols((prev) => prev.filter((sym) => items.some((i) => i.symbol === sym)));
-  }, [items]);
 
   // Only display user-created lists or legacy template lists that actually have items (never clutter with empty auto-templates)
   const visibleGroups = useMemo(() => {
@@ -580,16 +553,8 @@ export function WatchlistPageClient() {
       const livePrice = quote?.price ?? prices[item.symbol] ?? null;
       const buyZone = computeBuyZoneStatus(livePrice, item.targetBuyPrice, item.targetBuyLow);
       const addedPerf = computeAddedSincePerformance(livePrice, item.addedPrice);
-      const range52w = compute52WeekPosition(livePrice, quote?.low52w, quote?.high52w);
-      const fit = computePortfolioFit(item.symbol, myAssets, prices);
       const nextEvent = nextEventBySymbol.get(item.symbol) || null;
       const group = item.groupId ? groupById.get(item.groupId) || null : null;
-      const daysTrackedLabel = formatDaysTracked(item.createdAt);
-
-      let sectorPeDiscountPct: number | null = null;
-      if (quote?.pe && quote.pe > 0 && quote?.sectorAvgPe && quote.sectorAvgPe > 0) {
-        sectorPeDiscountPct = ((quote.pe - quote.sectorAvgPe) / quote.sectorAvgPe) * 100;
-      }
 
       return {
         item,
@@ -597,15 +562,11 @@ export function WatchlistPageClient() {
         livePrice,
         buyZone,
         addedPerf,
-        range52w,
-        fit,
         nextEvent,
         group,
-        daysTrackedLabel,
-        sectorPeDiscountPct,
       };
     });
-  }, [activeGroupItems, quotes, prices, myAssets, nextEventBySymbol, groupById]);
+  }, [activeGroupItems, quotes, prices, nextEventBySymbol, groupById]);
 
   // Filtered & Sorted rows (includes in-list search & thesis tag filter & custom sortOrder!)
   const filteredRows = useMemo(() => {
@@ -650,11 +611,6 @@ export function WatchlistPageClient() {
         case 'added_perf_desc': {
           return (b.addedPerf ?? -999) - (a.addedPerf ?? -999);
         }
-        case 'pe_asc': {
-          const pea = a.quote?.pe && a.quote.pe > 0 ? a.quote.pe : 9999;
-          const peb = b.quote?.pe && b.quote.pe > 0 ? b.quote.pe : 9999;
-          return pea - peb;
-        }
         case 'newest':
         default:
           return new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime();
@@ -668,38 +624,44 @@ export function WatchlistPageClient() {
     sortMode,
   ]);
 
+  // Dynamic KAP categories available in active scope
+  const availableKapCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const k of scopedKapItems) {
+      if (kapSymbolFilter !== 'ALL' && !k.symbols.includes(kapSymbolFilter)) continue;
+      if (kapScopeFilter === 'material' && !k.isMaterial) continue;
+      const cat = (k.category || 'Diğer KAP').trim();
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, count]) => ({ category, count }));
+  }, [scopedKapItems, kapSymbolFilter, kapScopeFilter]);
+
+  useEffect(() => {
+    if (
+      kapCategoryFilter !== 'ALL' &&
+      !availableKapCategories.some((c) => c.category === kapCategoryFilter)
+    ) {
+      setKapCategoryFilter('ALL');
+    }
+  }, [kapCategoryFilter, availableKapCategories]);
+
   const filteredKapItems = useMemo(() => {
+    const q = kapSearchQuery.trim().toLocaleLowerCase('tr-TR');
     return scopedKapItems.filter((k) => {
       if (kapSymbolFilter !== 'ALL' && !k.symbols.includes(kapSymbolFilter)) return false;
-      if (onlyMaterialKap && !k.isMaterial) return false;
+      if (kapScopeFilter === 'material' && !k.isMaterial) return false;
+      if (kapCategoryFilter !== 'ALL' && (k.category || 'Diğer KAP').trim() !== kapCategoryFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${k.header || ''} ${k.companyTitle || ''} ${k.category || ''} ${k.symbols.join(' ')}`.toLocaleLowerCase('tr-TR');
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [scopedKapItems, kapSymbolFilter, onlyMaterialKap]);
-
-  const toggleCompareSymbol = (symbol: string) => {
-    setCompareSymbols((prev) => {
-      if (prev.includes(symbol)) return prev.filter((s) => s !== symbol);
-      if (prev.length >= 3) {
-        addToast('Kafa kafaya karşılaştırma için en fazla 3 hisse seçebilirsiniz.', 'error');
-        return prev;
-      }
-      return [...prev, symbol];
-    });
-  };
-
-  const compareCandidates = useMemo<CompareCandidate[]>(() => {
-    return compareSymbols
-      .map((sym) => {
-        const found = items.find((i) => i.symbol === sym);
-        if (!found) return null;
-        return {
-          item: found,
-          quote: quotes[found.symbol],
-          fit: computePortfolioFit(found.symbol, myAssets, prices),
-        };
-      })
-      .filter((c): c is CompareCandidate => Boolean(c));
-  }, [compareSymbols, items, quotes, myAssets, prices]);
+  }, [scopedKapItems, kapSymbolFilter, kapScopeFilter, kapCategoryFilter, kapSearchQuery]);
 
   const handleQuickAdd = async (res: QuickSearchResult) => {
     const cleanSym = normalizeBistSymbol(res.symbol);
@@ -748,26 +710,12 @@ export function WatchlistPageClient() {
     ]);
   };
 
-  const formattedLastUpdated = useMemo(() => {
-    if (!lastFetchedAt) return null;
-    try {
-      return new Date(lastFetchedAt).toLocaleTimeString('tr-TR', {
-        timeZone: 'Europe/Istanbul',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-    } catch {
-      return null;
-    }
-  }, [lastFetchedAt]);
-
   const showInitialSkeleton =
     isLoading || (items.length > 0 && intelLoading && Object.keys(quotes).length === 0);
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9]/60 to-[#e2e8f0]/30 dark:from-[#02041A] dark:via-[#02041A] dark:to-[#040989]/25 text-[#0E1E38] dark:text-[#F5F7FA] overflow-x-clip">
-      <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6 pb-24">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-white dark:bg-[#02041A] text-[#0E1E38] dark:text-[#F5F7FA] overflow-x-clip">
+      <div className="w-full px-4 sm:px-6 lg:px-10 py-6 md:py-8 space-y-6 pb-20">
         {/* Migration notice */}
         {migrationRequired && (
           <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300/80 dark:border-amber-500/30 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
@@ -807,22 +755,9 @@ export function WatchlistPageClient() {
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-normal font-clash text-[#0E1E38] dark:text-white tracking-tight">
               Favorilerim &amp; Takip Merkezi
             </h1>
-            <div className="flex items-center gap-3 flex-wrap text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
-              <span>
-                Hedef alım bölgeleri, portföy sektör uyumu, 52H konum, KAP, haberler ve takvim tek ekranda.
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-                <span
-                  className={cn(
-                    'w-1.5 h-1.5 rounded-full',
-                    isMarketOpen ? 'bg-emerald-500' : 'bg-slate-400'
-                  )}
-                />
-                {isMarketOpen
-                  ? `Seans Açık (45sn)${formattedLastUpdated ? ` · Son: ${formattedLastUpdated}` : ''}`
-                  : `Piyasa Kapalı${formattedLastUpdated ? ` · Son: ${formattedLastUpdated}` : ''}`}
-              </span>
-            </div>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
+              Hedef alım bölgeleri, KAP bildirimleri, haberler ve takvim tek ekranda.
+            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 font-sans">
@@ -1011,13 +946,13 @@ export function WatchlistPageClient() {
           </button>
         </div>
 
-        {/* 3. ANA 4 SEKMELİ EDİTORYAL TAKİP KONTEYNERİ */}
+        {/* 3. ANA 4 SEKMELİ TAM GENİŞLİKLİ EDİTORYAL TAKİP ALANI (Kutusuz Full-Viewport) */}
         <div
           id="finai-watchlist-tabs"
-          className="rounded-xl bg-white dark:bg-[#070E24] border border-slate-200/80 dark:border-white/10 shadow-sm overflow-hidden font-sans"
+          className="w-full font-sans"
         >
           {/* Sekme Şeridi: İzleme Listesi · KAP · Haberler · Takvim */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 border-b border-slate-200/80 dark:border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/10">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {(
                 [
@@ -1124,7 +1059,7 @@ export function WatchlistPageClient() {
               {/* TAB 1: İZLEME LİSTESİ (OVERVIEW)                                    */}
               {/* =================================================================== */}
               {activeTab === 'overview' && (
-                <div className="p-3 sm:p-5 space-y-4">
+                <div className="py-4 sm:py-5 space-y-4">
                   {/* Secondary Filter, In-List Search & Sort Bar */}
                   <div className="flex flex-col gap-2.5">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
@@ -1181,7 +1116,6 @@ export function WatchlistPageClient() {
                           <option value="target_distance">Sırala: Hedefe En Yakın</option>
                           <option value="daily_desc">Sırala: Günlük Değişim</option>
                           <option value="added_perf_desc">Sırala: Takip Performansı</option>
-                          <option value="pe_asc">Sırala: En Düşük F/K</option>
                         </select>
                       </div>
                     </div>
@@ -1254,20 +1188,16 @@ export function WatchlistPageClient() {
                     </div>
                   ) : (
                     <>
-                      {/* DESKTOP TABLE (>700px) */}
+                      {/* DESKTOP TABLE (>700px) — Full-Viewport, Kutusuz */}
                       <div className="hidden sm:block overflow-x-auto">
-                        <table className="w-full border-collapse min-w-[980px]">
+                        <table className="w-full border-collapse">
                           <thead>
-                            <tr className="bg-slate-50/70 dark:bg-white/[0.02] border-y border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                              <th className="py-3 px-3 text-left w-14" title="VS Seçimi / Sıra">
-                                VS
-                              </th>
-                              <th className="py-3 px-3.5 text-left">Hisse &amp; Portföy Uyumu</th>
-                              <th className="py-3 px-3.5 text-right">Fiyat &amp; Değişim</th>
-                              <th className="py-3 px-3.5 text-left">Hedef Alım Bölgesi</th>
-                              <th className="py-3 px-3.5 text-left">52H Konum &amp; F/K</th>
-                              <th className="py-3 px-3.5 text-left">Tez &amp; Not</th>
-                              <th className="py-3 px-3.5 text-right">Aksiyonlar</th>
+                            <tr className="border-y border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                              <th className="py-3 pr-4 text-left">Hisse</th>
+                              <th className="py-3 px-4 text-right">Fiyat &amp; Değişim</th>
+                              <th className="py-3 px-4 text-left">Hedef Alım Bölgesi</th>
+                              <th className="py-3 px-4 text-left">Tez &amp; Not</th>
+                              <th className="py-3 pl-4 text-right">Aksiyonlar</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -1278,14 +1208,9 @@ export function WatchlistPageClient() {
                                 livePrice,
                                 buyZone,
                                 addedPerf,
-                                range52w,
-                                fit,
                                 nextEvent,
                                 group,
-                                daysTrackedLabel,
-                                sectorPeDiscountPct,
                               } = row;
-                              const isChecked = compareSymbols.includes(item.symbol);
                               const isConfirmingDel = confirmDeleteSymbol === item.symbol;
                               const dailyPct = quote?.changePercent ?? null;
 
@@ -1293,71 +1218,29 @@ export function WatchlistPageClient() {
                                 <tr
                                   key={item.id}
                                   className={cn(
-                                    'transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/35',
+                                    'transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.025]',
                                     (buyZone.status === 'in_zone' ||
                                       buyZone.status === 'below_zone') &&
-                                      'bg-emerald-50/35 dark:bg-emerald-500/[0.06]'
+                                      'bg-emerald-50/30 dark:bg-emerald-500/[0.06]'
                                   )}
                                 >
-                                  {/* VS Checkbox + Custom Reorder arrows */}
-                                  <td className="py-3.5 px-2.5 align-top">
-                                    <div className="flex items-center gap-1 mt-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleCompareSymbol(item.symbol)}
-                                        aria-pressed={isChecked}
-                                        title="Kafa kafaya (VS) karşılaştırma için seç"
-                                        className={cn(
-                                          'w-6 h-6 rounded-lg border flex items-center justify-center transition-all shrink-0',
-                                          isChecked
-                                            ? 'bg-[#004BFA] border-[#004BFA] text-white'
-                                            : 'border-slate-300 dark:border-slate-700 hover:border-[#004BFA]'
-                                        )}
-                                      >
-                                        {isChecked && <Check className="w-3.5 h-3.5" />}
-                                      </button>
-                                      {sortMode === 'custom' && (
-                                        <div className="flex flex-col">
-                                          <button
-                                            type="button"
-                                            disabled={rowIdx === 0}
-                                            onClick={() => handleMoveRow(rowIdx, 'up')}
-                                            aria-label="Yukarı taşı"
-                                            className="p-0.5 text-slate-400 hover:text-[#040989] disabled:opacity-25"
-                                          >
-                                            <ArrowUp className="w-3 h-3" />
-                                          </button>
-                                          <button
-                                            type="button"
-                                            disabled={rowIdx === filteredRows.length - 1}
-                                            onClick={() => handleMoveRow(rowIdx, 'down')}
-                                            aria-label="Aşağı taşı"
-                                            className="p-0.5 text-slate-400 hover:text-[#040989] disabled:opacity-25"
-                                          >
-                                            <ArrowDown className="w-3 h-3" />
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </td>
-
-                                  {/* Symbol, Name, Group, Priority, Portfolio Fit, Calendar Countdown */}
-                                  <td className="py-3.5 px-3 align-top">
-                                    <div className="flex items-start gap-2.5">
+                                  {/* Symbol, Name, Custom List & Upcoming Event */}
+                                  <td className="py-4 pr-4 align-middle">
+                                    <div className="flex items-center gap-3">
                                       <StockLogo
                                         symbol={item.symbol}
-                                        className="w-9 h-9 ring-1 ring-slate-200 dark:ring-slate-700 shrink-0 mt-0.5"
+                                        className="w-9 h-9 ring-1 ring-slate-200/80 dark:ring-white/10 shrink-0"
                                       />
-                                      <div className="min-w-0 space-y-1">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                      <div className="min-w-0 space-y-0.5">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                           <Link
                                             href={`/varlik/${item.symbol}`}
-                                            className="text-sm font-bold text-[#040989] dark:text-white hover:text-[#004BFA] transition-colors"
+                                            className="text-sm font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] transition-colors"
                                           >
                                             {item.symbol}
                                           </Link>
                                           {group && (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                               <span
                                                 className="w-1.5 h-1.5 rounded-full"
                                                 style={{ backgroundColor: group.color }}
@@ -1365,49 +1248,32 @@ export function WatchlistPageClient() {
                                               {group.name}
                                             </span>
                                           )}
-                                        </div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[220px]">
-                                          {quote?.name || item.displayName || item.symbol}
-                                        </div>
-                                        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                                          <span
-                                            title={fit.detail}
-                                            className={cn(
-                                              'text-[10px] font-semibold px-1.5 py-0.5 rounded-md border cursor-help',
-                                              fit.status === 'diversifies'
-                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                                                : fit.status === 'concentrated'
-                                                ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
-                                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700'
-                                            )}
-                                          >
-                                            {fit.label}
-                                          </span>
                                           {nextEvent && (
                                             <span
                                               title={`${nextEvent.title} (${nextEvent.dateStr})`}
-                                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30"
+                                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#004BFA] dark:text-blue-400"
                                             >
+                                              ·{' '}
                                               {nextEvent.type === 'DIVIDEND' ? (
-                                                <Coins className="w-2.5 h-2.5" />
+                                                <Coins className="w-3 h-3" />
                                               ) : (
-                                                <Building2 className="w-2.5 h-2.5" />
+                                                <Building2 className="w-3 h-3" />
                                               )}
                                               {nextEvent.typeLabel}:{' '}
                                               {nextEvent.isToday ? 'Bugün' : `${nextEvent.daysUntil}g`}
                                             </span>
                                           )}
-                                          <span className="text-[10px] text-slate-400">
-                                            {daysTrackedLabel}
-                                          </span>
+                                        </div>
+                                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[320px]">
+                                          {quote?.name || item.displayName || item.symbol}
                                         </div>
                                       </div>
                                     </div>
                                   </td>
 
                                   {/* Live Price, Daily %, Added-Since % + Entry Price */}
-                                  <td className="py-3.5 px-3 text-right align-top whitespace-nowrap">
-                                    <div className="text-sm font-bold text-[#040989] dark:text-white tabular-nums">
+                                  <td className="py-4 px-4 text-right align-middle whitespace-nowrap">
+                                    <div className="text-sm font-bold text-[#0E1E38] dark:text-white tabular-nums">
                                       {formatTry(livePrice)}
                                     </div>
                                     {dailyPct !== null && (
@@ -1426,7 +1292,7 @@ export function WatchlistPageClient() {
                                     {addedPerf !== null && (
                                       <div
                                         className={cn(
-                                          'text-[10px] font-medium tabular-nums mt-0.5',
+                                          'text-[11px] font-medium tabular-nums mt-0.5',
                                           addedPerf >= 0 ? 'text-emerald-600/80' : 'text-rose-500/80'
                                         )}
                                       >
@@ -1437,18 +1303,18 @@ export function WatchlistPageClient() {
                                   </td>
 
                                   {/* Target Buy Zone Radar */}
-                                  <td className="py-3.5 px-3 align-top min-w-[165px]">
+                                  <td className="py-4 px-4 align-middle min-w-[200px]">
                                     {item.targetBuyPrice ? (
-                                      <div className="space-y-1.5">
+                                      <div className="space-y-1.5 max-w-[240px]">
                                         <span
                                           className={cn(
-                                            'inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+                                            'inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md border',
                                             buyZone.badgeClass
                                           )}
                                         >
                                           {buyZone.label}
                                         </span>
-                                        <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                                           {item.targetBuyLow
                                             ? `${formatTry(item.targetBuyLow)} – ${formatTry(
                                                 item.targetBuyPrice
@@ -1474,67 +1340,19 @@ export function WatchlistPageClient() {
                                       <button
                                         type="button"
                                         onClick={() => setEditingItem(item)}
-                                        className="text-[11px] font-semibold text-[#004BFA] hover:underline"
+                                        className="text-xs font-medium text-[#004BFA] hover:underline cursor-pointer"
                                       >
                                         + Hedef fiyat belirle
                                       </button>
                                     )}
                                   </td>
 
-                                  {/* 52W Position Bar + P/E & Sector Discount */}
-                                  <td className="py-3.5 px-3 align-top min-w-[160px]">
-                                    <div className="space-y-2">
-                                      {range52w ? (
-                                        <div className="space-y-1">
-                                          <div className="flex justify-between text-[10px] text-slate-500 tabular-nums">
-                                            <span>{formatTry(quote?.low52w, 0)}</span>
-                                            <span className="font-semibold text-[#040989] dark:text-[#D6E4FF]">
-                                              %{range52w.positionPct.toFixed(0)}
-                                            </span>
-                                            <span>{formatTry(quote?.high52w, 0)}</span>
-                                          </div>
-                                          <div className="relative h-1.5 rounded-full bg-slate-200 dark:bg-slate-800">
-                                            <div
-                                              className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#004BFA] ring-2 ring-white dark:ring-[#0B1228]"
-                                              style={{ left: `calc(${range52w.positionPct}% - 5px)` }}
-                                            />
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <span className="text-[11px] text-slate-400">52H veri yok</span>
-                                      )}
-
-                                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                                        <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                                          F/K: {quote?.pe && quote.pe > 0 ? `${quote.pe.toFixed(1)}x` : '—'}
-                                        </span>
-                                        {sectorPeDiscountPct !== null && (
-                                          <span
-                                            title={`Sektör ortalama F/K: ${quote?.sectorAvgPe?.toFixed(1)}x`}
-                                            className={cn(
-                                              'text-[10px] font-semibold px-1.5 py-0.2 rounded-md',
-                                              sectorPeDiscountPct <= -8
-                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                                : sectorPeDiscountPct >= 15
-                                                ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
-                                                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                                            )}
-                                          >
-                                            {sectorPeDiscountPct <= 0
-                                              ? `%${Math.abs(sectorPeDiscountPct).toFixed(0)} isk.`
-                                              : `+%${sectorPeDiscountPct.toFixed(0)} prim`}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </td>
-
                                   {/* Thesis Tags (clickable filter!) & Note */}
-                                  <td className="py-3.5 px-3 align-top max-w-[200px]">
+                                  <td className="py-4 px-4 align-middle max-w-[280px]">
                                     <div className="space-y-1">
                                       {item.thesisTags.length > 0 && (
-                                        <div className="flex flex-wrap gap-1">
-                                          {item.thesisTags.slice(0, 2).map((tag) => (
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {item.thesisTags.slice(0, 3).map((tag) => (
                                             <button
                                               key={tag}
                                               type="button"
@@ -1543,21 +1361,21 @@ export function WatchlistPageClient() {
                                                   prev === tag ? null : tag
                                                 )
                                               }
-                                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#D6E4FF]/50 hover:bg-[#004BFA] text-[#040989] hover:text-white dark:bg-[#004BFA]/20 dark:text-[#D6E4FF] transition-colors"
+                                              className="text-[11px] font-medium text-[#004BFA] dark:text-blue-400 hover:underline cursor-pointer"
                                             >
-                                              {tag}
+                                              #{tag}
                                             </button>
                                           ))}
-                                          {item.thesisTags.length > 2 && (
-                                            <span className="text-[10px] text-slate-400">
-                                              +{item.thesisTags.length - 2}
+                                          {item.thesisTags.length > 3 && (
+                                            <span className="text-[11px] text-slate-400">
+                                              +{item.thesisTags.length - 3}
                                             </span>
                                           )}
                                         </div>
                                       )}
                                       {item.note ? (
                                         <p
-                                          className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2"
+                                          className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2"
                                           title={item.note}
                                         >
                                           {item.note}
@@ -1566,7 +1384,7 @@ export function WatchlistPageClient() {
                                         <button
                                           type="button"
                                           onClick={() => setEditingItem(item)}
-                                          className="text-[11px] text-slate-400 hover:text-[#004BFA]"
+                                          className="text-xs text-slate-400 hover:text-[#004BFA] cursor-pointer"
                                         >
                                           Not ekle...
                                         </button>
@@ -1574,9 +1392,31 @@ export function WatchlistPageClient() {
                                     </div>
                                   </td>
 
-                                  {/* Actions (Safe 2-step delete for items with strategy/note) */}
-                                  <td className="py-4 px-3.5 align-top text-right whitespace-nowrap">
+                                  {/* Actions (Custom Reorder when active + Buy + Edit + Safe Delete) */}
+                                  <td className="py-4 pl-4 align-middle text-right whitespace-nowrap">
                                     <div className="inline-flex items-center gap-1.5">
+                                      {sortMode === 'custom' && (
+                                        <div className="inline-flex items-center gap-0.5 mr-1">
+                                          <button
+                                            type="button"
+                                            disabled={rowIdx === 0}
+                                            onClick={() => handleMoveRow(rowIdx, 'up')}
+                                            aria-label="Yukarı taşı"
+                                            className="p-1 text-slate-400 hover:text-[#040989] disabled:opacity-25 cursor-pointer"
+                                          >
+                                            <ArrowUp className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={rowIdx === filteredRows.length - 1}
+                                            onClick={() => handleMoveRow(rowIdx, 'down')}
+                                            aria-label="Aşağı taşı"
+                                            className="p-1 text-slate-400 hover:text-[#040989] disabled:opacity-25 cursor-pointer"
+                                          >
+                                            <ArrowDown className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() => setBuyingItem(item)}
@@ -1622,8 +1462,8 @@ export function WatchlistPageClient() {
                         </table>
                       </div>
 
-                      {/* MOBILE SINGLE-COLUMN CARDS (0px – 700px, zero horizontal overflow) */}
-                      <div className="sm:hidden space-y-3">
+                      {/* MOBILE SINGLE-COLUMN LIST (0px – 700px, zero horizontal overflow) */}
+                      <div className="sm:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
                         {filteredRows.map((row, rowIdx) => {
                           const {
                             item,
@@ -1631,47 +1471,50 @@ export function WatchlistPageClient() {
                             livePrice,
                             buyZone,
                             addedPerf,
-                            range52w,
-                            fit,
                             nextEvent,
                             group,
-                            daysTrackedLabel,
                           } = row;
-                          const isChecked = compareSymbols.includes(item.symbol);
                           const isConfirmingDel = confirmDeleteSymbol === item.symbol;
-                          const isFitExpanded = expandedFitSymbol === item.symbol;
                           const dailyPct = quote?.changePercent ?? null;
 
                           return (
                             <div
                               key={item.id}
                               className={cn(
-                                'rounded-2xl p-3.5 border space-y-3 transition-all',
-                                buyZone.status === 'in_zone' || buyZone.status === 'below_zone'
-                                  ? 'bg-emerald-50/40 dark:bg-emerald-500/[0.07] border-emerald-300/80 dark:border-emerald-500/35'
-                                  : 'bg-slate-50/60 dark:bg-[#02041A]/60 border-slate-200/80 dark:border-slate-800'
+                                'py-4 space-y-3 transition-all',
+                                (buyZone.status === 'in_zone' || buyZone.status === 'below_zone') &&
+                                  'bg-emerald-50/30 dark:bg-emerald-500/[0.06] px-2 -mx-2 rounded-lg'
                               )}
                             >
                               {/* Top Row */}
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <StockLogo symbol={item.symbol} className="w-10 h-10 shrink-0" />
+                                  <StockLogo symbol={item.symbol} className="w-9 h-9 shrink-0" />
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5 flex-wrap">
                                       <Link
                                         href={`/varlik/${item.symbol}`}
-                                        className="text-base font-bold text-[#040989] dark:text-white"
+                                        className="text-base font-bold text-[#0E1E38] dark:text-white"
                                       >
                                         {item.symbol}
                                       </Link>
+                                      {group && (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                          <span
+                                            className="w-1.5 h-1.5 rounded-full"
+                                            style={{ backgroundColor: group.color }}
+                                          />
+                                          {group.name}
+                                        </span>
+                                      )}
                                     </div>
-                                    <p className="text-[11px] text-slate-500 truncate max-w-[165px]">
+                                    <p className="text-xs text-slate-500 truncate max-w-[180px]">
                                       {quote?.name || item.displayName || item.symbol}
                                     </p>
                                   </div>
                                 </div>
                                 <div className="text-right shrink-0">
-                                  <div className="text-base font-bold text-[#040989] dark:text-white tabular-nums">
+                                  <div className="text-base font-bold text-[#0E1E38] dark:text-white tabular-nums">
                                     {formatTry(livePrice)}
                                   </div>
                                   {dailyPct !== null && (
@@ -1688,135 +1531,67 @@ export function WatchlistPageClient() {
                                 </div>
                               </div>
 
-                              {/* Tracked duration + Entry Price + Added-Since % (Always visible on touch devices!) */}
-                              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-white/75 dark:bg-slate-900/60 px-2.5 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-800">
-                                <span>
-                                  {daysTrackedLabel}
-                                  {item.addedPrice ? ` • Giriş: ${formatTry(item.addedPrice)}` : ''}
-                                </span>
-                                {addedPerf !== null && (
-                                  <span
-                                    className={cn(
-                                      'font-bold tabular-nums shrink-0',
-                                      addedPerf >= 0 ? 'text-emerald-600' : 'text-rose-600'
-                                    )}
-                                  >
-                                    {addedPerf >= 0 ? '+' : ''}
-                                    {addedPerf.toFixed(1)}%
+                              {/* Entry Price + Added-Since % + Upcoming Event */}
+                              {(item.addedPrice || addedPerf !== null || nextEvent) && (
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                  <span>
+                                    {item.addedPrice ? `Takip Giriş: ${formatTry(item.addedPrice)}` : ''}
+                                    {nextEvent
+                                      ? `${item.addedPrice ? ' · ' : ''}${nextEvent.typeLabel}: ${
+                                          nextEvent.isToday ? 'Bugün' : `${nextEvent.daysUntil}g`
+                                        }`
+                                      : ''}
                                   </span>
-                                )}
-                              </div>
-
-                              {/* Insight Pills (Tappable Portfolio Fit reveals full explanation on mobile!) */}
-                              <div className="flex flex-wrap gap-1.5">
-                                {group && (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                  {addedPerf !== null && (
                                     <span
-                                      className="w-1.5 h-1.5 rounded-full"
-                                      style={{ backgroundColor: group.color }}
-                                    />
-                                    {group.name}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedFitSymbol((prev) =>
-                                      prev === item.symbol ? null : item.symbol
-                                    )
-                                  }
-                                  className={cn(
-                                    'text-[10px] font-semibold px-2 py-0.5 rounded-md border',
-                                    fit.status === 'diversifies'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                      : fit.status === 'concentrated'
-                                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300'
-                                      : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                                      className={cn(
+                                        'font-semibold tabular-nums shrink-0',
+                                        addedPerf >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                                      )}
+                                    >
+                                      {addedPerf >= 0 ? '+' : ''}
+                                      {addedPerf.toFixed(1)}%
+                                    </span>
                                   )}
-                                >
-                                  {fit.label} ⓘ
-                                </button>
-                                {nextEvent && (
-                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300">
-                                    {nextEvent.typeLabel}:{' '}
-                                    {nextEvent.isToday ? 'Bugün' : `${nextEvent.daysUntil}g`}
-                                  </span>
-                                )}
-                              </div>
-
-                              {isFitExpanded && (
-                                <div className="text-[11px] text-[#040989] dark:text-[#D6E4FF] bg-[#D6E4FF]/35 dark:bg-[#004BFA]/15 px-3 py-2 rounded-xl border border-[#004BFA]/20">
-                                  {fit.detail}
                                 </div>
                               )}
 
-                              {/* Target Buy Zone + 52W Bar with exact Dip/Zirve TL values */}
-                              <div className="grid grid-cols-2 gap-3 pt-0.5">
-                                <div className="space-y-1">
-                                  <div className="text-[10px] font-semibold text-slate-500">
-                                    Hedef Alım
-                                  </div>
-                                  {item.targetBuyPrice ? (
-                                    <>
-                                      <span
-                                        className={cn(
-                                          'inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full border',
-                                          buyZone.badgeClass
-                                        )}
-                                      >
-                                        {buyZone.label}
-                                      </span>
-                                      <div className="text-[11px] font-semibold tabular-nums">
-                                        {item.targetBuyLow
-                                          ? `${formatTry(item.targetBuyLow)}–${formatTry(
-                                              item.targetBuyPrice
-                                            )}`
-                                          : formatTry(item.targetBuyPrice)}
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingItem(item)}
-                                      className="text-[11px] font-semibold text-[#004BFA]"
+                              {/* Target Buy Zone */}
+                              <div className="flex items-center justify-between gap-3 pt-0.5">
+                                <span className="text-[11px] font-medium text-slate-500">
+                                  Hedef Alım
+                                </span>
+                                {item.targetBuyPrice ? (
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={cn(
+                                        'inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md border',
+                                        buyZone.badgeClass
+                                      )}
                                     >
-                                      + Hedef ekle
-                                    </button>
-                                  )}
-                                </div>
-
-                                <div className="space-y-1">
-                                  <div className="flex justify-between text-[10px] text-slate-500">
-                                    <span>52H Konum</span>
-                                    <span className="font-semibold">
-                                      F/K:{' '}
-                                      {quote?.pe && quote.pe > 0 ? `${quote.pe.toFixed(1)}x` : '—'}
+                                      {buyZone.label}
+                                    </span>
+                                    <span className="text-xs font-semibold tabular-nums">
+                                      {item.targetBuyLow
+                                        ? `${formatTry(item.targetBuyLow)}–${formatTry(
+                                            item.targetBuyPrice
+                                          )}`
+                                        : formatTry(item.targetBuyPrice)}
                                     </span>
                                   </div>
-                                  {range52w ? (
-                                    <div className="pt-1">
-                                      <div className="relative h-1.5 rounded-full bg-slate-200 dark:bg-slate-800">
-                                        <div
-                                          className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#004BFA]"
-                                          style={{ left: `calc(${range52w.positionPct}% - 5px)` }}
-                                        />
-                                      </div>
-                                      <div className="flex justify-between text-[9px] text-slate-500 mt-1 tabular-nums">
-                                        <span>{formatTry(quote?.low52w, 0)}</span>
-                                        <span className="font-semibold">
-                                          %{range52w.positionPct.toFixed(0)}
-                                        </span>
-                                        <span>{formatTry(quote?.high52w, 0)}</span>
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span className="text-[11px] text-slate-400">—</span>
-                                  )}
-                                </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingItem(item)}
+                                    className="text-xs font-medium text-[#004BFA]"
+                                  >
+                                    + Hedef ekle
+                                  </button>
+                                )}
                               </div>
 
                               {item.note && (
-                                <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
                                   {item.note}
                                 </p>
                               )}
@@ -1843,25 +1618,12 @@ export function WatchlistPageClient() {
                                 </div>
                               )}
 
-                              {/* Touch-Friendly Mobile Actions (>=44px) */}
-                              <div className="grid grid-cols-4 gap-1.5 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleCompareSymbol(item.symbol)}
-                                  className={cn(
-                                    'min-h-[44px] rounded-xl text-[11px] font-semibold border flex items-center justify-center gap-1',
-                                    isChecked
-                                      ? 'bg-[#004BFA] text-white border-[#004BFA]'
-                                      : 'bg-white dark:bg-[#0B1228] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-                                  )}
-                                >
-                                  <Scale className="w-3.5 h-3.5" />
-                                  <span>VS</span>
-                                </button>
+                              {/* Touch-Friendly Mobile Actions (3 columns, no VS) */}
+                              <div className="grid grid-cols-3 gap-2 pt-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditingItem(item)}
-                                  className="min-h-[44px] rounded-xl text-[11px] font-semibold bg-white dark:bg-[#0B1228] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1"
+                                  className="min-h-[40px] rounded-lg text-xs font-medium bg-white dark:bg-[#0B1228] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                   <span>Düzenle</span>
@@ -1869,7 +1631,7 @@ export function WatchlistPageClient() {
                                 <button
                                   type="button"
                                   onClick={() => setBuyingItem(item)}
-                                  className="min-h-[44px] rounded-lg text-[11px] font-medium bg-[#0E1E38] dark:bg-[#004BFA] text-white flex items-center justify-center gap-1"
+                                  className="min-h-[40px] rounded-lg text-xs font-medium bg-[#0E1E38] dark:bg-[#004BFA] text-white flex items-center justify-center gap-1.5"
                                 >
                                   <Briefcase className="w-3.5 h-3.5" />
                                   <span>Al</span>
@@ -1879,7 +1641,7 @@ export function WatchlistPageClient() {
                                   onClick={() => handleSafeRemove(item)}
                                   aria-label={`${item.symbol} çıkar`}
                                   className={cn(
-                                    'min-h-[44px] rounded-xl text-[11px] font-semibold border flex items-center justify-center',
+                                    'min-h-[40px] rounded-lg text-xs font-medium border flex items-center justify-center',
                                     isConfirmingDel
                                       ? 'bg-rose-600 text-white border-rose-600'
                                       : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
@@ -1898,105 +1660,180 @@ export function WatchlistPageClient() {
               )}
 
               {/* =================================================================== */}
-              {/* TAB 2: FAVORİ KAP AKIŞI (Group-scoped + Inline Detail Modal!)       */}
+              {/* TAB 2: FAVORİ KAP AKIŞI (Kutusuz Editoryal Akış + Gerçek Filtreler)  */}
               {/* =================================================================== */}
               {activeTab === 'kap' && (
-                <div className="p-4 sm:p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <div className="py-4 sm:py-5 space-y-4">
+                  {/* Editoryal Kutusuz Hisse Seçici + Kategori & Kapsam Filtreleri */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200/70 dark:border-white/10 pb-3">
+                    <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
                       <button
                         type="button"
                         onClick={() => setKapSymbolFilter('ALL')}
                         className={cn(
-                          'px-3 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap',
+                          'relative pb-1.5 text-xs whitespace-nowrap transition-colors shrink-0 cursor-pointer border-b-2',
                           kapSymbolFilter === 'ALL'
-                            ? 'bg-[#040989] text-white border-[#040989]'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                            ? 'border-[#004BFA] text-[#0E1E38] dark:text-white font-semibold'
+                            : 'border-transparent text-slate-500 hover:text-[#0E1E38] dark:text-slate-400 dark:hover:text-white font-medium'
                         )}
                       >
-                        Tümü ({scopedKapItems.length})
+                        Tümü{' '}
+                        <span className="text-[11px] font-mono text-slate-400 ml-0.5">
+                          {scopedKapItems.length}
+                        </span>
                       </button>
-                      {activeGroupItems.map((it) => (
-                        <button
-                          key={it.symbol}
-                          type="button"
-                          onClick={() => setKapSymbolFilter(it.symbol)}
-                          className={cn(
-                            'px-2.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap',
-                            kapSymbolFilter === it.symbol
-                              ? 'bg-[#004BFA] text-white border-[#004BFA]'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
-                          )}
-                        >
-                          {it.symbol}
-                        </button>
-                      ))}
+                      {activeGroupItems.map((it) => {
+                        const isSelected = kapSymbolFilter === it.symbol;
+                        return (
+                          <button
+                            key={it.symbol}
+                            type="button"
+                            onClick={() => setKapSymbolFilter(it.symbol)}
+                            className={cn(
+                              'relative inline-flex items-center gap-1.5 pb-1.5 text-xs whitespace-nowrap transition-colors shrink-0 cursor-pointer border-b-2',
+                              isSelected
+                                ? 'border-[#004BFA] text-[#0E1E38] dark:text-white font-semibold'
+                                : 'border-transparent text-slate-500 hover:text-[#0E1E38] dark:text-slate-400 dark:hover:text-white font-medium'
+                            )}
+                          >
+                            <StockLogo symbol={it.symbol} className="w-4 h-4 shrink-0" />
+                            <span>{it.symbol}</span>
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setOnlyMaterialKap((prev) => !prev)}
-                      className={cn(
-                        'px-3 py-1.5 rounded-lg text-xs font-semibold border',
-                        onlyMaterialKap
-                          ? 'bg-amber-50 text-amber-800 border-amber-300'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                    {/* Filtre Çubuğu: Arama + Kategori + Kapsam */}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="relative w-full sm:w-48">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={kapSearchQuery}
+                          onChange={(e) => setKapSearchQuery(e.target.value)}
+                          placeholder="Bildirimlerde ara..."
+                          className="w-full h-8 pl-8 pr-6 rounded-lg bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/15 text-xs text-[#0E1E38] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#004BFA]"
+                        />
+                        {kapSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setKapSearchQuery('')}
+                            aria-label="Aramayı temizle"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="inline-flex items-center gap-1.5">
+                        <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
+                        <select
+                          value={kapCategoryFilter}
+                          onChange={(e) => setKapCategoryFilter(e.target.value)}
+                          aria-label="KAP Kategorisi Filtrele"
+                          className="h-8 px-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/15 text-xs font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA] cursor-pointer"
+                        >
+                          <option value="ALL">Tüm Kategoriler</option>
+                          {availableKapCategories.map((c) => (
+                            <option key={c.category} value={c.category}>
+                              {c.category} ({c.count})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <select
+                        value={kapScopeFilter}
+                        onChange={(e) => setKapScopeFilter(e.target.value as 'all' | 'material')}
+                        aria-label="KAP Önem Filtresi"
+                        className="h-8 px-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/15 text-xs font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA] cursor-pointer"
+                      >
+                        <option value="all">Tüm Bildirimler</option>
+                        <option value="material">Önemli Bildirimler</option>
+                      </select>
+
+                      {(kapSymbolFilter !== 'ALL' ||
+                        kapCategoryFilter !== 'ALL' ||
+                        kapScopeFilter !== 'all' ||
+                        kapSearchQuery) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setKapSymbolFilter('ALL');
+                            setKapCategoryFilter('ALL');
+                            setKapScopeFilter('all');
+                            setKapSearchQuery('');
+                          }}
+                          className="text-xs font-medium text-[#004BFA] hover:underline px-1 cursor-pointer"
+                        >
+                          Sıfırla
+                        </button>
                       )}
-                    >
-                      Sadece Önemli Bildirimler
-                    </button>
+                    </div>
                   </div>
 
                   {filteredKapItems.length === 0 ? (
                     <div className="py-12 text-center text-xs text-slate-500">
-                      Seçili listedeki favori hisseleriniz için eşleşen güncel KAP bildirimi bulunamadı.
+                      Seçili filtrelere uyan güncel KAP bildirimi bulunamadı.
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {filteredKapItems.map((kap) => (
-                        <div
-                          key={kap.id}
-                          className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                        >
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {kap.symbols.slice(0, 3).map((sym) => (
-                                <Link
-                                  key={sym}
-                                  href={`/varlik/${sym}`}
-                                  className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#D6E4FF]/65 text-[#040989] dark:bg-[#004BFA]/25 dark:text-[#D6E4FF]"
-                                >
-                                  {sym}
-                                </Link>
-                              ))}
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                {kap.category}
-                              </span>
-                              {kap.isMaterial && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                                  Önemli
-                                </span>
-                              )}
-                              <span className="text-[11px] text-slate-400">{kap.dateTr}</span>
-                            </div>
-                            <h4 className="text-sm font-semibold text-[#040989] dark:text-white leading-snug">
-                              {kap.header}
-                            </h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                              {kap.companyTitle}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedKapItem(kap)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-[#040989] text-[#040989] hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-[#004BFA] text-xs font-semibold shrink-0 self-start sm:self-center transition-colors min-h-[38px]"
+                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {filteredKapItems.map((kap) => {
+                        const primarySym = kap.symbols[0] || '';
+                        return (
+                          <div
+                            key={kap.id}
+                            className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors px-1 -mx-1 rounded-lg"
                           >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>Hızlı Oku</span>
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex items-start gap-3 min-w-0">
+                              {primarySym && (
+                                <StockLogo
+                                  symbol={primarySym}
+                                  className="w-8 h-8 ring-1 ring-slate-200/80 dark:ring-white/10 shrink-0 mt-0.5"
+                                />
+                              )}
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap text-xs">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    {kap.symbols.slice(0, 3).map((sym, idx) => (
+                                      <React.Fragment key={sym}>
+                                        {idx > 0 && <span className="text-slate-300">/</span>}
+                                        <Link
+                                          href={`/varlik/${sym}`}
+                                          className="font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] transition-colors"
+                                        >
+                                          {sym}
+                                        </Link>
+                                      </React.Fragment>
+                                    ))}
+                                  </span>
+                                  <span className="text-slate-300 dark:text-slate-600">·</span>
+                                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                                    {kap.category}
+                                  </span>
+                                  <span className="text-slate-300 dark:text-slate-600">·</span>
+                                  <span className="text-slate-400 tabular-nums">{kap.dateTr}</span>
+                                </div>
+                                <h4 className="text-sm font-semibold text-[#0E1E38] dark:text-white leading-snug">
+                                  {kap.header}
+                                </h4>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                  {kap.companyTitle}
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setSelectedKapItem(kap)}
+                              className="text-xs font-semibold text-[#004BFA] dark:text-blue-400 hover:text-[#040989] dark:hover:text-blue-300 hover:underline underline-offset-4 shrink-0 self-start sm:self-center transition-colors cursor-pointer pl-11 sm:pl-4"
+                            >
+                              Detay
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -2006,7 +1843,7 @@ export function WatchlistPageClient() {
               {/* TAB 3: TAKVİM (Favorilenen Gelecek Veriler + Favori Hisse Takvimi)  */}
               {/* =================================================================== */}
               {activeTab === 'calendar' && (
-                <div className="p-4 sm:p-6 space-y-6">
+                <div className="py-5 space-y-6">
                   {calendarFavorites.length === 0 && scopedCalendarEvents.length === 0 ? (
                     <div className="py-12 text-center space-y-3">
                       <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2233,7 +2070,7 @@ export function WatchlistPageClient() {
               {/* TAB 4: FAVORİ HABERLERİ (Group-scoped + Per-Stock Fallback!)        */}
               {/* =================================================================== */}
               {activeTab === 'news' && (
-                <div className="p-4 sm:p-6">
+                <div className="py-5">
                   {scopedNewsItems.length === 0 ? (
                     <div className="py-12 text-center text-xs text-slate-500">
                       Seçili listedeki favori hisselerinize ait güncel haber bulunamadı.
@@ -2323,53 +2160,7 @@ export function WatchlistPageClient() {
         </div>
       </div>
 
-      {/* STICKY BOTTOM FLOATING VS DOCK (Always reachable on mobile & desktop!) */}
-      {compareSymbols.length > 0 && (
-        <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:w-auto z-[60]">
-          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] text-white border border-[#5B80FF]/50 shadow-2xl">
-            <div className="flex items-center gap-2 min-w-0">
-              <Scale className="w-4 h-4 text-[#D6E4FF] shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold truncate">
-                  {compareSymbols.join(' vs ')}
-                </div>
-                <div className="text-[10px] text-[#D6E4FF]/80">
-                  {compareSymbols.length < 2
-                    ? 'Karşılaştırmak için en az 1 hisse daha seç'
-                    : `${compareSymbols.length}/3 hisse hazır`}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={compareSymbols.length < 2}
-                onClick={() => setIsCompareOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-white text-[#040989] hover:bg-[#D6E4FF] text-xs font-bold transition-colors disabled:opacity-40 min-h-[38px]"
-              >
-                Karşılaştır
-              </button>
-              <button
-                type="button"
-                onClick={() => setCompareSymbols([])}
-                aria-label="Seçimi temizle"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* MODALS */}
-      <WatchlistCompareModal
-        isOpen={isCompareOpen}
-        onClose={() => setIsCompareOpen(false)}
-        candidates={compareCandidates}
-        onBuyClick={(cand) => setBuyingItem(cand.item)}
-      />
-
       <WatchlistEditModal
         isOpen={Boolean(editingItem)}
         item={editingItem}

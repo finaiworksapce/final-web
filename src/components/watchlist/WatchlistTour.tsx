@@ -59,7 +59,7 @@ export function WatchlistTour({ className = '' }: WatchlistTourProps) {
         element: '#finai-watchlist-tabs',
         title: 'İzleme Listesi, KAP, Haberler ve Takvim',
         description:
-          'İzleme Listesi sekmesinde hedef alım bandı, 52 haftalık konum, portföy sektör uyumu ve takibe aldığından beri getiriyi gör; 2–3 hisseyi seçip Kafa Kafaya (VS) karşılaştır. Diğer sekmelerden favorilerine ait KAP, Haberler ve Takvim akışını takip et.',
+          'İzleme Listesi sekmesinde hedef alım bandını, takibe aldığından beri getiriyi ve kişisel notlarını tek ekranda yönet. Diğer sekmelerden favorilerine ait KAP bildirimlerini kategoriye göre filtrele, haberleri ve favori takvim verilerini takip et.',
         placement: 'top',
       },
     ],
