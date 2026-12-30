@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, FolderPlus, Trash2, Loader2 } from 'lucide-react';
+import { X, Trash2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WATCHLIST_COLOR_PALETTE, type WatchlistGroup } from '@/types/watchlist';
 
@@ -68,33 +68,30 @@ export function WatchlistGroupManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/75 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/60 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-2xl overflow-hidden"
+        className="w-full max-w-sm rounded-xl bg-white dark:bg-[#070E24] border border-slate-200/90 dark:border-white/12 shadow-2xl overflow-hidden font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] text-white">
-          <div className="flex items-center gap-2">
-            <FolderPlus className="w-4 h-4 text-[#D6E4FF]" />
-            <h3 className="text-sm font-semibold">
-              {editingGroup ? 'Özel Listeyi Düzenle' : 'Yeni Takip Listesi'}
-            </h3>
-          </div>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 dark:border-white/10">
+          <h3 className="text-base font-medium font-clash tracking-tight text-[#0E1E38] dark:text-white">
+            {editingGroup ? 'Özel Listeyi Düzenle' : 'Yeni Takip Listesi'}
+          </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-slate-400 hover:text-[#0E1E38] dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
+            <label className="block text-xs font-semibold text-[#0E1E38] dark:text-[#D6E4FF]">
               Liste Adı
             </label>
             <input
@@ -104,13 +101,12 @@ export function WatchlistGroupManagerModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Örn: Temettü Adayları, Alım Fırsatı..."
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#040989] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#004BFA]/30"
+              className="w-full h-10 px-3 rounded-lg bg-slate-50 dark:bg-[#02041A] border border-slate-200 dark:border-slate-700 text-sm font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA]"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
+            <label className="block text-xs font-semibold text-[#0E1E38] dark:text-[#D6E4FF]">
               Liste Rengi
             </label>
             <div className="flex items-center gap-2 flex-wrap">
@@ -121,9 +117,9 @@ export function WatchlistGroupManagerModal({
                   onClick={() => setColor(hex)}
                   aria-label={`Renk ${hex}`}
                   className={cn(
-                    'w-8 h-8 rounded-full transition-transform',
+                    'w-7 h-7 rounded-full transition-transform cursor-pointer',
                     color === hex
-                      ? 'scale-110 ring-2 ring-offset-2 ring-[#004BFA] dark:ring-offset-[#0B1228]'
+                      ? 'scale-110 ring-2 ring-offset-2 ring-[#004BFA] dark:ring-offset-[#070E24]'
                       : 'opacity-80 hover:opacity-100'
                   )}
                   style={{ backgroundColor: hex }}
@@ -138,7 +134,7 @@ export function WatchlistGroupManagerModal({
                 type="button"
                 disabled={busy}
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors min-h-[38px] cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Listeyi Sil</span>
@@ -151,14 +147,14 @@ export function WatchlistGroupManagerModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[40px]"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[38px] cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
                 disabled={busy || !name.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#004BFA] hover:bg-[#040989] text-white text-xs font-semibold min-h-[40px] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white text-xs font-semibold min-h-[38px] disabled:opacity-50 cursor-pointer"
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>{editingGroup ? 'Güncelle' : 'Oluştur'}</span>

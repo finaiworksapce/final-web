@@ -53,6 +53,7 @@ import {
 import { WatchlistEditModal } from '@/components/watchlist/WatchlistEditModal';
 import { WatchlistBuyBridgeModal } from '@/components/watchlist/WatchlistBuyBridgeModal';
 import { WatchlistGroupManagerModal } from '@/components/watchlist/WatchlistGroupManagerModal';
+import { WatchlistAddToGroupModal } from '@/components/watchlist/WatchlistAddToGroupModal';
 import { WatchlistKapDetailModal } from '@/components/watchlist/WatchlistKapDetailModal';
 import { WatchlistTour } from '@/components/watchlist/WatchlistTour';
 
@@ -178,6 +179,8 @@ export function WatchlistPageClient() {
   const [buyingItem, setBuyingItem] = useState<WatchlistItem | null>(null);
   const [selectedKapItem, setSelectedKapItem] = useState<MynetKapItem | null>(null);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+  const [addToGroupTarget, setAddToGroupTarget] = useState<WatchlistGroup | null>(null);
+  const [sessionCreatedGroupIds, setSessionCreatedGroupIds] = useState<string[]>([]);
   const [editingGroup, setEditingGroup] = useState<WatchlistGroup | null>(null);
   const [confirmDeleteSymbol, setConfirmDeleteSymbol] = useState<string | null>(null);
   const handledEditParamRef = useRef<string | null>(null);
@@ -354,7 +357,7 @@ export function WatchlistPageClient() {
           }
         }
 
-        // Per-symbol /api/bist/news fallback for uncovered favorited stocks (up to 5) so niche stocks never show empty news!
+        // Per-symbol /api/bist/news fallback for uncovered favorited stocks (up to 5) — STRICTLY real press articles only (zero synthetic templates, zero duplicate KAP)
         const missingNewsSymbols = symList.filter((s) => !coveredSymbols.has(s)).slice(0, 5);
         if (missingNewsSymbols.length > 0) {
           const perStockResults = await Promise.all(
@@ -372,18 +375,27 @@ export function WatchlistPageClient() {
               ? resObj.news
               : [];
             for (const a of arts.slice(0, 3)) {
+              const rawId = String(a.id || '');
               const title = String(a.title || '').trim();
+              const category = String(a.category || '').trim();
               if (!title) continue;
+              // Sentetik varsayılan haberleri ve KAP tekrarlarını kesinlikle ele
+              if (rawId.includes('-news-default-')) continue;
+              if (category === 'KAP Bildirimi') continue;
+              const rawDesc = String(a.content || a.summary || '').trim();
+              const isTemplateFiller =
+                rawDesc.includes('BIST piyasasındaki işlem hacmi ve yatırımcı ilgisi artış gösteriyor') ||
+                rawDesc.includes('analist beklentilerini karşıladı');
               const key = title.toUpperCase().slice(0, 80);
               if (seenTitles.has(key)) continue;
               seenTitles.add(key);
               matchedNews.push({
-                id: String(a.id || `${sym}-${Math.random()}`),
+                id: rawId || `${sym}-${Math.random()}`,
                 symbol: sym,
                 symbols: [sym],
                 title,
-                description: String(a.content || a.summary || ''),
-                source: String(a.category || 'BIST Haber'),
+                description: isTemplateFiller ? '' : rawDesc,
+                source: category || 'Basın Haberi',
                 pubDate: String(a.pubDate || 'Güncel'),
                 sentiment: 'neutral',
                 impact: 'medium',
@@ -470,11 +482,12 @@ export function WatchlistPageClient() {
   // Only display user-created lists or legacy template lists that actually have items (never clutter with empty auto-templates)
   const visibleGroups = useMemo(() => {
     return groups.filter((grp) => {
+      if (sessionCreatedGroupIds.includes(grp.id)) return true;
       const normName = grp.name.trim().toLocaleLowerCase('tr-TR');
       if (!LEGACY_AUTO_TEMPLATE_NAMES.has(normName)) return true;
       return items.some((i) => i.groupId === grp.id);
     });
-  }, [groups, items]);
+  }, [groups, items, sessionCreatedGroupIds]);
 
   useEffect(() => {
     if (selectedGroupId !== 'ALL' && !visibleGroups.some((g) => g.id === selectedGroupId)) {
@@ -488,6 +501,11 @@ export function WatchlistPageClient() {
     groups.forEach((g) => map.set(g.id, g));
     return map;
   }, [groups]);
+
+  const activeGroup = useMemo(
+    () => (selectedGroupId !== 'ALL' ? groupById.get(selectedGroupId) || null : null),
+    [selectedGroupId, groupById]
+  );
 
   // Active group scope — consistently applies to KPI + ALL 4 TABS!
   const activeGroupItems = useMemo(() => {
@@ -1086,7 +1104,17 @@ export function WatchlistPageClient() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {activeGroup && (
+                            <button
+                              type="button"
+                              onClick={() => setAddToGroupTarget(activeGroup)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white text-xs font-medium transition-colors min-h-[34px] cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Listeye Ekle</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setOnlyBuyZone((prev) => !prev)}
@@ -1168,22 +1196,40 @@ export function WatchlistPageClient() {
                       ))}
                     </div>
                   ) : filteredRows.length === 0 ? (
-                    <div className="py-10 text-center space-y-2">
-                      <p className="text-xs text-slate-500">
-                        Seçili filtrelere uyan favori hisse bulunamadı.
-                      </p>
-                      {(listSearchQuery || selectedTagFilter || onlyBuyZone) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setListSearchQuery('');
-                            setSelectedTagFilter(null);
-                            setOnlyBuyZone(false);
-                          }}
-                          className="text-xs font-semibold text-[#004BFA] hover:underline"
-                        >
-                          Filtreleri Sıfırla
-                        </button>
+                    <div className="py-12 text-center space-y-3">
+                      {activeGroup && !listSearchQuery && !selectedTagFilter && !onlyBuyZone ? (
+                        <>
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                            <strong className="text-[#0E1E38] dark:text-white">{activeGroup.name}</strong> listesinde henüz hisse bulunmuyor.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setAddToGroupTarget(activeGroup)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white text-xs font-medium transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Listeye Hisse Ekle</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xs text-slate-500">
+                            Seçili filtrelere uyan favori hisse bulunamadı.
+                          </p>
+                          {(listSearchQuery || selectedTagFilter || onlyBuyZone) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setListSearchQuery('');
+                                setSelectedTagFilter(null);
+                                setOnlyBuyZone(false);
+                              }}
+                              className="text-xs font-semibold text-[#004BFA] hover:underline cursor-pointer"
+                            >
+                              Filtreleri Sıfırla
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   ) : (
@@ -2089,7 +2135,7 @@ export function WatchlistPageClient() {
                 <div className="py-5">
                   {scopedNewsItems.length === 0 ? (
                     <div className="py-12 text-center text-xs text-slate-500">
-                      Seçili listedeki favori hisselerinize ait güncel haber bulunamadı.
+                      Seçili listedeki favori hisseleriniz için doğrulanmış güncel basın haberi bulunamadı.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -2214,7 +2260,15 @@ export function WatchlistPageClient() {
           setEditingGroup(null);
         }}
         onCreate={async (name, color) => {
-          await createGroup(name, color);
+          const created = await createGroup(name, color);
+          if (created) {
+            setSessionCreatedGroupIds((prev) =>
+              prev.includes(created.id) ? prev : [...prev, created.id]
+            );
+            setSelectedGroupId(created.id);
+            setActiveTab('overview');
+            setAddToGroupTarget(created);
+          }
         }}
         onUpdate={async (id, name, color) => {
           await updateGroup(id, { name, color });
@@ -2225,6 +2279,20 @@ export function WatchlistPageClient() {
             setSelectedGroupId('ALL');
           }
         }}
+      />
+
+      <WatchlistAddToGroupModal
+        isOpen={Boolean(addToGroupTarget)}
+        group={addToGroupTarget}
+        allItems={items}
+        isInPortfolio={isInPortfolio}
+        onAddNewToGroup={async (symbol, displayName, groupId) => {
+          await addFavorite({ symbol, displayName, groupId });
+        }}
+        onAssignExistingToGroup={async (itemId, groupId) => {
+          await updateFavorite(itemId, { groupId });
+        }}
+        onClose={() => setAddToGroupTarget(null)}
       />
 
       <WatchlistKapDetailModal
