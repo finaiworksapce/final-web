@@ -1456,7 +1456,6 @@ export default function StockDetailClient({
                 />
               </div>
             )}
-            </div>
 
             {isKapRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isKapRoute && (
