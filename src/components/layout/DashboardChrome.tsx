@@ -86,6 +86,8 @@ export function DashboardChrome({
   );
   const profileRef = useRef<HTMLDivElement>(null);
   const desktopSidebarRef = useRef<HTMLElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const mobileSearchModalRef = useRef<HTMLDivElement>(null);
   const suppressHoverUntilLeaveRef = useRef(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -117,13 +119,110 @@ export function DashboardChrome({
   };
 
   useEffect(() => {
-    if (isMobileMenuOpen || isMobileSearchOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
+    if (!isMobileMenuOpen && !isMobileSearchOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevBodyPaddingRight = body.style.paddingRight;
+
+    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+    if (scrollbarWidth > 0) {
+      const computedPadding = parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = `${computedPadding + scrollbarWidth}px`;
     }
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+
+    const lockedScrollY = window.scrollY;
+
+    const canScrollWithinOverlay = (target: EventTarget | null, deltaY: number): boolean => {
+      const container = isMobileSearchOpen
+        ? mobileSearchModalRef.current
+        : mobileDrawerRef.current;
+      if (!container || !(target instanceof Node) || !container.contains(target)) {
+        return false;
+      }
+
+      let el: Element | null = target instanceof Element ? target : target.parentElement;
+      while (el && el !== container.parentElement) {
+        const style = window.getComputedStyle(el);
+        const overflowY = style.overflowY;
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          el.scrollHeight > el.clientHeight + 1
+        ) {
+          if (deltaY < 0 && el.scrollTop > 0) return true;
+          if (deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+          return false;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (canScrollWithinOverlay(e.target, e.deltaY)) return;
+      e.preventDefault();
+    };
+
+    let lastTouchY: number | null = null;
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        lastTouchY = e.touches[0].clientY;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        e.preventDefault();
+        return;
+      }
+      const currentY = e.touches[0].clientY;
+      const deltaY = lastTouchY !== null ? lastTouchY - currentY : 0;
+      lastTouchY = currentY;
+      if (canScrollWithinOverlay(e.target, deltaY)) return;
+      if (Math.abs(deltaY) >= 1) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      lastTouchY = null;
+    };
+
+    const handleScrollPin = () => {
+      if (Math.abs(window.scrollY - lockedScrollY) > 1) {
+        window.scrollTo({ top: lockedScrollY, behavior: "instant" as ScrollBehavior });
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    window.addEventListener("scroll", handleScrollPin, { passive: true });
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("touchcancel", handleTouchEnd);
+      window.removeEventListener("scroll", handleScrollPin);
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.paddingRight = prevBodyPaddingRight;
+    };
   }, [isMobileMenuOpen, isMobileSearchOpen]);
 
   useEffect(() => {
@@ -785,10 +884,11 @@ export function DashboardChrome({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.22, ease: "easeOut" }}
                     onClick={handleCloseMobileMenu}
-                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[70] md:hidden"
+                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[70] md:hidden touch-none overscroll-none"
                   />
 
                   <motion.div
+                    ref={mobileDrawerRef}
                     id="mobile-nav-drawer"
                     role="dialog"
                     aria-modal="true"
@@ -797,7 +897,7 @@ export function DashboardChrome({
                     animate={{ x: 0 }}
                     exit={{ x: "-100%" }}
                     transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    className="fixed inset-y-0 left-0 w-[min(320px,86vw)] h-[100dvh] max-h-[100dvh] bg-white text-[#040989] shadow-2xl z-[80] flex flex-col md:hidden border-r border-slate-200/80 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] overflow-hidden"
+                    className="fixed inset-y-0 left-0 w-[min(320px,86vw)] h-[100dvh] max-h-[100dvh] bg-white text-[#040989] shadow-2xl z-[80] flex flex-col md:hidden border-r border-slate-200/80 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] overflow-hidden overscroll-none"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-[#040989]/[0.04] via-[#040989]/[0.01] to-transparent pointer-events-none z-0" />
 
@@ -833,7 +933,7 @@ export function DashboardChrome({
                       </div>
 
                       <nav
-                        className="flex-1 py-1 space-y-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                        className="flex-1 py-1 space-y-1 overflow-y-auto overscroll-contain touch-pan-y [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         aria-label="Mobil Ana Menü"
                       >
                         {menuItems.map((item, idx) => {
@@ -986,6 +1086,7 @@ export function DashboardChrome({
             <AnimatePresence>
               {isMobileSearchOpen && (
                 <motion.div
+                  ref={mobileSearchModalRef}
                   role="dialog"
                   aria-modal="true"
                   aria-label="Hisse ve Varlık Arama"
@@ -993,7 +1094,7 @@ export function DashboardChrome({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 12 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="fixed inset-0 z-[90] md:hidden bg-[#F5F7FA] dark:bg-[#02041A] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
+                  className="fixed inset-0 z-[90] md:hidden bg-[#F5F7FA] dark:bg-[#02041A] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] overscroll-none"
                 >
                   <div className="flex items-center justify-between px-4 h-14 border-b border-[#D6E4FF]/60 shrink-0">
                     <span className="text-sm clash-title font-medium text-[#040989] dark:text-[#F5F7FA]">
@@ -1008,7 +1109,7 @@ export function DashboardChrome({
                       <X className="w-5 h-5" />
                     </button>
                   </div>
-                  <div className="p-4 flex-1 overflow-y-auto">
+                  <div className="p-4 flex-1 overflow-y-auto overscroll-contain touch-pan-y">
                     <GlobalSearch
                       autoFocus
                       placeholder="Hisse kodu, fon veya şirket ara..."
