@@ -76,33 +76,159 @@ export function DashboardSummaryCards({ layout = "grid", compact = false }: { la
     const isPositive = totalProfit >= 0;
 
     return (
-        <div className={`bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/20 relative overflow-hidden flex flex-col justify-between h-full group ${
+        <div className={`bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white shadow-xl shadow-[#0E1E38]/25 ring-1 ring-inset ring-white/12 relative overflow-hidden flex flex-col justify-between h-full group ${
             compact 
                 ? 'rounded-2xl p-3 sm:p-4 min-h-0' 
                 : 'rounded-2xl min-[360px]:rounded-3xl p-4 sm:p-5 min-h-[196px] md:min-h-[250px]'
         }`}>
-            {/* Ambient Background Gradient Circles */}
-            <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
+            {/* Top Specular Metallic Edge */}
+            <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none z-10" />
 
-            {/* Subtle SVG Wave Background with Electric Sky Blue Line */}
+            {/* Ambient Private-Banking Satin Sheen & Depth Glow */}
+            <div className="absolute -top-16 -right-12 w-56 h-56 bg-[#3B6BFF]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-16 -left-12 w-52 h-52 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.07)_0%,rgba(255,255,255,0.015)_34%,transparent_54%,rgba(142,168,255,0.05)_100%)] pointer-events-none z-0" />
+
+            {/* Executive Balance Wallet & Fine Guilloché Background */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-                <svg viewBox="0 0 500 160" className="w-full h-full opacity-40" preserveAspectRatio="none">
+                <svg
+                    viewBox="0 0 520 220"
+                    className="w-full h-full"
+                    preserveAspectRatio="xMaxYMid slice"
+                    aria-hidden="true"
+                >
                     <defs>
-                        <linearGradient id="heroSummaryLine" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0%" stopColor="#004BFA" stopOpacity="0.3" />
-                            <stop offset="50%" stopColor="#5B80FF" stopOpacity="0.7" />
-                            <stop offset="100%" stopColor="#5B80FF" stopOpacity="0.95" />
+                        <linearGradient id="walletCardBody" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.11" />
+                            <stop offset="55%" stopColor="#8EA8FF" stopOpacity="0.045" />
+                            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.015" />
+                        </linearGradient>
+                        <linearGradient id="walletCardStroke" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+                            <stop offset="55%" stopColor="#A6BDFF" stopOpacity="0.12" />
+                            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.04" />
+                        </linearGradient>
+                        <linearGradient id="walletBackCard" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#A6BDFF" stopOpacity="0.09" />
+                            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.01" />
+                        </linearGradient>
+                        <linearGradient id="guillocheStroke" x1="0" y1="1" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                            <stop offset="50%" stopColor="#B8CAFF" stopOpacity="0.12" />
+                            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
                         </linearGradient>
                     </defs>
-                    <path
-                        d="M 0,118 C 60,130 90,125 140,112 C 190,99 220,118 270,103 C 320,88 360,95 400,72 C 430,55 465,38 500,24"
-                        fill="none"
-                        stroke="url(#heroSummaryLine)"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                    />
-                    <circle cx="499" cy="24" r="3.5" fill="#5B80FF" opacity="1" className="animate-pulse" />
+
+                    {/* Fine Banknote / Guilloché Concentric Arcs */}
+                    <g fill="none" stroke="url(#guillocheStroke)" strokeWidth="0.9">
+                        <circle cx="475" cy="195" r="145" />
+                        <circle cx="475" cy="195" r="168" />
+                        <circle cx="475" cy="195" r="191" />
+                        <circle cx="475" cy="195" r="214" />
+                        <circle cx="475" cy="195" r="237" />
+                    </g>
+
+                    {/* Subtle Architectural Balance Wallet Silhouette (Right Side) */}
+                    <g transform="translate(324, 30) rotate(-6 88 64)">
+                        {/* Peeking Secondary Card Layer */}
+                        <rect
+                            x="14"
+                            y="-10"
+                            width="148"
+                            height="92"
+                            rx="14"
+                            fill="url(#walletBackCard)"
+                            stroke="#FFFFFF"
+                            strokeOpacity="0.10"
+                            strokeWidth="1"
+                            transform="rotate(-5 88 36)"
+                        />
+
+                        {/* Main Leather/Metal Wallet Body */}
+                        <rect
+                            x="0"
+                            y="10"
+                            width="174"
+                            height="112"
+                            rx="18"
+                            fill="url(#walletCardBody)"
+                            stroke="url(#walletCardStroke)"
+                            strokeWidth="1.25"
+                        />
+
+                        {/* Fine Top Inner Seam Line */}
+                        <line
+                            x1="14"
+                            y1="26"
+                            x2="160"
+                            y2="26"
+                            stroke="#FFFFFF"
+                            strokeOpacity="0.11"
+                            strokeWidth="0.85"
+                            strokeDasharray="3 4"
+                        />
+
+                        {/* Minimalist EMV / Vault Chip Motif */}
+                        <rect
+                            x="18"
+                            y="44"
+                            width="26"
+                            height="19"
+                            rx="4.5"
+                            fill="#FFFFFF"
+                            fillOpacity="0.06"
+                            stroke="#FFFFFF"
+                            strokeOpacity="0.18"
+                            strokeWidth="0.9"
+                        />
+                        <path
+                            d="M 18 53.5 H 44 M 31 44 V 63"
+                            stroke="#FFFFFF"
+                            strokeOpacity="0.13"
+                            strokeWidth="0.75"
+                        />
+
+                        {/* Wallet Clasp Tab on Right Edge */}
+                        <rect
+                            x="130"
+                            y="50"
+                            width="46"
+                            height="32"
+                            rx="11"
+                            fill="#040989"
+                            fillOpacity="0.45"
+                            stroke="#FFFFFF"
+                            strokeOpacity="0.22"
+                            strokeWidth="1.1"
+                        />
+                        <circle
+                            cx="145"
+                            cy="66"
+                            r="3.2"
+                            fill="#FFFFFF"
+                            fillOpacity="0.42"
+                        />
+
+                        {/* Bottom Balance Bar Micro-Accent */}
+                        <rect
+                            x="18"
+                            y="95"
+                            width="64"
+                            height="4"
+                            rx="2"
+                            fill="#FFFFFF"
+                            fillOpacity="0.11"
+                        />
+                        <rect
+                            x="18"
+                            y="104"
+                            width="38"
+                            height="3"
+                            rx="1.5"
+                            fill="#FFFFFF"
+                            fillOpacity="0.07"
+                        />
+                    </g>
                 </svg>
             </div>
 
