@@ -1,0 +1,37 @@
+name: Weekly BIST Index Constituents Sync
+
+on:
+  schedule:
+    # Her Pazartesi sabah 08:00 TR saati (05:00 UTC)
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-bist-indices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync official BIST index constituents
+        run: node scripts/sync-bist-indices.mjs
+
+      - name: Commit & push if index constituents changed
+        run: |
+          if git diff --quiet src/data/bist-indices.json; then
+            echo "No BIST index constituent changes this week."
+            exit 0
+          fi
+          git config user.name "FinAi Index Bot"
+          git config user.email "bot@finaiworkspace.com"
+          git add src/data/bist-indices.json
+          git commit -m "chore(indices): weekly BIST index constituents sync"
+          git push

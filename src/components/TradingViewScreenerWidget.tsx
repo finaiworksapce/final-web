@@ -23,6 +23,21 @@ import StockLogo from "@/components/StockLogo";
 import { FavoriteToggleButton } from "@/components/watchlist/FavoriteToggleButton";
 import { useWatchlist } from "@/components/providers/WatchlistProvider";
 import type { BistScreenerStockItem } from "@/app/api/bist/screener/route";
+import bistIndicesJson from "@/data/bist-indices.json";
+
+interface BistIndexEntry {
+  code: string;
+  name: string;
+  category: string;
+  count: number;
+  symbols: string[];
+}
+
+const BIST_INDICES: BistIndexEntry[] = (bistIndicesJson as { indices: BistIndexEntry[] }).indices || [];
+const BIST_INDEX_CATEGORIES = Array.from(new Set(BIST_INDICES.map((i) => i.category)));
+const BIST_INDEX_SYMBOL_SETS = new Map<string, Set<string>>(
+  BIST_INDICES.map((i) => [i.code, new Set(i.symbols)])
+);
 
 export type ColumnTabId =
   | "overview"
@@ -670,6 +685,7 @@ function TradingViewScreenerWidget({
 
   // "Filtreler" Diyaloğu İçindeki Uygulanan Filtreler
   const [filterSector, setFilterSector] = useState<string>("");
+  const [filterIndex, setFilterIndex] = useState<string>("");
   const [filterRatingAll, setFilterRatingAll] = useState<RatingBucket>("");
   const [filterRatingOsc, setFilterRatingOsc] = useState<RatingBucket>("");
   const [filterRatingMA, setFilterRatingMA] = useState<RatingBucket>("");
@@ -740,6 +756,7 @@ function TradingViewScreenerWidget({
   const appliedFilterCount = useMemo(() => {
     let count = 0;
     if (filterSector) count++;
+    if (filterIndex) count++;
     if (filterRatingAll) count++;
     if (filterRatingOsc) count++;
     if (filterRatingMA) count++;
@@ -749,10 +766,11 @@ function TradingViewScreenerWidget({
       }
     }
     return count;
-  }, [filterSector, filterRatingAll, filterRatingOsc, filterRatingMA, rangeFilters]);
+  }, [filterSector, filterIndex, filterRatingAll, filterRatingOsc, filterRatingMA, rangeFilters]);
 
   const resetAllDialogFilters = () => {
     setFilterSector("");
+    setFilterIndex("");
     setFilterRatingAll("");
     setFilterRatingOsc("");
     setFilterRatingMA("");
@@ -799,6 +817,12 @@ function TradingViewScreenerWidget({
     // 1. "Filtreler" Diyaloğu Filtreleri
     if (filterSector) {
       list = list.filter((s) => s.sector === filterSector);
+    }
+    if (filterIndex) {
+      const idxSet = BIST_INDEX_SYMBOL_SETS.get(filterIndex);
+      if (idxSet) {
+        list = list.filter((s) => idxSet.has(s.symbol));
+      }
     }
     if (filterRatingAll) {
       list = list.filter((s) => matchesRatingBucket(s.ratingAll, filterRatingAll));
@@ -872,6 +896,7 @@ function TradingViewScreenerWidget({
     stocks,
     activeScreen,
     filterSector,
+    filterIndex,
     filterRatingAll,
     filterRatingOsc,
     filterRatingMA,
@@ -910,6 +935,12 @@ function TradingViewScreenerWidget({
     if (filterModalCategory !== "all" && filterModalCategory !== "descriptive") return false;
     const q = filterModalSearch.trim().toLocaleLowerCase("tr-TR");
     return !q || "sektör".includes(q);
+  }, [filterModalCategory, filterModalSearch]);
+
+  const showIndexInModal = useMemo(() => {
+    if (filterModalCategory !== "all" && filterModalCategory !== "descriptive") return false;
+    const q = filterModalSearch.trim().toLocaleLowerCase("tr-TR");
+    return !q || "endeks bist xu030 xu050 xu100 katılım temettü".includes(q);
   }, [filterModalCategory, filterModalSearch]);
 
   const showRatingsInModal = useMemo(() => {
@@ -1428,6 +1459,29 @@ function TradingViewScreenerWidget({
 
             {/* Ferah 2 Sütunlu Filtre Kartları Izgarası */}
             <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {/* Endeks Seçici (Tanımlayıcı — 65 Resmi BIST Endeksi) */}
+              {showIndexInModal && (
+                <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                  <span className="text-xs font-semibold text-[#0E1E38]">Endeks</span>
+                  <select
+                    value={filterIndex}
+                    onChange={(e) => setFilterIndex(e.target.value)}
+                    className="h-8 w-56 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1E38] font-medium focus:outline-none focus:bg-white focus:border-[#040989]"
+                  >
+                    <option value="">Tüm Endeksler</option>
+                    {BIST_INDEX_CATEGORIES.map((cat) => (
+                      <optgroup key={cat} label={cat}>
+                        {BIST_INDICES.filter((idx) => idx.category === cat).map((idx) => (
+                          <option key={idx.code} value={idx.code}>
+                            {idx.name} ({idx.code}) — {idx.count}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Sektör Seçici (Tanımlayıcı) */}
               {showSectorInModal && (
                 <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
