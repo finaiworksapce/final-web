@@ -15,11 +15,10 @@ import {
 import type { MynetKapItem, KapDetailResult } from '@/lib/kap-mynet-storage';
 import { getKapUrl } from '@/lib/kap-member-map';
 import KapTablesRenderer, { KapDocumentRenderer } from '@/components/kap/KapTablesRenderer';
-import { isVerifiedBistStock } from '@/components/StockLogo';
+import StockLogo, { isVerifiedBistStock } from '@/components/StockLogo';
 
 export default function LiveKapSectionWidget() {
   const [items, setItems] = useState<MynetKapItem[]>([]);
-  const [totalMaterial, setTotalMaterial] = useState<number>(0);
   const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<MynetKapItem | null>(null);
@@ -40,7 +39,6 @@ export default function LiveKapSectionWidget() {
         const json = (await res.json()) as any;
         if (!controller.signal.aborted && json.success) {
           setItems(json.data || []);
-          setTotalMaterial(json.meta?.archive?.totalMaterialCount || json.meta?.total || 0);
         }
       } catch {
         // Silent graceful fallback on home/news widget
@@ -118,11 +116,6 @@ export default function LiveKapSectionWidget() {
           <h2 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-white tracking-tight">
             Resmi KAP Bildirim Akışı
           </h2>
-          {totalMaterial > 0 && (
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-300">
-              ({totalMaterial.toLocaleString('tr-TR')} önemli bildirim arşivde)
-            </span>
-          )}
         </div>
 
         <Link
@@ -136,71 +129,110 @@ export default function LiveKapSectionWidget() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
-          {[1, 2, 3].map((k) => (
+        <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10 animate-pulse">
+          {[1, 2, 3, 4, 5, 6].map((k) => (
             <div
               key={k}
-              className="h-28 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
-            />
+              className="py-3.5 border-b border-slate-200/75 dark:border-slate-800/80 flex items-center gap-3.5"
+            >
+              <div className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-slate-800 shrink-0" />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="h-3 w-36 rounded bg-slate-200/80 dark:bg-slate-800" />
+                <div className="h-3.5 w-3/4 rounded bg-slate-200/70 dark:bg-slate-800/80" />
+              </div>
+              <div className="h-3 w-20 rounded bg-slate-200/70 dark:bg-slate-800/80 shrink-0" />
+            </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              tabIndex={0}
-              role="button"
-              onClick={() => setSelected(item)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelected(item);
-                }
-              }}
-              className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-[#004BFA] dark:hover:border-blue-500 rounded-lg p-4 flex flex-col justify-between gap-3 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004BFA]"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {item.symbols.slice(0, 2).map((sym) =>
-                      isVerifiedBistStock(sym) ? (
-                        <Link
-                          key={sym}
-                          href={`/varlik/${sym}#kap`}
-                          prefetch={false}
-                          onClick={(e) => e.stopPropagation()}
-                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 hover:bg-[#004BFA] hover:text-white text-[11px] font-mono font-semibold transition-colors"
-                        >
-                          {sym}
-                        </Link>
-                      ) : (
-                        <span
-                          key={sym}
-                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#0E1E38] dark:text-slate-100 text-[11px] font-mono font-semibold"
-                        >
-                          {sym}
-                        </span>
-                      )
-                    )}
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                      {item.category}
-                    </span>
+        <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10">
+          {items.map((item) => {
+            const visibleSymbols = item.symbols.slice(0, 2);
+            const primarySymbol =
+              visibleSymbols.find((sym) => isVerifiedBistStock(sym)) ??
+              visibleSymbols[0] ??
+              '';
+
+            return (
+              <article
+                key={item.id}
+                tabIndex={0}
+                role="button"
+                onClick={() => setSelected(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(item);
+                  }
+                }}
+                className="group py-3.5 px-2 -mx-2 border-b border-slate-200/75 dark:border-slate-800/80 hover:bg-slate-50/80 dark:hover:bg-slate-900/50 flex items-center justify-between gap-3.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004BFA] rounded-md"
+              >
+                {/* Sol: Şirket Logosu + Kutusuz Sembol, Kategori, Başlık & Şirket */}
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {primarySymbol ? (
+                    <StockLogo
+                      symbol={primarySymbol}
+                      className="w-8 h-8 border border-slate-200/70 dark:border-slate-700/70"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                      <FileText className="w-3.5 h-3.5 text-slate-400" />
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap text-xs leading-tight">
+                      {visibleSymbols.map((sym, symIdx) => (
+                        <React.Fragment key={sym}>
+                          {symIdx > 0 && (
+                            <span className="text-slate-300 dark:text-slate-600">·</span>
+                          )}
+                          {isVerifiedBistStock(sym) ? (
+                            <Link
+                              href={`/varlik/${sym}#kap`}
+                              prefetch={false}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-mono font-bold text-[#0E1E38] dark:text-white hover:text-[#004BFA] dark:hover:text-blue-400 transition-colors"
+                            >
+                              {sym}
+                            </Link>
+                          ) : (
+                            <span className="font-mono font-bold text-[#0E1E38] dark:text-white">
+                              {sym}
+                            </span>
+                          )}
+                        </React.Fragment>
+                      ))}
+                      {visibleSymbols.length > 0 && (
+                        <span className="text-slate-300 dark:text-slate-600">·</span>
+                      )}
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                        {item.category}
+                      </span>
+                    </div>
+
+                    <h3 className="text-[13px] font-medium text-[#0E1E38] dark:text-slate-100 group-hover:text-[#004BFA] dark:group-hover:text-blue-400 truncate leading-snug transition-colors">
+                      {item.header}
+                    </h3>
+
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {item.companyTitle}
+                    </p>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400 shrink-0">{item.dateTr}</span>
                 </div>
 
-                <h3 className="text-sm font-medium text-[#0E1E38] dark:text-slate-100 line-clamp-2 leading-snug">
-                  {item.header}
-                </h3>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="truncate pr-2">{item.companyTitle}</span>
-                <span className="text-[#004BFA] dark:text-blue-400 font-medium shrink-0">Oku →</span>
-              </div>
-            </article>
-          ))}
+                {/* Sağ: Tarih/Saat + Oku Aksiyonu */}
+                <div className="flex flex-col items-end justify-center gap-1 shrink-0 pl-2">
+                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
+                    {item.dateTr}
+                  </span>
+                  <span className="text-xs text-[#004BFA] dark:text-blue-400 font-medium group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
+                    Oku →
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
