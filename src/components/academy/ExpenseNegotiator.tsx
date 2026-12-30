@@ -20,18 +20,16 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/providers/UserProvider';
-import { supabase } from '@/lib/supabase';
 import {
   LESSON_2_ALT_DONE_KEY,
   LESSON_2_DONE_KEY,
   NEGOTIATED_KEY,
   buildBudgetFingerprint,
-  compactNegotiatedItemsForMetadata,
   getNextActiveTopic,
   loadLesson1Cashflow,
-  notifyAcademyProfileUpdated,
   readScopedStorage,
   removeScopedStorage,
+  syncLesson2ToSupabase,
   writeScopedStorage,
 } from '@/data/academy/academy-sync';
 import { 
@@ -144,21 +142,8 @@ export function ExpenseNegotiator() {
       console.warn('LocalStorage save error:', err);
     }
 
-    // Supabase auth metadata senkronizasyonu (JWT şişmesini önlemek için chatHistory olmadan kompakt özet)
-    try {
-      if (userId) {
-        supabase.auth.updateUser({
-          data: {
-            academy_negotiated_items: compactNegotiatedItemsForMetadata(updatedItems),
-            academy_lesson_2_completed: isCompleted,
-          },
-        }).catch(() => {});
-      }
-    } catch (err) {
-      console.warn('Supabase sync error:', err);
-    }
-
-    notifyAcademyProfileUpdated('week2');
+    // Supabase Postgres `user_academy_state` senkronizasyonu (atomik RPC, sıfır JWT şişmesi)
+    syncLesson2ToSupabase(updatedItems, isCompleted, userId);
   };
 
   // 1. Hafta Verisini veya Varsayılanları Yükle
@@ -446,12 +431,80 @@ export function ExpenseNegotiator() {
       } catch {}
       setHasWeek1Drift(false);
       setItems(initialItems);
-      persistNegotiatedData(initialItems, completed);
+      // Not: İlk varsayılan kurulumda bulut DB'nin üzerine yazmamak için yalnızca kullanıcı etkileşiminde buluta gönderilir.
       isLoadedRef.current = true;
     } catch {
       // ignore
     }
   }, [userName, userId]);
+
+  // Yeni cihazda bulut eşitlemesi (cloud_hydrate) geldiğinde Hafta 2 verisini anında yenile
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onCloudHydrate = (ev: Event) => {
+      const scope = (ev as CustomEvent<{ scope?: string }>)?.detail?.scope;
+      if (scope !== 'cloud_hydrate') return;
+      isLoadedRef.current = false;
+      try {
+        const raw =
+          (userId ? localStorage.getItem(`finai_negotiated_${userId}`) : null) ||
+          readScopedStorage(NEGOTIATED_KEY, userId);
+        const rawInc = readScopedStorage(WEEK_2_INCOMES_KEY, userId);
+        if (rawInc) {
+          const parsedInc = JSON.parse(rawInc);
+          if (Array.isArray(parsedInc) && parsedInc.length > 0) {
+            setIncomes(parsedInc);
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const done =
+              readScopedStorage(LESSON_2_DONE_KEY, userId) === 'true' ||
+              readScopedStorage(LESSON_2_ALT_DONE_KEY, userId) === 'true';
+            setIsLessonCompleted(done);
+            setIsFinishedAll(done || parsed.every((it: any) => it?.status === 'settled'));
+            setIsSpotlightActive(!done);
+            setItems((prev) => {
+              const prevById = new Map(prev.map((p) => [p.id, p]));
+              return parsed.map((savedIt: any, idx: number): NegotiatedItem => {
+                const existing = prevById.get(savedIt.id);
+                const category = savedIt.category || detectCategory(savedIt.name);
+                const originalAmount = Math.max(
+                  0,
+                  Number(savedIt.originalAmount) || Number(savedIt.amount) || 0
+                );
+                const currentAmount = Math.max(
+                  0,
+                  Number(savedIt.currentAmount ?? originalAmount) || 0
+                );
+                const isSettled = savedIt.status === 'settled' || done || category === 'A';
+                return {
+                  id: savedIt.id || `item-${idx}`,
+                  name: savedIt.name || 'Harcama Kalemi',
+                  category,
+                  defaultAmount: originalAmount,
+                  originalAmount,
+                  currentAmount,
+                  targetCutAmount: Number(savedIt.targetCutAmount) || originalAmount,
+                  status: isSettled ? 'settled' : savedIt.status || 'pending',
+                  turns: Number(savedIt.turns) || (isSettled ? 1 : 0),
+                  lastDialogue: existing?.lastDialogue || '',
+                  chatHistory: existing?.chatHistory || [],
+                  description: '',
+                };
+              });
+            });
+          }
+        }
+      } catch {
+        // ignore
+      }
+      isLoadedRef.current = true;
+    };
+    window.addEventListener('finai:academy-profile-updated', onCloudHydrate);
+    return () => window.removeEventListener('finai:academy-profile-updated', onCloudHydrate);
+  }, [userId]);
 
   // 1. Haftadaki Güncel Veriyle Eşitle (Senkronizasyon Köprüsü)
   const handleSyncWithWeek1 = () => {

@@ -183,7 +183,12 @@ export function EmergencyFundStudio() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onSync = () => {
+    const onSync = (ev: Event) => {
+      const scope = (ev as CustomEvent<{ scope?: string }>)?.detail?.scope;
+      if (scope === 'cloud_hydrate') {
+        hydrateFromStorage();
+        return;
+      }
       const nextEff = computeEffectiveFinancialProfile(userId, userMeta);
       handleLiveProfileChange(nextEff);
     };
@@ -193,7 +198,7 @@ export function EmergencyFundStudio() {
       window.removeEventListener(ACADEMY_PROFILE_UPDATED_EVENT, onSync);
       window.removeEventListener('storage', onSync);
     };
-  }, [userId, userMeta, handleLiveProfileChange]);
+  }, [userId, userMeta, handleLiveProfileChange, hydrateFromStorage]);
 
   // Temel sayılar (önceki haftalardan canlı)
   const monthlyMandatoryExpense = Math.max(

@@ -616,36 +616,7 @@ export function persistWeek3Budget(
   }
 
   if (userId) {
-    try {
-      // JWT metadata boyutunu düşük tutmak için yalnızca kompakt özet alanları gönder
-      const compactBudget = {
-        version: budget.version,
-        updatedAt: budget.updatedAt,
-        upstreamFingerprint: budget.upstreamFingerprint,
-        source: budget.source,
-        targetNeedsPct: budget.targetNeedsPct,
-        targetWantsPct: budget.targetWantsPct,
-        targetInvestPct: budget.targetInvestPct,
-        mandatoryFloorAmount: budget.mandatoryFloorAmount,
-        mandatoryFloorPct: budget.mandatoryFloorPct,
-        targetNeedsAmount: budget.targetNeedsAmount,
-        targetWantsAmount: budget.targetWantsAmount,
-        targetInvestMonthly: budget.targetInvestMonthly,
-        targetInvestYearly: budget.targetInvestYearly,
-        bucketOverrides: budget.bucketOverrides,
-        isCompleted: budget.isCompleted,
-      };
-      supabase.auth
-        .updateUser({
-          data: {
-            academy_lesson_3_budget: compactBudget,
-            academy_lesson_3_completed: budget.isCompleted,
-          },
-        })
-        .catch(() => {});
-    } catch {
-      // ignore network error
-    }
+    syncAcademyWeekToDb('1-3', budget, budget.isCompleted, userId);
   }
 
   notifyAcademyProfileUpdated('week3');
@@ -1108,35 +1079,7 @@ export function persistWeek4DebtProfile(
   }
 
   if (userId) {
-    try {
-      // JWT metadata boyutunu düşük tutmak için kompakt borç profili özeti
-      const compactDebtProfile = {
-        version: cleanProfile.version,
-        updatedAt: cleanProfile.updatedAt,
-        upstreamFingerprint: cleanProfile.upstreamFingerprint,
-        cardChoices: cleanProfile.cardChoices,
-        xrayScore: cleanProfile.xrayScore,
-        inflationRefPct: cleanProfile.inflationRefPct,
-        hasActiveDebt: cleanProfile.hasActiveDebt,
-        activeDebts: cleanProfile.activeDebts.slice(0, 8),
-        safeDebtCeilingPct: cleanProfile.safeDebtCeilingPct,
-        preferredPayoffStrategy: cleanProfile.preferredPayoffStrategy,
-        acceptedRedLines: cleanProfile.acceptedRedLines,
-        visitedStations: cleanProfile.visitedStations,
-        completedStations: cleanProfile.completedStations,
-        isCompleted: cleanProfile.isCompleted,
-      };
-      supabase.auth
-        .updateUser({
-          data: {
-            academy_lesson_4_debt_profile: compactDebtProfile,
-            academy_lesson_4_completed: cleanProfile.isCompleted,
-          },
-        })
-        .catch(() => {});
-    } catch {
-      // ignore network error
-    }
+    syncAcademyWeekToDb('1-4', cleanProfile, cleanProfile.isCompleted, userId);
   }
 
   notifyAcademyProfileUpdated('week4');
@@ -1666,37 +1609,153 @@ export function persistWeek5EmergencyPlan(
   }
 
   if (userId) {
-    try {
-      const compactPlan = {
-        version: cleanPlan.version,
-        updatedAt: cleanPlan.updatedAt,
-        upstreamFingerprint: cleanPlan.upstreamFingerprint,
-        role: cleanPlan.role,
-        regularIncome: cleanPlan.regularIncome,
-        singleEarner: cleanPlan.singleEarner,
-        highDependents: cleanPlan.highDependents,
-        targetMonths: cleanPlan.targetMonths,
-        targetAmount: cleanPlan.targetAmount,
-        monthlyContribution: cleanPlan.monthlyContribution,
-        currentEmergencyCash: cleanPlan.currentEmergencyCash,
-        selectedPark: cleanPlan.selectedPark,
-        visitedSteps: cleanPlan.visitedSteps,
-        isCompleted: cleanPlan.isCompleted,
-      };
-      supabase.auth
-        .updateUser({
-          data: {
-            academy_lesson_5_emergency_plan: compactPlan,
-            academy_lesson_5_completed: cleanPlan.isCompleted,
-          },
-        })
-        .catch(() => {});
-    } catch {
-      // ignore network error
-    }
+    syncAcademyWeekToDb('1-5', cleanPlan, cleanPlan.isCompleted, userId);
   }
 
   notifyAcademyProfileUpdated('week5');
+}
+
+// =========================================================================
+// SUPABASE POSTGRES VERİTABANI SENKRONİZASYON MOTORU (user_academy_state)
+// JWT/user_metadata şişmesini bitirir, tüm haftaları (1-12+) ve gelecek üniteleri
+// RLS korumalı JSONB tablosunda atomik RPC ile saklar ve cihazlar arası eşitler.
+// =========================================================================
+
+let academyDbUnavailable = false;
+const hydratedAcademyUsers = new Set<string>();
+const inflightAcademyHydrations = new Map<string, Promise<boolean>>();
+
+function isMissingDbRelationError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '');
+  const status = Number(err.status || 0);
+  return (
+    code === '42P01' ||
+    code === '42883' ||
+    code === 'PGRST205' ||
+    code === 'PGRST202' ||
+    status === 404 ||
+    /does not exist|could not find the (table|function)/i.test(msg)
+  );
+}
+
+function parseIsoMs(value: unknown): number {
+  if (typeof value !== 'string' || !value) return 0;
+  const ts = Date.parse(value);
+  return Number.isFinite(ts) ? ts : 0;
+}
+
+export function buildLivingProfileSnapshot(userId?: string | null): Record<string, any> {
+  const eff = computeEffectiveFinancialProfile(userId);
+  const w5 = loadSavedWeek5EmergencyPlan(userId);
+  return {
+    updatedAt: new Date().toISOString(),
+    source: eff.source,
+    totalIncome: eff.totalIncome,
+    effectiveMandatoryFloor: eff.effectiveMandatoryFloor,
+    effectiveInvestCapacity: eff.effectiveInvestCapacity,
+    hasActiveDebt: eff.hasActiveDebt,
+    hasHighInterestDebt: eff.hasHighInterestDebt,
+    totalDebtBalance: eff.totalDebtBalance,
+    totalMonthlyDebtBurden: eff.totalMonthlyDebtBurden,
+    debtToIncomePct: eff.debtToIncomePct,
+    preferredPayoffStrategy: eff.preferredPayoffStrategy,
+    hasRentExpense: eff.hasRentExpense,
+    hasVehicleExpense: eff.hasVehicleExpense,
+    emergencyRole: w5?.role ?? null,
+    emergencyTargetMonths: w5?.targetMonths ?? null,
+    emergencyTargetAmount: w5?.targetAmount ?? null,
+    emergencySelectedPark: w5?.selectedPark ?? null,
+    upstreamFingerprint: eff.upstreamFingerprint,
+  };
+}
+
+export function syncAcademyWeekToDb(
+  topicId: string,
+  payload: Record<string, any>,
+  isCompleted: boolean,
+  userId?: string | null
+): void {
+  if (typeof window === 'undefined' || !userId || academyDbUnavailable) return;
+
+  try {
+    const livingProfile = buildLivingProfileSnapshot(userId);
+    void (async () => {
+      try {
+        const { error } = await supabase.rpc('upsert_academy_week_state', {
+          p_topic_id: topicId,
+          p_payload: payload,
+          p_is_completed: Boolean(isCompleted),
+          p_living_profile: livingProfile,
+        });
+        if (error && isMissingDbRelationError(error)) {
+          academyDbUnavailable = true;
+        }
+      } catch {
+        // Ağ hatasında localStorage güvende kalır
+      }
+    })();
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Hafta 6–12 ve gelecek üniteler için genel amaçlı kalıcı kayıt fonksiyonu.
+ * Hem kullanıcıya özel localStorage'a hem atomik Postgres RPC'sine yazar.
+ */
+export function persistAcademyWeekState<T extends Record<string, any>>(
+  topicId: string,
+  storageKey: string,
+  payload: T,
+  isCompleted: boolean,
+  userId?: string | null
+): void {
+  if (typeof window === 'undefined') return;
+
+  const cleanPayload = {
+    ...payload,
+    updatedAt: new Date().toISOString(),
+    isCompleted: Boolean(isCompleted),
+  };
+
+  try {
+    writeScopedStorage(storageKey, JSON.stringify(cleanPayload), userId);
+    const weekNum = Number(topicId.split('-')[1] || 0);
+    const idSlug = topicId.replace('-', '_');
+    if (weekNum > 0) {
+      if (isCompleted) {
+        writeScopedStorage(`finai_lesson_${weekNum}_completed`, 'true', userId);
+        writeScopedStorage(`finai_academy_${idSlug}_completed`, 'true', userId);
+      } else {
+        removeScopedStorage(`finai_lesson_${weekNum}_completed`, userId);
+        removeScopedStorage(`finai_academy_${idSlug}_completed`, userId);
+      }
+    }
+  } catch (err) {
+    console.warn(`Academy ${topicId} localStorage save error:`, err);
+  }
+
+  if (userId) {
+    syncAcademyWeekToDb(topicId, cleanPayload, isCompleted, userId);
+  }
+
+  notifyAcademyProfileUpdated(topicId);
+}
+
+export function loadGenericAcademyWeekState<T>(
+  storageKey: string,
+  userId?: string | null
+): T | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = readScopedStorage(storageKey, userId);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }
 
 export function syncLesson1ToSupabase(
@@ -1708,27 +1767,369 @@ export function syncLesson1ToSupabase(
   notifyAcademyProfileUpdated('week1');
   if (!userId) return;
   try {
-    const compactIncomes = incomes.slice(0, 20).map((i) => ({
+    const compactIncomes = incomes.slice(0, 25).map((i) => ({
       id: i.id,
       name: i.name.slice(0, 80),
       amount: Math.max(0, Math.round(Number(i.amount) || 0)),
     }));
-    const compactExpenses = expenses.slice(0, 30).map((e) => ({
+    const compactExpenses = expenses.slice(0, 40).map((e) => ({
       id: e.id,
       name: e.name.slice(0, 80),
       amount: Math.max(0, Math.round(Number(e.amount) || 0)),
     }));
-    supabase.auth
-      .updateUser({
-        data: {
-          academy_cashflow_data: { incomes: compactIncomes, expenses: compactExpenses },
-          academy_lesson_1_completed: isCompleted,
-        },
-      })
-      .catch(() => {});
+    syncAcademyWeekToDb(
+      '1-1',
+      {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        incomes: compactIncomes,
+        expenses: compactExpenses,
+        isCompleted: Boolean(isCompleted),
+      },
+      isCompleted,
+      userId
+    );
   } catch {
     // ignore
   }
+}
+
+export function syncLesson2ToSupabase(
+  items: Array<Record<string, any>>,
+  isCompleted: boolean,
+  userId?: string | null,
+  incomesOverride?: AcademyCashItem[] | null
+): void {
+  notifyAcademyProfileUpdated('week2');
+  if (!userId) return;
+  try {
+    const compactItems = items.slice(0, 40).map((it, idx) => ({
+      id: String(it?.id || `w2-${idx}`),
+      name: String(it?.name || 'Harcama Kalemi').slice(0, 80),
+      originalAmount: Math.max(0, Math.round(Number(it?.originalAmount) || 0)),
+      currentAmount: Math.max(
+        0,
+        Math.round(Number(it?.currentAmount ?? it?.originalAmount ?? 0) || 0)
+      ),
+      status: it?.status === 'settled' ? 'settled' : 'pending',
+      turns: Math.max(0, Math.round(Number(it?.turns) || 0)),
+    }));
+
+    let incomesToSync: AcademyCashItem[] | undefined;
+    if (Array.isArray(incomesOverride) && incomesOverride.length > 0) {
+      incomesToSync = incomesOverride.slice(0, 25).map((inc, idx) => ({
+        id: String(inc?.id || `w2-inc-${idx}`),
+        name: String(inc?.name || 'Gelir').slice(0, 80),
+        amount: Math.max(0, Math.round(Number(inc?.amount) || 0)),
+      }));
+    } else {
+      try {
+        const rawW2Inc = readScopedStorage('finai_week2_incomes_v2', userId);
+        if (rawW2Inc) {
+          const parsed = JSON.parse(rawW2Inc);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            incomesToSync = parsed.slice(0, 25).map((inc: any, idx: number) => ({
+              id: String(inc?.id || `w2-inc-${idx}`),
+              name: String(inc?.name || 'Gelir').slice(0, 80),
+              amount: Math.max(0, Math.round(Number(inc?.amount) || 0)),
+            }));
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    syncAcademyWeekToDb(
+      '1-2',
+      {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        items: compactItems,
+        ...(incomesToSync ? { incomes: incomesToSync } : {}),
+        isCompleted: Boolean(isCompleted),
+      },
+      isCompleted,
+      userId
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Kullanıcı giriş yaptığında veya /akademi açıldığında:
+ * 1) Postgres `user_academy_state` tablosundan tüm haftaları tek sorguda çeker.
+ * 2) Yeni cihazda/önbelleği temizlenmiş tarayıcıda localStorage'ı bulut verisiyle doldurur.
+ * 3) Eski `localStorage` veya `user_metadata` verisi olup Postgres tablosu henüz boş olan
+ *    mevcut kullanıcıların 1–5. hafta verilerini otomatik olarak `user_academy_state` tablosuna aktarır.
+ */
+export async function hydrateAcademyStateFromCloud(
+  userId?: string | null,
+  userMeta?: Record<string, any> | null,
+  force = false
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !userId || academyDbUnavailable) {
+    return false;
+  }
+
+  if (!force && hydratedAcademyUsers.has(userId)) {
+    return false;
+  }
+
+  const existingPromise = inflightAcademyHydrations.get(userId);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const task = (async (): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('user_academy_state')
+        .select('unit1_weeks, completed_topics, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) {
+        if (isMissingDbRelationError(error)) {
+          academyDbUnavailable = true;
+        }
+        return false;
+      }
+
+      const cloudWeeks: Record<string, any> =
+        data?.unit1_weeks && typeof data.unit1_weeks === 'object' ? data.unit1_weeks : {};
+      const cloudCompleted: Record<string, boolean> =
+        data?.completed_topics && typeof data.completed_topics === 'object'
+          ? data.completed_topics
+          : {};
+
+      let didHydrateAny = false;
+
+      // --- HAFTA 1 (1-1) ---
+      const c1 = cloudWeeks['1-1'];
+      if (c1 && (Array.isArray(c1.incomes) || Array.isArray(c1.expenses))) {
+        const hasLocal1 = CASHFLOW_KEYS.some((k) => Boolean(readScopedStorage(k, userId)));
+        if (!hasLocal1) {
+          writeScopedStorage(
+            CASHFLOW_KEYS[0],
+            JSON.stringify({ incomes: c1.incomes || [], expenses: c1.expenses || [] }),
+            userId
+          );
+          didHydrateAny = true;
+        }
+        if (cloudCompleted['1-1'] || c1.isCompleted) {
+          if (readScopedStorage(LESSON_1_DONE_KEY, userId) !== 'true') {
+            writeScopedStorage(LESSON_1_DONE_KEY, 'true', userId);
+            didHydrateAny = true;
+          }
+        }
+      } else {
+        // Backfill: Yerel veya eski user_metadata'da Hafta 1 varsa Postgres'e sessizce aktar
+        const hasLocalOrMeta1 =
+          CASHFLOW_KEYS.some((k) => Boolean(readScopedStorage(k, userId))) ||
+          Boolean(userMeta?.academy_cashflow_data);
+        if (hasLocalOrMeta1) {
+          const w1 = loadLesson1Cashflow(userId, userMeta);
+          const done1 =
+            readScopedStorage(LESSON_1_DONE_KEY, userId) === 'true' ||
+            userMeta?.academy_lesson_1_completed === true;
+          syncAcademyWeekToDb(
+            '1-1',
+            {
+              version: 1,
+              updatedAt: new Date().toISOString(),
+              incomes: w1.incomes.slice(0, 25),
+              expenses: w1.expenses.slice(0, 40),
+              isCompleted: done1,
+            },
+            done1,
+            userId
+          );
+        }
+      }
+
+      // --- HAFTA 2 (1-2) ---
+      const c2 = cloudWeeks['1-2'];
+      if (c2 && Array.isArray(c2.items)) {
+        const hasLocal2 = Boolean(
+          localStorage.getItem(`finai_negotiated_${userId}`) ||
+            readScopedStorage(NEGOTIATED_KEY, userId)
+        );
+        if (!hasLocal2) {
+          const payload2 = JSON.stringify(c2.items);
+          writeScopedStorage(NEGOTIATED_KEY, payload2, userId);
+          localStorage.setItem(`finai_negotiated_${userId}`, payload2);
+          didHydrateAny = true;
+        }
+        if (
+          Array.isArray(c2.incomes) &&
+          c2.incomes.length > 0 &&
+          !readScopedStorage('finai_week2_incomes_v2', userId)
+        ) {
+          writeScopedStorage('finai_week2_incomes_v2', JSON.stringify(c2.incomes), userId);
+          didHydrateAny = true;
+        }
+        if (cloudCompleted['1-2'] || c2.isCompleted) {
+          if (readScopedStorage(LESSON_2_DONE_KEY, userId) !== 'true') {
+            writeScopedStorage(LESSON_2_DONE_KEY, 'true', userId);
+            writeScopedStorage(LESSON_2_ALT_DONE_KEY, 'true', userId);
+            didHydrateAny = true;
+          }
+        }
+      } else {
+        try {
+          const raw2 =
+            localStorage.getItem(`finai_negotiated_${userId}`) ||
+            readScopedStorage(NEGOTIATED_KEY, userId);
+          let items2: any[] | null = null;
+          if (raw2) {
+            const p = JSON.parse(raw2);
+            items2 = Array.isArray(p) ? p : Array.isArray(p?.items) ? p.items : null;
+          } else if (Array.isArray(userMeta?.academy_negotiated_items)) {
+            items2 = userMeta.academy_negotiated_items;
+          }
+          if (items2 && items2.length > 0) {
+            const done2 =
+              readScopedStorage(LESSON_2_DONE_KEY, userId) === 'true' ||
+              readScopedStorage(LESSON_2_ALT_DONE_KEY, userId) === 'true' ||
+              userMeta?.academy_lesson_2_completed === true;
+            let w2Incomes: AcademyCashItem[] | undefined;
+            const rawW2Inc = readScopedStorage('finai_week2_incomes_v2', userId);
+            if (rawW2Inc) {
+              const pInc = JSON.parse(rawW2Inc);
+              if (Array.isArray(pInc) && pInc.length > 0) w2Incomes = pInc.slice(0, 25);
+            }
+            syncAcademyWeekToDb(
+              '1-2',
+              {
+                version: 1,
+                updatedAt: new Date().toISOString(),
+                items: items2.slice(0, 40),
+                ...(w2Incomes ? { incomes: w2Incomes } : {}),
+                isCompleted: done2,
+              },
+              done2,
+              userId
+            );
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      // --- HAFTA 3 (1-3) ---
+      const c3 = cloudWeeks['1-3'];
+      const local3 = loadSavedWeek3Budget(userId, null);
+      if (c3 && typeof c3.targetNeedsPct === 'number') {
+        const cloudTs = parseIsoMs(c3.updatedAt);
+        const localTs = parseIsoMs(local3?.updatedAt);
+        if (!local3 || cloudTs > localTs) {
+          writeScopedStorage(LESSON_3_BUDGET_KEY, JSON.stringify(c3), userId);
+          if (cloudCompleted['1-3'] || c3.isCompleted) {
+            writeScopedStorage(LESSON_3_DONE_KEY, 'true', userId);
+            writeScopedStorage(LESSON_3_ALT_DONE_KEY, 'true', userId);
+          } else {
+            removeScopedStorage(LESSON_3_DONE_KEY, userId);
+            removeScopedStorage(LESSON_3_ALT_DONE_KEY, userId);
+          }
+          didHydrateAny = true;
+        }
+      } else {
+        const legacy3 = local3 || loadSavedWeek3Budget(userId, userMeta);
+        if (legacy3) {
+          syncAcademyWeekToDb('1-3', legacy3, Boolean(legacy3.isCompleted), userId);
+        }
+      }
+
+      // --- HAFTA 4 (1-4) ---
+      const c4 = cloudWeeks['1-4'];
+      const local4 = loadSavedWeek4DebtProfile(userId, null);
+      if (c4 && typeof c4.hasActiveDebt === 'boolean') {
+        const cloudTs = parseIsoMs(c4.updatedAt);
+        const localTs = parseIsoMs(local4?.updatedAt);
+        if (!local4 || cloudTs > localTs) {
+          writeScopedStorage(LESSON_4_DEBT_KEY, JSON.stringify(c4), userId);
+          if (cloudCompleted['1-4'] || c4.isCompleted) {
+            writeScopedStorage(LESSON_4_DONE_KEY, 'true', userId);
+            writeScopedStorage(LESSON_4_ALT_DONE_KEY, 'true', userId);
+          } else {
+            removeScopedStorage(LESSON_4_DONE_KEY, userId);
+            removeScopedStorage(LESSON_4_ALT_DONE_KEY, userId);
+          }
+          didHydrateAny = true;
+        }
+      } else {
+        const legacy4 = local4 || loadSavedWeek4DebtProfile(userId, userMeta);
+        if (legacy4) {
+          syncAcademyWeekToDb('1-4', legacy4, Boolean(legacy4.isCompleted), userId);
+        }
+      }
+
+      // --- HAFTA 5 (1-5) ---
+      const c5 = cloudWeeks['1-5'];
+      const local5 = loadSavedWeek5EmergencyPlan(userId, null);
+      if (c5 && typeof c5.targetMonths === 'number') {
+        const cloudTs = parseIsoMs(c5.updatedAt);
+        const localTs = parseIsoMs(local5?.updatedAt);
+        if (!local5 || cloudTs > localTs) {
+          writeScopedStorage(LESSON_5_EMERGENCY_KEY, JSON.stringify(c5), userId);
+          if (cloudCompleted['1-5'] || c5.isCompleted) {
+            writeScopedStorage(LESSON_5_DONE_KEY, 'true', userId);
+            writeScopedStorage(LESSON_5_ALT_DONE_KEY, 'true', userId);
+          } else {
+            removeScopedStorage(LESSON_5_DONE_KEY, userId);
+            removeScopedStorage(LESSON_5_ALT_DONE_KEY, userId);
+          }
+          didHydrateAny = true;
+        }
+      } else {
+        const legacy5 = local5 || loadSavedWeek5EmergencyPlan(userId, userMeta);
+        if (legacy5) {
+          syncAcademyWeekToDb('1-5', legacy5, Boolean(legacy5.isCompleted), userId);
+        }
+      }
+
+      // --- HAFTA 6–12 (Gelecek haftalar için genel otomatik eşitleme) ---
+      for (const topic of UNIT_1_CONFIG.topics) {
+        if (topic.weekNumber <= 5) continue;
+        const cWeek = cloudWeeks[topic.id];
+        if (!cWeek || typeof cWeek !== 'object') continue;
+        const storageKey = `finai_academy_${topic.id.replace('-', '_')}_state_v1`;
+        const localGeneric = loadGenericAcademyWeekState<Record<string, any>>(storageKey, userId);
+        const cloudTs = parseIsoMs(cWeek.updatedAt);
+        const localTs = parseIsoMs(localGeneric?.updatedAt);
+        if (!localGeneric || cloudTs > localTs) {
+          writeScopedStorage(storageKey, JSON.stringify(cWeek), userId);
+          if (cloudCompleted[topic.id] || cWeek.isCompleted) {
+            writeScopedStorage(`finai_lesson_${topic.weekNumber}_completed`, 'true', userId);
+            writeScopedStorage(
+              `finai_academy_${topic.id.replace('-', '_')}_completed`,
+              'true',
+              userId
+            );
+          } else {
+            removeScopedStorage(`finai_lesson_${topic.weekNumber}_completed`, userId);
+            removeScopedStorage(`finai_academy_${topic.id.replace('-', '_')}_completed`, userId);
+          }
+          didHydrateAny = true;
+        }
+      }
+
+      hydratedAcademyUsers.add(userId);
+      if (didHydrateAny) {
+        notifyAcademyProfileUpdated('cloud_hydrate');
+      }
+      return didHydrateAny;
+    } catch {
+      return false;
+    } finally {
+      inflightAcademyHydrations.delete(userId);
+    }
+  })();
+
+  inflightAcademyHydrations.set(userId, task);
+  return task;
 }
 
 export function getAcademyProgressSnapshot(

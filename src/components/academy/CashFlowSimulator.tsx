@@ -87,17 +87,32 @@ export function CashFlowSimulator() {
 
   // Kullanıcıya özel LocalStorage & Supabase senkronizasyonu
   useEffect(() => {
-    try {
-      const loaded = loadLesson1Cashflow(userId, userMeta);
-      setIncomes(loaded.incomes);
-      setExpenses(loaded.expenses);
+    const loadLocal = () => {
+      try {
+        const loaded = loadLesson1Cashflow(userId, userMeta);
+        setIncomes(loaded.incomes);
+        setExpenses(loaded.expenses);
 
-      const completed =
-        readScopedStorage(LESSON_1_DONE_KEY, userId) === 'true' ||
-        userMeta?.academy_lesson_1_completed === true;
-      setIsLessonCompleted(Boolean(completed));
-    } catch {
-      // ignore
+        const completed =
+          readScopedStorage(LESSON_1_DONE_KEY, userId) === 'true' ||
+          userMeta?.academy_lesson_1_completed === true;
+        setIsLessonCompleted(Boolean(completed));
+      } catch {
+        // ignore
+      }
+    };
+
+    loadLocal();
+
+    if (typeof window !== 'undefined') {
+      const onHydrate = (ev: Event) => {
+        const scope = (ev as CustomEvent<{ scope?: string }>)?.detail?.scope;
+        if (scope === 'cloud_hydrate') {
+          loadLocal();
+        }
+      };
+      window.addEventListener('finai:academy-profile-updated', onHydrate);
+      return () => window.removeEventListener('finai:academy-profile-updated', onHydrate);
     }
   }, [userId]);
 

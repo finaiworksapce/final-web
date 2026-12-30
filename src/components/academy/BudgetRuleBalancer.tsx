@@ -51,60 +51,78 @@ export function BudgetRuleBalancer() {
   } | null>(null);
   const [isLessonCompleted, setIsLessonCompleted] = useState<boolean>(false);
 
-  // İlk yükleme: Kayıtlı 3. hafta verisi + Hafta 2 / Hafta 1 canlı veri kontrolü
+  // İlk yükleme + bulut eşitlemesi (cloud_hydrate) + Hafta 1–2 canlı değişiklik yakalama
   useEffect(() => {
-    const upstream = loadUpstreamBudgetSnapshot(userId, userMeta);
-    const saved = loadSavedWeek3Budget(userId, userMeta);
+    const loadBudgetState = () => {
+      const upstream = loadUpstreamBudgetSnapshot(userId, userMeta);
+      const saved = loadSavedWeek3Budget(userId, userMeta);
 
-    setLatestUpstreamFingerprint(upstream.fingerprint);
+      setLatestUpstreamFingerprint(upstream.fingerprint);
 
-    if (saved && Array.isArray(saved.incomes) && saved.incomes.length > 0) {
-      setDataSource(saved.source || upstream.source);
-      setIncomes(saved.incomes);
-      setExpenses(saved.expenses);
-      setBucketOverrides(saved.bucketOverrides || {});
-      setTargetNeedsPct(saved.targetNeedsPct);
-      setTargetWantsPct(saved.targetWantsPct);
-      setTargetInvestPct(saved.targetInvestPct);
-      setSavedFingerprint(saved.upstreamFingerprint || buildBudgetFingerprint(saved.incomes, saved.expenses));
-      setIsLessonCompleted(Boolean(saved.isCompleted));
+      if (saved && Array.isArray(saved.incomes) && saved.incomes.length > 0) {
+        setDataSource(saved.source || upstream.source);
+        setIncomes(saved.incomes);
+        setExpenses(saved.expenses);
+        setBucketOverrides(saved.bucketOverrides || {});
+        setTargetNeedsPct(saved.targetNeedsPct);
+        setTargetWantsPct(saved.targetWantsPct);
+        setTargetInvestPct(saved.targetInvestPct);
+        setSavedFingerprint(saved.upstreamFingerprint || buildBudgetFingerprint(saved.incomes, saved.expenses));
+        setIsLessonCompleted(Boolean(saved.isCompleted));
+        setLastTrigger('initial');
+        setIsInitialized(true);
+        return;
+      }
+
+      // İlk kez 3. haftaya giriliyorsa: Mevcut gerçek dağılımdan başlangıç yüzdelerini türet
+      setDataSource(upstream.source);
+      setIncomes(upstream.incomes);
+      setExpenses(upstream.expenses);
+      setSavedFingerprint(upstream.fingerprint);
+
+      const totalInc = upstream.totalIncome > 0 ? upstream.totalIncome : 35000;
+      let initNeedsAmt = 0;
+      let initWantsAmt = 0;
+      for (const exp of upstream.expenses) {
+        const b = detectDefaultBucket(exp.name);
+        if (b === 'needs') initNeedsAmt += exp.amount;
+        else initWantsAmt += exp.amount;
+      }
+
+      const rawNeedsPct = Math.min(85, Math.max(20, Math.round((initNeedsAmt / totalInc) * 100)));
+      // Başlangıçta kullanıcıya gerçekçi bir hedef kural öner (en az %20 yatırım hedefini koruyacak şekilde)
+      let initTargetNeeds = rawNeedsPct <= 50 ? 50 : Math.min(70, rawNeedsPct);
+      let initTargetInvest = 20;
+      let initTargetWants = 100 - initTargetNeeds - initTargetInvest;
+      if (initTargetWants < 10) {
+        initTargetWants = 10;
+        initTargetInvest = Math.max(10, 100 - initTargetNeeds - initTargetWants);
+        initTargetNeeds = 100 - initTargetWants - initTargetInvest;
+      }
+
+      setTargetNeedsPct(initTargetNeeds);
+      setTargetWantsPct(initTargetWants);
+      setTargetInvestPct(initTargetInvest);
+      setIsLessonCompleted(false);
       setLastTrigger('initial');
       setIsInitialized(true);
-      return;
+    };
+
+    loadBudgetState();
+
+    if (typeof window !== 'undefined') {
+      const onProfileUpdate = (ev: Event) => {
+        const scope = (ev as CustomEvent<{ scope?: string }>)?.detail?.scope;
+        if (scope === 'cloud_hydrate') {
+          loadBudgetState();
+        } else if (scope === 'week1' || scope === 'week2') {
+          const upstream = loadUpstreamBudgetSnapshot(userId, userMeta);
+          setLatestUpstreamFingerprint(upstream.fingerprint);
+        }
+      };
+      window.addEventListener('finai:academy-profile-updated', onProfileUpdate);
+      return () => window.removeEventListener('finai:academy-profile-updated', onProfileUpdate);
     }
-
-    // İlk kez 3. haftaya giriliyorsa: Mevcut gerçek dağılımdan başlangıç yüzdelerini türet
-    setDataSource(upstream.source);
-    setIncomes(upstream.incomes);
-    setExpenses(upstream.expenses);
-    setSavedFingerprint(upstream.fingerprint);
-
-    const totalInc = upstream.totalIncome > 0 ? upstream.totalIncome : 35000;
-    let initNeedsAmt = 0;
-    let initWantsAmt = 0;
-    for (const exp of upstream.expenses) {
-      const b = detectDefaultBucket(exp.name);
-      if (b === 'needs') initNeedsAmt += exp.amount;
-      else initWantsAmt += exp.amount;
-    }
-
-    const rawNeedsPct = Math.min(85, Math.max(20, Math.round((initNeedsAmt / totalInc) * 100)));
-    // Başlangıçta kullanıcıya gerçekçi bir hedef kural öner (en az %20 yatırım hedefini koruyacak şekilde)
-    let initTargetNeeds = rawNeedsPct <= 50 ? 50 : Math.min(70, rawNeedsPct);
-    let initTargetInvest = 20;
-    let initTargetWants = 100 - initTargetNeeds - initTargetInvest;
-    if (initTargetWants < 10) {
-      initTargetWants = 10;
-      initTargetInvest = Math.max(10, 100 - initTargetNeeds - initTargetWants);
-      initTargetNeeds = 100 - initTargetWants - initTargetInvest;
-    }
-
-    setTargetNeedsPct(initTargetNeeds);
-    setTargetWantsPct(initTargetWants);
-    setTargetInvestPct(initTargetInvest);
-    setIsLessonCompleted(false);
-    setLastTrigger('initial');
-    setIsInitialized(true);
   }, [userId]);
 
   // Kalem bazlı sınıflandırılmış liste (ID bazlı override + eski isim anahtarı uyumluluğu)

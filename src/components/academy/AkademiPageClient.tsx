@@ -21,6 +21,7 @@ import {
   ACADEMY_PROFILE_UPDATED_EVENT,
   getAcademyProgressSnapshot,
   getFocusWidgetState,
+  hydrateAcademyStateFromCloud,
 } from "@/data/academy/academy-sync";
 import { useUser } from "@/components/providers/UserProvider";
 import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
@@ -86,6 +87,15 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
     };
 
     syncSnapshot();
+
+    if (userCtx?.user?.id) {
+      const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || {};
+      hydrateAcademyStateFromCloud(userCtx.user.id, userMeta).then((didHydrate) => {
+        if (didHydrate) {
+          syncSnapshot();
+        }
+      });
+    }
 
     if (typeof window !== "undefined") {
       window.addEventListener(ACADEMY_PROFILE_UPDATED_EVENT, syncSnapshot);
