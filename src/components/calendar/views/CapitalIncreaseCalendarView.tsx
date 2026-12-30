@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Loader2 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
+import { CalendarFavoriteButton } from "@/components/watchlist/CalendarFavoriteButton";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
 import {
@@ -295,8 +296,24 @@ export function CapitalIncreaseCalendarView({
                                                 key={item.id || `${cleanSym}-${item.type}-${idx}`}
                                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
                                             >
-                                                <td className="py-3.5 pl-5 pr-4 min-w-[220px]">
-                                                    <div className="flex items-center gap-3 min-w-0">
+                                                <td className="py-3.5 pl-4 pr-4 min-w-[240px]">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        {phase !== "completed" ? (
+                                                            <CalendarFavoriteButton
+                                                                event={{
+                                                                    eventKey: `CAPITAL:${item.id || `${cleanSym || item.companyName}-${item.type || "cap"}-${item.splitDate || item.spkDate || "tbd"}`}`,
+                                                                    type: "CAPITAL",
+                                                                    typeLabel: "Sermaye Artırımı",
+                                                                    title: `${cleanSym || item.companyName} ${item.typeLabel || "Sermaye Artırımı"} (${item.rateFormatted || ""})`.trim(),
+                                                                    subtitle: statusLabel || undefined,
+                                                                    symbol: hasLink ? cleanSym : undefined,
+                                                                    dateStr: item.splitDate || item.spkDate || "SPK Sürecinde",
+                                                                    href: hasLink ? (isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`) : "/takvim/sermaye-artirimi",
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <span className="w-7 h-7 shrink-0 inline-block" aria-hidden="true" />
+                                                        )}
                                                         <StockLogo
                                                             symbol={item.symbol || ""}
                                                             className="w-8 h-8 shrink-0"

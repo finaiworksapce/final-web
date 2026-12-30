@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Loader2 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
+import { CalendarFavoriteButton } from "@/components/watchlist/CalendarFavoriteButton";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
 import {
@@ -250,7 +251,22 @@ export function EarningsCalendarView({
                                 return (
                                     <div key={`m-${cleanSym}-${item.earningsDate}-${idx}`} className="p-3.5 space-y-2.5">
                                         <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                {!isAnnounced && (
+                                                    <CalendarFavoriteButton
+                                                        event={{
+                                                            eventKey: `EARNINGS:${cleanSym || item.companyName}:${item.period || "p"}:${item.earningsDate || "tbd"}`,
+                                                            type: "EARNINGS",
+                                                            typeLabel: "Bilanço",
+                                                            title: `${cleanSym || item.companyName} ${item.period || ""} Bilanço`.trim(),
+                                                            subtitle: item.companyName || undefined,
+                                                            symbol: hasLink ? cleanSym : undefined,
+                                                            dateStr: item.earningsDate || "Yakında",
+                                                            isoDate: ts > 0 ? new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : undefined,
+                                                            href: hasLink ? (isPublic ? `/varlik/${cleanSym}/bilanco` : `/dashboard/varlik/${cleanSym}`) : "/takvim/bilanco",
+                                                        }}
+                                                    />
+                                                )}
                                                 <StockLogo symbol={item.symbol || ""} className="w-8 h-8 shrink-0" />
                                                 <div className="min-w-0">
                                                     {hasLink ? (
@@ -347,8 +363,25 @@ export function EarningsCalendarView({
                                                 key={`${cleanSym}-${item.earningsDate}-${idx}`}
                                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
                                             >
-                                                <td className="py-3.5 pl-5 pr-4 min-w-[230px]">
-                                                    <div className="flex items-center gap-3 min-w-0">
+                                                <td className="py-3.5 pl-4 pr-4 min-w-[240px]">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        {!isAnnounced ? (
+                                                            <CalendarFavoriteButton
+                                                                event={{
+                                                                    eventKey: `EARNINGS:${cleanSym || item.companyName}:${item.period || "p"}:${item.earningsDate || "tbd"}`,
+                                                                    type: "EARNINGS",
+                                                                    typeLabel: "Bilanço",
+                                                                    title: `${cleanSym || item.companyName} ${item.period || ""} Bilanço`.trim(),
+                                                                    subtitle: item.companyName || undefined,
+                                                                    symbol: hasLink ? cleanSym : undefined,
+                                                                    dateStr: item.earningsDate || "Yakında",
+                                                                    isoDate: ts > 0 ? new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : undefined,
+                                                                    href: hasLink ? (isPublic ? `/varlik/${cleanSym}/bilanco` : `/dashboard/varlik/${cleanSym}`) : "/takvim/bilanco",
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <span className="w-7 h-7 shrink-0 inline-block" aria-hidden="true" />
+                                                        )}
                                                         <StockLogo
                                                             symbol={item.symbol || ""}
                                                             className="w-8 h-8 shrink-0"

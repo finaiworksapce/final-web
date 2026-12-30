@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Loader2 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
+import { CalendarFavoriteButton } from "@/components/watchlist/CalendarFavoriteButton";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
 import {
@@ -235,7 +236,21 @@ export function IpoCalendarView({
                                 return (
                                     <div key={`m-${cleanSym}-${item.companyName}-${idx}`} className="p-3.5 space-y-2.5">
                                         <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                {phase !== "completed" && (
+                                                    <CalendarFavoriteButton
+                                                        event={{
+                                                            eventKey: `IPO:${cleanSym || item.companyName}:${item.dateRange || "draft"}`,
+                                                            type: "IPO",
+                                                            typeLabel: "Halka Arz",
+                                                            title: `${cleanSym && cleanSym !== "-" ? `${cleanSym} · ` : ""}${item.companyName || "Halka Arz"}`,
+                                                            subtitle: item.price ? `Fiyat: ${item.price} TL · ${statusLabel}` : statusLabel,
+                                                            symbol: hasLink ? cleanSym : undefined,
+                                                            dateStr: item.dateRange || "Tarih Bekleniyor",
+                                                            href: hasLink ? (isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`) : "/takvim/halka-arz",
+                                                        }}
+                                                    />
+                                                )}
                                                 <StockLogo symbol={item.symbol || ""} className="w-8 h-8 shrink-0" />
                                                 <div className="min-w-0">
                                                     {hasLink ? (
@@ -312,8 +327,24 @@ export function IpoCalendarView({
                                                 key={`${cleanSym}-${item.companyName}-${idx}`}
                                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
                                             >
-                                                <td className="py-3.5 pl-5 pr-4 min-w-[230px]">
-                                                    <div className="flex items-center gap-3 min-w-0">
+                                                <td className="py-3.5 pl-4 pr-4 min-w-[240px]">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        {phase !== "completed" ? (
+                                                            <CalendarFavoriteButton
+                                                                event={{
+                                                                    eventKey: `IPO:${cleanSym || item.companyName}:${item.dateRange || "draft"}`,
+                                                                    type: "IPO",
+                                                                    typeLabel: "Halka Arz",
+                                                                    title: `${cleanSym && cleanSym !== "-" ? `${cleanSym} · ` : ""}${item.companyName || "Halka Arz"}`,
+                                                                    subtitle: item.price ? `Fiyat: ${item.price} TL · ${statusLabel}` : statusLabel,
+                                                                    symbol: hasLink ? cleanSym : undefined,
+                                                                    dateStr: item.dateRange || "Tarih Bekleniyor",
+                                                                    href: hasLink ? (isPublic ? `/varlik/${cleanSym}` : `/dashboard/varlik/${cleanSym}`) : "/takvim/halka-arz",
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <span className="w-7 h-7 shrink-0 inline-block" aria-hidden="true" />
+                                                        )}
                                                         <StockLogo
                                                             symbol={item.symbol || ""}
                                                             className="w-8 h-8 shrink-0"

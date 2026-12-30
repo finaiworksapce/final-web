@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Loader2 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
+import { CalendarFavoriteButton } from "@/components/watchlist/CalendarFavoriteButton";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
 import {
@@ -285,7 +286,22 @@ export function DividendCalendarView({
                                 return (
                                     <div key={`m-${cleanSym}-${item.paymentDate}-${idx}`} className="p-3.5 space-y-2.5">
                                         <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                {!isPaid && (
+                                                    <CalendarFavoriteButton
+                                                        event={{
+                                                            eventKey: `DIVIDEND:${cleanSym || item.companyName}:${item.paymentDate || "tbd"}`,
+                                                            type: "DIVIDEND",
+                                                            typeLabel: "Temettü",
+                                                            title: `${cleanSym || item.companyName} Temettü (${formattedAmount})`,
+                                                            subtitle: `Verim: ${formattedYield}`,
+                                                            symbol: hasLink ? cleanSym : undefined,
+                                                            dateStr: isAnnounced ? item.paymentDate : "Tarih Bekleniyor",
+                                                            isoDate: ts > 0 ? new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : undefined,
+                                                            href: hasLink ? (isPublic ? `/varlik/${cleanSym}/temettu` : `/dashboard/varlik/${cleanSym}`) : "/takvim/temettu",
+                                                        }}
+                                                    />
+                                                )}
                                                 <StockLogo symbol={item.symbol || ""} className="w-8 h-8 shrink-0" />
                                                 <div className="min-w-0">
                                                     {hasLink ? (
@@ -381,8 +397,25 @@ export function DividendCalendarView({
                                                 key={`${cleanSym}-${item.paymentDate}-${idx}`}
                                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
                                             >
-                                                <td className="py-3.5 pl-5 pr-4 min-w-[230px]">
-                                                    <div className="flex items-center gap-3 min-w-0">
+                                                <td className="py-3.5 pl-4 pr-4 min-w-[240px]">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        {!isPaid ? (
+                                                            <CalendarFavoriteButton
+                                                                event={{
+                                                                    eventKey: `DIVIDEND:${cleanSym || item.companyName}:${item.paymentDate || "tbd"}`,
+                                                                    type: "DIVIDEND",
+                                                                    typeLabel: "Temettü",
+                                                                    title: `${cleanSym || item.companyName} Temettü (${formattedAmount})`,
+                                                                    subtitle: `Verim: ${formattedYield}`,
+                                                                    symbol: hasLink ? cleanSym : undefined,
+                                                                    dateStr: isAnnounced ? item.paymentDate : "Tarih Bekleniyor",
+                                                                    isoDate: ts > 0 ? new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : undefined,
+                                                                    href: hasLink ? (isPublic ? `/varlik/${cleanSym}/temettu` : `/dashboard/varlik/${cleanSym}`) : "/takvim/temettu",
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <span className="w-7 h-7 shrink-0 inline-block" aria-hidden="true" />
+                                                        )}
                                                         <StockLogo
                                                             symbol={item.symbol || ""}
                                                             className="w-8 h-8 shrink-0"

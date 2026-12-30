@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  Star,
   Search,
   Plus,
   RefreshCw,
@@ -31,6 +30,7 @@ import {
   Tag,
   WifiOff,
 } from 'lucide-react';
+import { WatchlistFlagIcon } from '@/components/watchlist/WatchlistFlagIcon';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import StockLogo from '@/components/StockLogo';
@@ -39,14 +39,12 @@ import { useWatchlist } from '@/components/providers/WatchlistProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import type { MynetKapItem } from '@/lib/kap-mynet-storage';
 import {
-  WATCHLIST_PRIORITY_META,
   normalizeBistSymbol,
   type WatchlistCalendarEvent,
   type WatchlistGroup,
   type WatchlistItem,
   type WatchlistMarketQuote,
   type WatchlistNewsItem,
-  type WatchlistPriority,
 } from '@/types/watchlist';
 import {
   compute52WeekPosition,
@@ -68,13 +66,12 @@ import { WatchlistTour } from '@/components/watchlist/WatchlistTour';
 
 type MainTab = 'overview' | 'kap' | 'calendar' | 'news';
 type SortMode =
+  | 'newest'
   | 'custom'
-  | 'priority'
   | 'target_distance'
   | 'daily_desc'
   | 'added_perf_desc'
-  | 'pe_asc'
-  | 'newest';
+  | 'pe_asc';
 
 interface QuickSearchResult {
   symbol: string;
@@ -151,6 +148,8 @@ export function WatchlistPageClient() {
     createGroup,
     updateGroup,
     deleteGroup,
+    calendarFavorites,
+    removeCalendarFavorite,
     refreshWatchlist,
   } = useWatchlist();
   const { addToast } = useToast();
@@ -158,11 +157,10 @@ export function WatchlistPageClient() {
   // Tabs, Group & Filters
   const [activeTab, setActiveTab] = useState<MainTab>('overview');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('ALL');
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | WatchlistPriority>('ALL');
   const [onlyBuyZone, setOnlyBuyZone] = useState(false);
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
   const [listSearchQuery, setListSearchQuery] = useState('');
-  const [sortMode, setSortMode] = useState<SortMode>('priority');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [kapSymbolFilter, setKapSymbolFilter] = useState<string>('ALL');
   const [onlyMaterialKap, setOnlyMaterialKap] = useState(false);
 
@@ -613,9 +611,6 @@ export function WatchlistPageClient() {
   const filteredRows = useMemo(() => {
     let list = enrichedItems;
 
-    if (priorityFilter !== 'ALL') {
-      list = list.filter((e) => e.item.priority === priorityFilter);
-    }
     if (onlyBuyZone) {
       list = list.filter(
         (e) =>
@@ -644,12 +639,6 @@ export function WatchlistPageClient() {
           if (a.item.sortOrder !== b.item.sortOrder) return a.item.sortOrder - b.item.sortOrder;
           return new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime();
         }
-        case 'priority': {
-          const pa = WATCHLIST_PRIORITY_META[a.item.priority].order;
-          const pb = WATCHLIST_PRIORITY_META[b.item.priority].order;
-          if (pa !== pb) return pa - pb;
-          return new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime();
-        }
         case 'target_distance': {
           const da = a.buyZone.distancePct ?? 9999;
           const db = b.buyZone.distancePct ?? 9999;
@@ -673,7 +662,6 @@ export function WatchlistPageClient() {
     });
   }, [
     enrichedItems,
-    priorityFilter,
     onlyBuyZone,
     selectedTagFilter,
     listSearchQuery,
@@ -1033,14 +1021,15 @@ export function WatchlistPageClient() {
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {(
                 [
-                  { id: 'overview', label: 'İzleme Listesi', icon: Star, count: filteredRows.length },
-                  { id: 'kap', label: 'KAP', icon: FileText, count: scopedKapItems.length },
-                  { id: 'news', label: 'Haberler', icon: Newspaper, count: scopedNewsItems.length },
+                  { id: 'overview', label: 'İzleme Listesi', isFlag: true, icon: FileText, count: filteredRows.length },
+                  { id: 'kap', label: 'KAP', isFlag: false, icon: FileText, count: scopedKapItems.length },
+                  { id: 'news', label: 'Haberler', isFlag: false, icon: Newspaper, count: scopedNewsItems.length },
                   {
                     id: 'calendar',
                     label: 'Takvim',
+                    isFlag: false,
                     icon: Calendar,
-                    count: scopedCalendarEvents.length,
+                    count: calendarFavorites.length + scopedCalendarEvents.length,
                   },
                 ] as const
               ).map((tab) => {
@@ -1058,12 +1047,22 @@ export function WatchlistPageClient() {
                         : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0E1E38] dark:hover:text-slate-200'
                     )}
                   >
-                    <Icon
-                      className={cn(
-                        'w-3.5 h-3.5',
-                        active ? 'text-[#004BFA] dark:text-blue-400' : 'text-slate-400'
-                      )}
-                    />
+                    {tab.isFlag ? (
+                      <WatchlistFlagIcon
+                        filled={active}
+                        className={cn(
+                          'w-3.5 h-3.5',
+                          active ? 'text-[#040989] dark:text-[#5B80FF]' : 'text-slate-400'
+                        )}
+                      />
+                    ) : (
+                      <Icon
+                        className={cn(
+                          'w-3.5 h-3.5',
+                          active ? 'text-[#004BFA] dark:text-blue-400' : 'text-slate-400'
+                        )}
+                      />
+                    )}
                     <span>{tab.label}</span>
                     <span
                       className={cn(
@@ -1087,22 +1086,26 @@ export function WatchlistPageClient() {
             )}
           </div>
 
-          {/* EMPTY STATE IF NO WATCHLIST ITEMS AT ALL */}
-          {items.length === 0 && !isLoading ? (
+          {/* EMPTY STATE IF NO WATCHLIST ITEMS & NO CALENDAR FAVORITES AT ALL */}
+          {items.length === 0 && calendarFavorites.length === 0 && !isLoading ? (
             <div className="p-10 sm:p-14 text-center max-w-lg mx-auto space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 flex items-center justify-center">
-                <Star className="w-5 h-5 text-[#004BFA] dark:text-blue-400" />
+              <div className="w-12 h-12 mx-auto rounded-xl bg-[#040989]/10 dark:bg-[#004BFA]/15 border border-[#040989]/15 dark:border-[#5B80FF]/25 flex items-center justify-center">
+                <WatchlistFlagIcon filled className="w-5 h-5 text-[#040989] dark:text-[#5B80FF]" />
               </div>
               <div className="space-y-1.5">
                 <h2 className="text-lg font-medium font-clash text-[#0E1E38] dark:text-white">
-                  Henüz Takibe Aldığınız Hisse Yok
+                  Henüz Takibe Aldığınız Hisse veya Takvim Verisi Yok
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Portföyünüzde olmayan ancak fırsat kolladığınız BIST hisselerini yukarıdaki arama kutusundan veya{' '}
+                  Fırsat kolladığınız BIST hisselerini yukarıdaki arama kutusundan veya{' '}
                   <Link href="/varlik" className="text-[#004BFA] font-medium hover:underline">
                     Hisseler
                   </Link>{' '}
-                  sayfasındaki yıldız ikonundan tek tıkla ekleyin.
+                  ve{' '}
+                  <Link href="/takvim" className="text-[#004BFA] font-medium hover:underline">
+                    Takvim
+                  </Link>{' '}
+                  sayfalarındaki favori bayrak simgesinden tek tıkla ekleyin.
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -1149,26 +1152,6 @@ export function WatchlistPageClient() {
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {(['ALL', 'high', 'medium', 'low'] as const).map((p) => {
-                            const active = priorityFilter === p;
-                            const label =
-                              p === 'ALL' ? 'Tüm Öncelikler' : WATCHLIST_PRIORITY_META[p].label;
-                            return (
-                              <button
-                                key={p}
-                                type="button"
-                                onClick={() => setPriorityFilter(p)}
-                                className={cn(
-                                  'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border transition-colors min-h-[34px] cursor-pointer',
-                                  active
-                                    ? 'bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#004BFA]'
-                                    : 'bg-white text-slate-600 border-slate-200/80 hover:border-slate-300 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10'
-                                )}
-                              >
-                                {label}
-                              </button>
-                            );
-                          })}
                           <button
                             type="button"
                             onClick={() => setOnlyBuyZone((prev) => !prev)}
@@ -1193,13 +1176,12 @@ export function WatchlistPageClient() {
                           aria-label="Sıralama"
                           className="h-9 px-3 rounded-lg bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 text-xs font-medium text-[#0E1E38] dark:text-white focus:outline-none focus:border-[#004BFA] w-full sm:w-auto cursor-pointer"
                         >
-                          <option value="priority">Sırala: Öncelik</option>
+                          <option value="newest">Sırala: En Yeni Eklenen</option>
                           <option value="custom">Sırala: Özel Sıram (↑↓)</option>
                           <option value="target_distance">Sırala: Hedefe En Yakın</option>
                           <option value="daily_desc">Sırala: Günlük Değişim</option>
                           <option value="added_perf_desc">Sırala: Takip Performansı</option>
                           <option value="pe_asc">Sırala: En Düşük F/K</option>
-                          <option value="newest">Sırala: En Yeni Eklenen</option>
                         </select>
                       </div>
                     </div>
@@ -1256,14 +1238,13 @@ export function WatchlistPageClient() {
                       <p className="text-xs text-slate-500">
                         Seçili filtrelere uyan favori hisse bulunamadı.
                       </p>
-                      {(listSearchQuery || selectedTagFilter || onlyBuyZone || priorityFilter !== 'ALL') && (
+                      {(listSearchQuery || selectedTagFilter || onlyBuyZone) && (
                         <button
                           type="button"
                           onClick={() => {
                             setListSearchQuery('');
                             setSelectedTagFilter(null);
                             setOnlyBuyZone(false);
-                            setPriorityFilter('ALL');
                           }}
                           className="text-xs font-semibold text-[#004BFA] hover:underline"
                         >
@@ -1306,7 +1287,6 @@ export function WatchlistPageClient() {
                               } = row;
                               const isChecked = compareSymbols.includes(item.symbol);
                               const isConfirmingDel = confirmDeleteSymbol === item.symbol;
-                              const prioMeta = WATCHLIST_PRIORITY_META[item.priority];
                               const dailyPct = quote?.changePercent ?? null;
 
                               return (
@@ -1376,14 +1356,6 @@ export function WatchlistPageClient() {
                                           >
                                             {item.symbol}
                                           </Link>
-                                          <span
-                                            className={cn(
-                                              'text-[10px] font-semibold px-1.5 py-0.5 rounded-md border',
-                                              prioMeta.badgeClass
-                                            )}
-                                          >
-                                            {prioMeta.shortLabel}
-                                          </span>
                                           {group && (
                                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                                               <span
@@ -1668,7 +1640,6 @@ export function WatchlistPageClient() {
                           const isChecked = compareSymbols.includes(item.symbol);
                           const isConfirmingDel = confirmDeleteSymbol === item.symbol;
                           const isFitExpanded = expandedFitSymbol === item.symbol;
-                          const prioMeta = WATCHLIST_PRIORITY_META[item.priority];
                           const dailyPct = quote?.changePercent ?? null;
 
                           return (
@@ -1693,14 +1664,6 @@ export function WatchlistPageClient() {
                                       >
                                         {item.symbol}
                                       </Link>
-                                      <span
-                                        className={cn(
-                                          'text-[10px] font-semibold px-1.5 py-0.5 rounded-md border',
-                                          prioMeta.badgeClass
-                                        )}
-                                      >
-                                        {prioMeta.shortLabel}
-                                      </span>
                                     </div>
                                     <p className="text-[11px] text-slate-500 truncate max-w-[165px]">
                                       {quote?.name || item.displayName || item.symbol}
@@ -2040,71 +2003,228 @@ export function WatchlistPageClient() {
               )}
 
               {/* =================================================================== */}
-              {/* TAB 3: FAVORİ TAKVİMİ (Group-scoped)                                */}
+              {/* TAB 3: TAKVİM (Favorilenen Gelecek Veriler + Favori Hisse Takvimi)  */}
               {/* =================================================================== */}
               {activeTab === 'calendar' && (
-                <div className="p-4 sm:p-6">
-                  {scopedCalendarEvents.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-slate-500">
-                      Seçili listedeki favori hisseleriniz için açıklanmış yaklaşan bilanço veya temettü tarihi bulunmuyor.
+                <div className="p-4 sm:p-6 space-y-6">
+                  {calendarFavorites.length === 0 && scopedCalendarEvents.length === 0 ? (
+                    <div className="py-12 text-center space-y-3">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Henüz favorilediğiniz gelecek takvim verisi veya yaklaşan bilanço/temettü tarihi bulunmuyor.
+                      </p>
+                      <Link
+                        href="/takvim"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0E1E38] dark:bg-[#004BFA] text-white text-xs font-medium hover:opacity-90 transition-opacity"
+                      >
+                        <span>Takvimlerde Gelecek Verileri Keşfet</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {scopedCalendarEvents.map((ev) => (
-                        <Link
-                          key={ev.id}
-                          href={
-                            ev.type === 'DIVIDEND'
-                              ? `/varlik/${ev.symbol}/temettu`
-                              : `/varlik/${ev.symbol}/bilanco`
-                          }
-                          className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-[#004BFA]/45 bg-slate-50/50 dark:bg-[#02041A]/50 flex items-center justify-between gap-3 transition-all"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <StockLogo symbol={ev.symbol} className="w-10 h-10 shrink-0" />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-sm font-bold text-[#040989] dark:text-white">
-                                  {ev.symbol}
-                                </span>
-                                <span
-                                  className={cn(
-                                    'text-[10px] font-semibold px-2 py-0.5 rounded-full',
-                                    ev.type === 'DIVIDEND'
-                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                      : 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300'
-                                  )}
-                                >
-                                  {ev.typeLabel}
-                                </span>
-                              </div>
-                              <div className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate mt-0.5">
-                                {ev.title}
-                              </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">
-                                Tarih: {ev.dateStr}
-                                {ev.yieldPercent ? ` • Verim: %${ev.yieldPercent.toFixed(2)}` : ''}
-                              </div>
-                            </div>
+                    <>
+                      {/* Kullanıcının Takvimlerden Bayrakladığı Gelecek Etkinlikler */}
+                      {calendarFavorites.length > 0 && (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Favorilediğim Gelecek Takvim Verileri ({calendarFavorites.length})
+                            </h3>
+                            <Link
+                              href="/takvim"
+                              className="text-xs font-medium text-[#004BFA] dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                            >
+                              <span>Tüm Takvimler</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </Link>
                           </div>
 
-                          <div className="text-right shrink-0">
-                            <span
-                              className={cn(
-                                'inline-block text-xs font-bold px-2.5 py-1 rounded-xl',
-                                ev.isToday
-                                  ? 'bg-emerald-600 text-white'
-                                  : ev.daysUntil <= 7
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
-                                  : 'bg-[#D6E4FF]/60 text-[#040989] dark:bg-[#004BFA]/20 dark:text-[#D6E4FF]'
-                              )}
-                            >
-                              {ev.isToday ? 'Bugün' : `${ev.daysUntil} gün`}
-                            </span>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {calendarFavorites.map((fav) => {
+                              let countdownLabel: string | null = null;
+                              let isToday = false;
+                              let daysUntil = 999;
+                              if (fav.isoDate) {
+                                const todayIso = new Date().toLocaleDateString('sv-SE', {
+                                  timeZone: 'Europe/Istanbul',
+                                });
+                                const diff = Math.round(
+                                  (new Date(`${fav.isoDate}T00:00:00Z`).getTime() -
+                                    new Date(`${todayIso}T00:00:00Z`).getTime()) /
+                                    (1000 * 60 * 60 * 24)
+                                );
+                                if (Number.isFinite(diff)) {
+                                  daysUntil = diff;
+                                  isToday = diff === 0;
+                                  countdownLabel =
+                                    diff === 0
+                                      ? 'Bugün'
+                                      : diff > 0
+                                      ? `${diff} gün`
+                                      : 'Gerçekleşti';
+                                }
+                              }
+
+                              const typeBadgeClass =
+                                fav.type === 'ECONOMIC'
+                                  ? 'bg-[#040989]/10 text-[#040989] dark:bg-[#004BFA]/20 dark:text-blue-300'
+                                  : fav.type === 'DIVIDEND'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                  : fav.type === 'EARNINGS'
+                                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                                  : fav.type === 'CAPITAL'
+                                  ? 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300'
+                                  : 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300';
+
+                              return (
+                                <div
+                                  key={fav.eventKey}
+                                  className="p-4 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-[#004BFA]/45 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3 transition-colors"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    {fav.symbol ? (
+                                      <StockLogo symbol={fav.symbol} className="w-9 h-9 shrink-0" />
+                                    ) : (
+                                      <div className="w-9 h-9 rounded-full bg-[#040989]/10 dark:bg-[#004BFA]/20 border border-[#040989]/20 dark:border-[#5B80FF]/30 flex items-center justify-center text-[11px] font-bold text-[#040989] dark:text-blue-300 shrink-0">
+                                        {fav.countryCode || 'MK'}
+                                      </div>
+                                    )}
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span
+                                          className={cn(
+                                            'text-[10px] font-semibold px-2 py-0.5 rounded',
+                                            typeBadgeClass
+                                          )}
+                                        >
+                                          {fav.typeLabel}
+                                        </span>
+                                        {fav.symbol && (
+                                          <span className="text-xs font-bold text-[#0E1E38] dark:text-white">
+                                            {fav.symbol}
+                                          </span>
+                                        )}
+                                      </div>
+                                      {fav.href ? (
+                                        <Link
+                                          href={fav.href}
+                                          className="block text-xs font-semibold text-[#0E1E38] dark:text-white hover:text-[#004BFA] dark:hover:text-blue-300 truncate mt-1"
+                                        >
+                                          {fav.title}
+                                        </Link>
+                                      ) : (
+                                        <div className="text-xs font-semibold text-[#0E1E38] dark:text-white truncate mt-1">
+                                          {fav.title}
+                                        </div>
+                                      )}
+                                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                        {fav.dateStr}
+                                        {fav.timeStr ? ` · ${fav.timeStr}` : ''}
+                                        {fav.subtitle ? ` · ${fav.subtitle}` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    {countdownLabel && (
+                                      <span
+                                        className={cn(
+                                          'inline-block text-[11px] font-semibold px-2.5 py-1 rounded-lg tabular-nums',
+                                          isToday
+                                            ? 'bg-emerald-600 text-white'
+                                            : daysUntil < 0
+                                            ? 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400'
+                                            : daysUntil <= 7
+                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                            : 'bg-[#040989]/10 text-[#040989] dark:bg-[#004BFA]/20 dark:text-blue-200'
+                                        )}
+                                      >
+                                        {countdownLabel}
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => removeCalendarFavorite(fav.eventKey)}
+                                      title="Takvim favorilerinden çıkar"
+                                      aria-label={`${fav.title} favorilerden çıkar`}
+                                      className="w-7 h-7 rounded-md inline-flex items-center justify-center text-[#040989] dark:text-[#5B80FF] bg-[#040989]/10 dark:bg-[#004BFA]/20 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                                    >
+                                      <WatchlistFlagIcon filled className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        </Link>
-                      ))}
-                    </div>
+                        </div>
+                      )}
+
+                      {/* İzleme Listesindeki Hisselerin Otomatik Yaklaşan Bilanço/Temettüleri */}
+                      {scopedCalendarEvents.length > 0 && (
+                        <div className="space-y-3">
+                          {calendarFavorites.length > 0 && (
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Takip Ettiğim Hisselerin Yaklaşan Etkinlikleri ({scopedCalendarEvents.length})
+                            </h3>
+                          )}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {scopedCalendarEvents.map((ev) => (
+                              <Link
+                                key={ev.id}
+                                href={
+                                  ev.type === 'DIVIDEND'
+                                    ? `/varlik/${ev.symbol}/temettu`
+                                    : `/varlik/${ev.symbol}/bilanco`
+                                }
+                                className="p-4 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-[#004BFA]/45 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3 transition-colors"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <StockLogo symbol={ev.symbol} className="w-9 h-9 shrink-0" />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-sm font-bold text-[#0E1E38] dark:text-white">
+                                        {ev.symbol}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          'text-[10px] font-semibold px-2 py-0.5 rounded',
+                                          ev.type === 'DIVIDEND'
+                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                            : 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300'
+                                        )}
+                                      >
+                                        {ev.typeLabel}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate mt-0.5">
+                                      {ev.title}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 mt-0.5">
+                                      Tarih: {ev.dateStr}
+                                      {ev.yieldPercent ? ` • Verim: %${ev.yieldPercent.toFixed(2)}` : ''}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="text-right shrink-0">
+                                  <span
+                                    className={cn(
+                                      'inline-block text-xs font-semibold px-2.5 py-1 rounded-lg tabular-nums',
+                                      ev.isToday
+                                        ? 'bg-emerald-600 text-white'
+                                        : ev.daysUntil <= 7
+                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                        : 'bg-[#040989]/10 text-[#040989] dark:bg-[#004BFA]/20 dark:text-blue-200'
+                                    )}
+                                  >
+                                    {ev.isToday ? 'Bugün' : `${ev.daysUntil} gün`}
+                                  </span>
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}

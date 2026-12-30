@@ -14,6 +14,7 @@ import { useUser } from '@/components/providers/UserProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import {
   normalizeBistSymbol,
+  type FavoriteCalendarEvent,
   type WatchlistGroup,
   type WatchlistItem,
   type WatchlistPriority,
@@ -60,6 +61,10 @@ interface WatchlistContextType {
   createTemplateGroups: () => Promise<WatchlistGroup[]>;
   updateGroup: (id: string, updates: { name?: string; color?: string }) => Promise<WatchlistGroup | null>;
   deleteGroup: (id: string) => Promise<boolean>;
+  calendarFavorites: FavoriteCalendarEvent[];
+  isCalendarEventFavorited: (eventKey: string) => boolean;
+  toggleCalendarFavorite: (event: Omit<FavoriteCalendarEvent, 'createdAt'>) => Promise<boolean>;
+  removeCalendarFavorite: (eventKey: string) => Promise<boolean>;
   refreshWatchlist: () => Promise<void>;
 }
 
@@ -83,6 +88,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
 
   const [items, setItems] = useState<WatchlistItem[]>([]);
   const [groups, setGroups] = useState<WatchlistGroup[]>([]);
+  const [calendarFavorites, setCalendarFavorites] = useState<FavoriteCalendarEvent[]>([]);
   const [serverPortfolioSymbols, setServerPortfolioSymbols] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -130,6 +136,24 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     return set;
   }, [items]);
 
+  const calendarFavoriteKeySet = useMemo(() => {
+    const set = new Set<string>();
+    for (const ev of calendarFavorites) set.add(ev.eventKey);
+    return set;
+  }, [calendarFavorites]);
+
+  const persistCalendarCache = useCallback((uid: string, nextEvents: FavoriteCalendarEvent[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      sessionStorage.setItem(
+        `finai_calendar_favs_${uid}`,
+        JSON.stringify({ events: nextEvents, ts: Date.now() })
+      );
+    } catch {
+      // ignore storage quota
+    }
+  }, []);
+
   const persistSessionCache = useCallback(
     (uid: string, nextItems: WatchlistItem[], nextGroups: WatchlistGroup[]) => {
       if (typeof window === 'undefined') return;
@@ -149,6 +173,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     if (!isAuthenticated || !user?.id) {
       setItems([]);
       setGroups([]);
+      setCalendarFavorites([]);
       setServerPortfolioSymbols([]);
       setIsLoaded(true);
       return;
@@ -162,11 +187,18 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
 
     setIsLoading(true);
     try {
-      const res = await fetch('/api/watchlist', {
-        method: 'GET',
-        headers,
-        cache: 'no-store',
-      });
+      const [res, calRes] = await Promise.all([
+        fetch('/api/watchlist', {
+          method: 'GET',
+          headers,
+          cache: 'no-store',
+        }),
+        fetch('/api/watchlist/calendar', {
+          method: 'GET',
+          headers,
+          cache: 'no-store',
+        }).catch(() => null),
+      ]);
       const json = await res.json();
       if (json?.success) {
         const nextItems: WatchlistItem[] = Array.isArray(json.items) ? json.items : [];
@@ -181,13 +213,20 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         setMigrationRequired(Boolean(json.migrationRequired));
         persistSessionCache(user.id, nextItems, nextGroups);
       }
+      if (calRes && calRes.ok) {
+        const calJson = (await calRes.json().catch(() => null)) as any;
+        if (calJson?.success && Array.isArray(calJson.events)) {
+          setCalendarFavorites(calJson.events);
+          persistCalendarCache(user.id, calJson.events);
+        }
+      }
     } catch (err) {
       console.error('[WatchlistProvider] Fetch error:', err);
     } finally {
       setIsLoading(false);
       setIsLoaded(true);
     }
-  }, [isAuthenticated, user?.id, persistSessionCache]);
+  }, [isAuthenticated, user?.id, persistSessionCache, persistCalendarCache]);
 
   // Hydrate from sessionStorage + fetch fresh on user auth change
   useEffect(() => {
@@ -195,6 +234,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
       lastLoadedUserIdRef.current = null;
       setItems([]);
       setGroups([]);
+      setCalendarFavorites([]);
       setServerPortfolioSymbols([]);
       setIsLoaded(true);
       return;
@@ -209,6 +249,11 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
             const parsed = JSON.parse(cached);
             if (Array.isArray(parsed?.items)) setItems(parsed.items);
             if (Array.isArray(parsed?.groups)) setGroups(parsed.groups);
+          }
+          const calCached = sessionStorage.getItem(`finai_calendar_favs_${user.id}`);
+          if (calCached) {
+            const parsedCal = JSON.parse(calCached);
+            if (Array.isArray(parsedCal?.events)) setCalendarFavorites(parsedCal.events);
           }
         } catch {
           // ignore
@@ -619,6 +664,109 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     [user?.id, groups, items, addToast, persistSessionCache]
   );
 
+  const isCalendarEventFavorited = useCallback(
+    (eventKey: string) => calendarFavoriteKeySet.has(eventKey),
+    [calendarFavoriteKeySet]
+  );
+
+  const removeCalendarFavorite = useCallback(
+    async (eventKey: string): Promise<boolean> => {
+      if (!user?.id) return false;
+      const headers = await getAuthHeaders();
+      if (!headers) return false;
+
+      const prev = calendarFavorites;
+      const next = prev.filter((e) => e.eventKey !== eventKey);
+      setCalendarFavorites(next);
+      persistCalendarCache(user.id, next);
+
+      try {
+        const res = await fetch(`/api/watchlist/calendar?eventKey=${encodeURIComponent(eventKey)}`, {
+          method: 'DELETE',
+          headers,
+        });
+        const json = (await res.json().catch(() => null)) as any;
+        if (!res.ok || !json?.success) {
+          setCalendarFavorites(prev);
+          persistCalendarCache(user.id, prev);
+          addToast(json?.error || 'Takvim favorisi çıkarılamadı.', 'error');
+          return false;
+        }
+        addToast('Takvim verisi favorilerden çıkarıldı.', 'info');
+        return true;
+      } catch {
+        setCalendarFavorites(prev);
+        persistCalendarCache(user.id, prev);
+        addToast('Takvim favorisi çıkarılırken hata oluştu.', 'error');
+        return false;
+      }
+    },
+    [user?.id, calendarFavorites, addToast, persistCalendarCache]
+  );
+
+  const toggleCalendarFavorite = useCallback(
+    async (event: Omit<FavoriteCalendarEvent, 'createdAt'>): Promise<boolean> => {
+      if (!isAuthenticated || !user?.id) {
+        addToast('Takvim verisi favorilemek için giriş yapmalısınız.', 'error');
+        return false;
+      }
+      if (calendarFavoriteKeySet.has(event.eventKey)) {
+        await removeCalendarFavorite(event.eventKey);
+        return false;
+      }
+
+      const headers = await getAuthHeaders();
+      if (!headers) return false;
+
+      const optimistic: FavoriteCalendarEvent = {
+        ...event,
+        createdAt: new Date().toISOString(),
+      };
+      const prev = calendarFavorites;
+      const next = [optimistic, ...prev.filter((e) => e.eventKey !== event.eventKey)];
+      setCalendarFavorites(next);
+      persistCalendarCache(user.id, next);
+
+      try {
+        const res = await fetch('/api/watchlist/calendar', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(event),
+        });
+        const json = (await res.json().catch(() => null)) as any;
+        if (!res.ok || !json?.success) {
+          setCalendarFavorites(prev);
+          persistCalendarCache(user.id, prev);
+          addToast(json?.error || 'Takvim favorisi eklenemedi.', 'error');
+          return false;
+        }
+        if (Array.isArray(json.events)) {
+          setCalendarFavorites(json.events);
+          persistCalendarCache(user.id, json.events);
+        }
+        addToast(`${event.title} favori takviminize eklendi.`, 'success', {
+          actionLabel: 'Favorilerime Git',
+          actionHref: '/dashboard/favoriler',
+        });
+        return true;
+      } catch {
+        setCalendarFavorites(prev);
+        persistCalendarCache(user.id, prev);
+        addToast('Takvim favorisi eklenirken hata oluştu.', 'error');
+        return false;
+      }
+    },
+    [
+      isAuthenticated,
+      user?.id,
+      calendarFavoriteKeySet,
+      calendarFavorites,
+      removeCalendarFavorite,
+      addToast,
+      persistCalendarCache,
+    ]
+  );
+
   const value = useMemo<WatchlistContextType>(
     () => ({
       items,
@@ -639,6 +787,10 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
       createTemplateGroups,
       updateGroup,
       deleteGroup,
+      calendarFavorites,
+      isCalendarEventFavorited,
+      toggleCalendarFavorite,
+      removeCalendarFavorite,
       refreshWatchlist,
     }),
     [
@@ -660,6 +812,10 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
       createTemplateGroups,
       updateGroup,
       deleteGroup,
+      calendarFavorites,
+      isCalendarEventFavorited,
+      toggleCalendarFavorite,
+      removeCalendarFavorite,
       refreshWatchlist,
     ]
   );

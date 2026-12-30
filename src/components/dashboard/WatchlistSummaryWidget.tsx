@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Star, ArrowRight, Target, Plus, TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowRight, Target, Plus, TrendingUp, TrendingDown } from 'lucide-react';
+import { WatchlistFlagIcon } from '@/components/watchlist/WatchlistFlagIcon';
 import StockLogo from '@/components/StockLogo';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
@@ -108,8 +109,8 @@ export function WatchlistSummaryWidget() {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#040989] to-[#004BFA] text-white flex items-center justify-center shrink-0 shadow-xs">
-            <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#004BFA] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <WatchlistFlagIcon filled className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

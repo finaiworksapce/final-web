@@ -77,15 +77,14 @@ export function NavFavoritesEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M12 3.5L14.62 8.81L20.48 9.66L16.24 13.79L17.24 19.63L12 16.87L6.76 19.63L7.76 13.79L3.52 9.66L9.38 8.81L12 3.5Z"
+        d="M4 5.5H20L16.25 12L20 18.5H4V5.5Z"
         fill="currentColor"
-        fillOpacity="0.24"
+        fillOpacity="0.28"
         stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="12.25" r="1.5" fill="currentColor" />
     </svg>
   );
 }

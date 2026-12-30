@@ -73,6 +73,28 @@ export interface WatchlistCalendarEvent {
   yieldPercent?: number;
 }
 
+export type FavoriteCalendarEventType =
+  | 'ECONOMIC'
+  | 'DIVIDEND'
+  | 'EARNINGS'
+  | 'CAPITAL'
+  | 'IPO';
+
+export interface FavoriteCalendarEvent {
+  eventKey: string;
+  type: FavoriteCalendarEventType;
+  typeLabel: string;
+  title: string;
+  subtitle?: string;
+  symbol?: string;
+  countryCode?: string;
+  dateStr: string;
+  isoDate?: string;
+  timeStr?: string;
+  href?: string;
+  createdAt: string;
+}
+
 export interface WatchlistNewsItem {
   id: string;
   slug?: string;

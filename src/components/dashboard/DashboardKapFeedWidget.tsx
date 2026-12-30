@@ -5,11 +5,11 @@ import Link from "next/link";
 import {
   ArrowRight,
   Loader2,
-  Star,
   X,
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import { WatchlistFlagIcon } from "@/components/watchlist/WatchlistFlagIcon";
 import type { MynetKapItem, KapDetailResult } from "@/lib/kap-mynet-storage";
 import KapTablesRenderer from "@/components/kap/KapTablesRenderer";
 import StockLogo from "@/components/StockLogo";
@@ -222,11 +222,12 @@ export function DashboardKapFeedWidget({
                 }`}
               >
                 {tab.id === "favorites" && (
-                  <Star
+                  <WatchlistFlagIcon
+                    filled={isActive}
                     className={`w-3 h-3 ${
                       isActive
-                        ? "fill-amber-300 text-amber-300"
-                        : "text-amber-500"
+                        ? "text-white"
+                        : "text-[#040989] dark:text-[#93C5FD]"
                     }`}
                   />
                 )}
@@ -302,7 +303,7 @@ export function DashboardKapFeedWidget({
                     </p>
                   </div>
 
-                  {/* Sağ: Tarih + Favori Yıldız (Portföyde olmayan hisseler için) */}
+                  {/* Sağ: Tarih + Favori Bayrak (Portföyde olmayan hisseler için) */}
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="hidden sm:inline-block text-[10px] font-numbers text-[#040989]/55 dark:text-[#D6E4FF]/55 tabular-nums whitespace-nowrap">
                       {item.dateTr}
@@ -323,11 +324,12 @@ export function DashboardKapFeedWidget({
                         }
                         className="p-1.5 rounded-lg hover:bg-[#D6E4FF]/40 dark:hover:bg-white/10 transition-colors cursor-pointer"
                       >
-                        <Star
+                        <WatchlistFlagIcon
+                          filled={isFav}
                           className={`w-3.5 h-3.5 transition-colors ${
                             isFav
-                              ? "fill-amber-400 text-amber-500"
-                              : "text-[#040989]/35 dark:text-white/30 hover:text-amber-500"
+                              ? "text-[#040989] dark:text-[#5B80FF]"
+                              : "text-[#040989]/35 dark:text-white/30 hover:text-[#040989] dark:hover:text-[#93C5FD]"
                           }`}
                         />
                       </button>
@@ -342,7 +344,7 @@ export function DashboardKapFeedWidget({
           <div className="py-10 flex flex-col items-center justify-center text-center gap-1.5 px-4">
             <div className="w-8 h-8 rounded-xl bg-[#D6E4FF]/25 dark:bg-white/10 border border-[#D6E4FF]/60 dark:border-white/15 flex items-center justify-center text-[#040989]/60 dark:text-[#93C5FD] mb-1">
               {activeTab === "favorites" ? (
-                <Star className="w-4 h-4 text-amber-500" />
+                <WatchlistFlagIcon filled className="w-4 h-4 text-[#040989] dark:text-[#93C5FD]" />
               ) : (
                 <AlertCircle className="w-4 h-4" />
               )}
@@ -358,7 +360,7 @@ export function DashboardKapFeedWidget({
             </p>
             <p className="text-[10px] clash-desc font-[225] text-[#040989]/60 dark:text-[#D6E4FF]/60 max-w-[260px]">
               {activeTab === "favorites"
-                ? "Yıldız ikonuna basarak veya Favorilerim sayfasından eklediğiniz hisselerin resmi KAP bildirimlerini buradan takip edebilirsiniz."
+                ? "Favori bayrak simgesine basarak veya Favorilerim sayfasından eklediğiniz hisselerin resmi KAP bildirimlerini buradan takip edebilirsiniz."
                 : "Tüm şirket bildirimleri ve geçmiş arşiv için KAP Akışı sayfasını inceleyebilirsiniz."}
             </p>
           </div>

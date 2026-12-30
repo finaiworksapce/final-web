@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, ExternalLink, Loader2 } from "lucide-react";
+import { CalendarFavoriteButton } from "@/components/watchlist/CalendarFavoriteButton";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
 import { CalendarPaginationBar } from "./CalendarPaginationBar";
 import {
@@ -332,14 +333,43 @@ export function EconomicCalendarView({
                                         const detailHref = `/dashboard/economic-calendar/${encodeURIComponent(
                                             item.id || item.event
                                         )}`;
+                                        const rawIso =
+                                            typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.date)
+                                                ? item.date.slice(0, 10)
+                                                : undefined;
+                                        const ecoSubtitleParts: string[] = [];
+                                        if (item.forecast && item.forecast !== "-") ecoSubtitleParts.push(`Beklenti: ${item.forecast}`);
+                                        if (item.previous && item.previous !== "-") ecoSubtitleParts.push(`Önceki: ${item.previous}`);
 
                                         return (
                                             <tr
                                                 key={item.id || `${item.event}-${idx}`}
                                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
                                             >
-                                                <td className="py-3.5 pl-5 pr-4 whitespace-nowrap font-numbers text-[13px] text-[#0E1E38] dark:text-slate-100">
-                                                    {item.dateFormatted || "—"} {item.time || ""}
+                                                <td className="py-3.5 pl-4 pr-4 whitespace-nowrap font-numbers text-[13px] text-[#0E1E38] dark:text-slate-100">
+                                                    <div className="inline-flex items-center gap-2">
+                                                        {!isReleased ? (
+                                                            <CalendarFavoriteButton
+                                                                event={{
+                                                                    eventKey: `ECONOMIC:${String(item.id || `${countryCode}-${rawIso || item.dateFormatted || ""}-${item.event || ""}`)}`,
+                                                                    type: "ECONOMIC",
+                                                                    typeLabel: "Ekonomik Veri",
+                                                                    title: `${item.event || "Ekonomik Veri"}`,
+                                                                    subtitle: ecoSubtitleParts.join(" · ") || undefined,
+                                                                    countryCode,
+                                                                    dateStr: item.dateFormatted || rawIso || "Yakında",
+                                                                    isoDate: rawIso,
+                                                                    timeStr: item.time || undefined,
+                                                                    href: isPublic ? "/takvim" : detailHref,
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <span className="w-7 h-7 shrink-0 inline-block" aria-hidden="true" />
+                                                        )}
+                                                        <span>
+                                                            {item.dateFormatted || "—"} {item.time || ""}
+                                                        </span>
+                                                    </div>
                                                 </td>
                                                 <td className="py-3.5 px-4 whitespace-nowrap font-numbers text-[13px] font-medium text-[#0E1E38] dark:text-slate-200">
                                                     {countryCode}

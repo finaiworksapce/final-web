@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Target, Tag, StickyNote, Folder, Flame, Loader2 } from 'lucide-react';
+import { X, Target, Tag, StickyNote, Folder, Loader2 } from 'lucide-react';
 import StockLogo from '@/components/StockLogo';
 import { cn } from '@/lib/utils';
 import {
-  WATCHLIST_PRIORITY_META,
   WATCHLIST_THESIS_TAGS,
   type WatchlistGroup,
   type WatchlistItem,
@@ -140,36 +139,6 @@ export function WatchlistEditModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-5">
-          {/* Priority */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#040989] dark:text-[#D6E4FF]">
-              <Flame className="w-3.5 h-3.5 text-[#004BFA]" />
-              Takip Önceliği
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['high', 'medium', 'low'] as WatchlistPriority[]).map((p) => {
-                const meta = WATCHLIST_PRIORITY_META[p];
-                const active = priority === p;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPriority(p)}
-                    className={cn(
-                      'py-2.5 px-2 rounded-xl text-xs font-semibold border transition-all min-h-[42px] flex items-center justify-center gap-1.5',
-                      active
-                        ? 'bg-[#040989] text-white border-[#040989] shadow-sm dark:bg-[#004BFA] dark:border-[#5B80FF]'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-900/60 dark:text-slate-300 dark:border-slate-700'
-                    )}
-                  >
-                    <span className={cn('w-2 h-2 rounded-full', active ? 'bg-white' : meta.dotClass)} />
-                    <span>{meta.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Target Buy Zone */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
