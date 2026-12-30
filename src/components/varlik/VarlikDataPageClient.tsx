@@ -30,7 +30,6 @@ import {
   Check
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import { STOCK_SECTORS } from "@/lib/constants/assets-mapping";
 import TradingViewScreenerWidget from "@/components/TradingViewScreenerWidget";
 import StockLogo from "@/components/StockLogo";
@@ -1138,11 +1137,7 @@ export default function AssetsPage({
             {/* ========================================================================= */}
             {/* 3. BÖLÜM: BIST HİSSE TARAYICISI — KUTUSUZ (FRAMELESS)                     */}
             {/* ========================================================================= */}
-            <motion.div
-                layout
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ layout: { duration: 0.52, type: "spring", bounce: 0.14 }, opacity: { duration: 0.36, delay: 0.16 }, y: { duration: 0.36, delay: 0.16 } }}
+            <div
                 ref={stockSectionRef}
                 className="w-full relative pt-2"
             >
@@ -1157,7 +1152,7 @@ export default function AssetsPage({
                     onSectorChange={setSelectedSector}
                     onDataLoaded={setScreenerStocks}
                 />
-            </motion.div>
+            </div>
         </div>
     );
 }
