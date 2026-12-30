@@ -22,6 +22,24 @@ import {
   getFocusWidgetState,
 } from "@/data/academy/academy-sync";
 import { useUser } from "@/components/providers/UserProvider";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const AKADEMI_TOUR_STEPS: PageTourStep[] = [
+  {
+    element: "#finai-akademi-focus",
+    title: "Bu Haftanın Odağı",
+    description:
+      "Kaldığın yerden devam edebileceğin aktif eğitim modülünü burada görürsün. Tek tıkla dersi açıp interaktif simülatöre geçebilirsin.",
+    placement: "bottom",
+  },
+  {
+    element: "#finai-akademi-roadmap",
+    title: "12 Haftalık Eğitim Müfredatı",
+    description:
+      "Nakit akışından bütçe yönetimine ve şirket bilançosu okumaya kadar tüm haftalık modülleri ve tamamlanma yüzdelerini bu listeden takip edebilirsin.",
+    placement: "left",
+  },
+];
 
 function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   const router = useRouter();
@@ -115,10 +133,11 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
             <div className="w-full space-y-8 xl:space-y-10">
 
               {/* Başlık */}
-              <div>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-normal text-[#0E1E38] tracking-tight clash-title">
                   FinAi Akademi
                 </h1>
+                <PageTour pageKey="akademi" steps={AKADEMI_TOUR_STEPS} />
               </div>
 
               {/* AÇIKLAMA METNİ */}
@@ -129,7 +148,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
               </div>
 
               {/* BU HAFTANIN ODAK WIDGET'I */}
-              <div className="w-full p-5 sm:p-6 xl:p-8 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl shadow-[#0E1E38]/20 border border-white/10 relative overflow-hidden">
+              <div id="finai-akademi-focus" className="w-full p-5 sm:p-6 xl:p-8 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl shadow-[#0E1E38]/20 border border-white/10 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
                 <div className="space-y-2 flex-1 pr-0 md:pr-4 relative z-10">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#004BFA]/25 border border-[#5B80FF]/40 text-[11px] font-semibold uppercase tracking-wider text-[#78B8F5]">
@@ -231,6 +250,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
 
           {/* SAĞ KOLON: %30 DERİN LACİVERT VİTRİN & 12 HAFTALIK İLERLEME */}
           <aside
+            id="finai-akademi-roadmap"
             aria-label="1. Ünite Konu Başlıkları"
             className="w-full lg:w-[30%] bg-gradient-to-b from-[#02041A] via-[#040989] to-[#02041A] text-white p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-between relative overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10"
           >

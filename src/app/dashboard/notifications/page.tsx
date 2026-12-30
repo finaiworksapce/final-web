@@ -10,6 +10,24 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useWebPush } from '@/lib/useWebPush';
 import { ECONOMIC_CALENDAR_CATALOG } from '@/lib/calendar-catalog';
+import { PageTour, type PageTourStep } from '@/components/tour/PageTour';
+
+const NOTIFICATIONS_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: '#finai-notifications-tabs',
+        title: 'Bildirim Sekmeleri',
+        description:
+            'Bildirim Geçmişi, Takip Ettiğin Göstergeler ve Bildirim Ayarları arasında tek tıkla geçiş yapabilirsin.',
+        placement: 'bottom',
+    },
+    {
+        element: '#finai-notifications-content',
+        title: 'Canlı Duyuru & Gösterge Takibi',
+        description:
+            'Takip ettiğin ekonomik veriler açıklandığında ve kritik piyasa uyarıları oluştuğunda tüm bildirim kayıtların burada listelenir.',
+        placement: 'top',
+    },
+];
 
 export default function NotificationsPage() {
     const { permissionStatus, registerAndSubscribe, toggleFollowIndicator } = useWebPush();
@@ -200,8 +218,10 @@ export default function NotificationsPage() {
                     <p className="text-xs font-bold text-slate-500 mt-0.5">Takip ettiğiniz ekonomik göstergeler ve duyuru geçmişiniz.</p>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex items-center gap-1 bg-slate-200 p-1.5 rounded-2xl border border-slate-300">
+                {/* Tabs & PageTour */}
+                <div className="flex items-center gap-2 flex-wrap">
+                    <PageTour pageKey="notifications" steps={NOTIFICATIONS_TOUR_STEPS} />
+                    <div id="finai-notifications-tabs" className="flex items-center gap-1 bg-slate-200 p-1.5 rounded-2xl border border-slate-300">
                     <button
                         onClick={() => setActiveTab('notifications')}
                         className={`px-4 py-2 rounded-xl text-xs font-normal transition-all ${
@@ -233,8 +253,10 @@ export default function NotificationsPage() {
                         Ayarlar
                     </button>
                 </div>
+                </div>
             </div>
 
+            <div id="finai-notifications-content">
             {/* TAB 1: BİLDİRİM GEÇMİŞİ */}
             {activeTab === 'notifications' && (
                 <div className="space-y-3">
@@ -620,6 +642,7 @@ export default function NotificationsPage() {
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 }

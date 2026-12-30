@@ -281,7 +281,9 @@ function LoginContent() {
                 first_name: firstName,
                 last_name: lastName,
                 full_name: `${firstName} ${lastName}`,
-                dashboard_tour_seen: false
+                dashboard_tour_seen: false,
+                page_tours_enabled: true,
+                seen_page_tours: {}
               }
             }
           });

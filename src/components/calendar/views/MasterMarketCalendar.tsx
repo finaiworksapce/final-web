@@ -15,6 +15,31 @@ import {
 } from "lucide-react";
 import StockLogo from "@/components/StockLogo";
 import { CalendarHeroBanner } from "./CalendarHeroBanner";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const CALENDAR_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-calendar-categories",
+        title: "5'li Piyasa Takvimi Kategorileri",
+        description:
+            "Bilanço, Temettü, Sermaye Artırımı, Halka Arz ve Ekonomik Takvim sayfalarına tek tıkla geçiş yapabilir, yaklaşan kayıt sayılarını anlık görebilirsin.",
+        placement: "bottom",
+    },
+    {
+        element: "#finai-calendar-toolbar",
+        title: "Görünüm & Portföyümdekiler Filtresi",
+        description:
+            "Aylık veya haftalık görünüm arasında geçiş yapabilir, 'Portföyümdekiler' filtresiyle sadece elindeki hisselere ait kritik tarihleri öne çıkarabilirsin.",
+        placement: "bottom",
+    },
+    {
+        element: "#finai-calendar-grid",
+        title: "İnteraktif Piyasa Takvimi",
+        description:
+            "Takvimde herhangi bir güne tıklayarak o günkü tüm bilanço, temettü, halka arz ve makroekonomik veri detaylarını yan panelde anında açabilirsin.",
+        placement: "top",
+    },
+];
 import {
     CalendarTab,
     getCapitalCalendarMatchKind,
@@ -975,6 +1000,7 @@ export function MasterMarketCalendar({
             <CalendarHeroBanner theme="master" title="Genel Piyasa Takvimi ve Rehberi">
                 {/* Ultra-Elegant Hairline-Divided 5-Column Editorial Navigation Rail */}
                 <nav
+                    id="finai-calendar-categories"
                     aria-label="Alt takvim görünümleri"
                     className="mt-3 border-y border-[#0E1E38]/10 dark:border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#0E1E38]/10 dark:divide-slate-800/90"
                 >
@@ -1020,7 +1046,7 @@ export function MasterMarketCalendar({
             {/* Full-Viewport Main Content */}
             <div className="w-full px-4 sm:px-6 lg:px-10 py-5 space-y-5">
                 {/* Clean Horizontal Toolbar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-3">
+                <div id="finai-calendar-toolbar" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-3">
                     {/* Left: View Mode Tabs */}
                     <div className="flex items-center gap-6">
                         <button
@@ -1047,8 +1073,9 @@ export function MasterMarketCalendar({
                         </button>
                     </div>
 
-                    {/* Right: Portföyümdekiler + Month/Week Navigation + Bugün */}
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                    {/* Right: Sayfa Rehberi + Portföyümdekiler + Month/Week Navigation + Bugün */}
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+                        <PageTour pageKey="calendar" steps={CALENDAR_TOUR_STEPS} ready={!loading} />
                         <button
                             type="button"
                             onClick={() => setPortfolioOnly((prev) => !prev)}
@@ -1109,7 +1136,7 @@ export function MasterMarketCalendar({
                 {/* ========================================= */}
                 {/* FLUID SPLIT CONTAINER: 100% -> 65% Calendar / 35% Right Day Panel */}
                 {/* ========================================= */}
-                <div className="w-full flex items-start gap-5">
+                <div id="finai-calendar-grid" className="w-full flex items-start gap-5">
                     {/* LEFT / MAIN CALENDAR AREA */}
                     <div
                         className={`min-w-0 transition-all duration-200 ${

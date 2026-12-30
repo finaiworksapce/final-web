@@ -28,6 +28,24 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import StockLogo from "@/components/StockLogo";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const SAMPLE_PORTFOLIO_TOUR_STEPS: PageTourStep[] = [
+  {
+    element: "#finai-sample-note",
+    title: "Kişiye Özel Strateji Notu",
+    description:
+      "Risk profiline, yatırım vadene ve tercihlerine göre oluşturulan model portföy mantığını ve sana özel yönlendirmeleri burada okuyabilirsin.",
+    placement: "bottom",
+  },
+  {
+    element: "#finai-sample-simulator",
+    title: "Gelecek Kazanç Simülatörü",
+    description:
+      "Düzenli tasarruf tutarını kaydırarak 1 aydan 5 yıla kadar tahmini bileşik büyüme projeksiyonunu canlı olarak test edebilirsin.",
+    placement: "right",
+  },
+];
 import { useUser } from "@/components/providers/UserProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { 
@@ -345,8 +363,15 @@ export default function SamplePortfolioPage() {
           </Link>
         </div>
 
-        {/* Sağ Butonlar: PDF Raporu İndir & 10 Soruluk Testi Yenile */}
-        <div className="flex items-center gap-2 print:hidden">
+        {/* Sağ Butonlar: Sayfa Rehberi, PDF Raporu İndir & 10 Soruluk Testi Yenile */}
+        <div className="flex items-center gap-2 print:hidden flex-wrap">
+          {!isGuestLocked && (
+            <PageTour
+              pageKey="sample_portfolio"
+              steps={SAMPLE_PORTFOLIO_TOUR_STEPS}
+              ready={!isGuestLocked && !isQuizModalOpen}
+            />
+          )}
           {!isGuestLocked ? (
             <>
               <button
@@ -497,7 +522,7 @@ export default function SamplePortfolioPage() {
         {/* ----------------------------------------------------------------------------------- */}
         {/* BÖLÜM 1: BİZDEN SİZE NOT (YATAY TAM GENİŞLİK / FULL WIDTH) */}
         {/* ----------------------------------------------------------------------------------- */}
-        <div className="w-full">
+        <div id="finai-sample-note" className="w-full">
           <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-2xl min-[360px]:rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden flex flex-col justify-between">
             <div className="relative z-10 space-y-4">
               {/* Başlık (Bizden Size Not) */}
@@ -559,7 +584,7 @@ export default function SamplePortfolioPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch w-full">
           
           {/* SOL: GELECEK KAZANÇ (KUTUSUZ, X&Y EKSENLİ) */}
-          <div className="lg:col-span-6 flex flex-col justify-between p-1 sm:p-2">
+          <div id="finai-sample-simulator" className="lg:col-span-6 flex flex-col justify-between p-1 sm:p-2">
             {/* Başlık */}
             <div className="flex items-center justify-between pb-3 border-b border-[#D6E4FF]/40 dark:border-white/10">
               <div className="flex items-center gap-2">

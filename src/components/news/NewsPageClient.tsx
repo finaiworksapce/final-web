@@ -26,6 +26,31 @@ import { EnrichedNewsItem } from "@/app/api/news/route";
 import { NewsHeroCard } from "@/components/news/NewsHeroCard";
 import { NewsCard } from "@/components/news/NewsCard";
 import LiveKapSectionWidget from "@/components/kap/LiveKapSectionWidget";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const NEWS_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-news-hero",
+        title: "Günün Öne Çıkan Gelişmeleri",
+        description:
+            "Borsa İstanbul, makroekonomi ve küresel piyasalardan öne çıkan manşetleri ve son dakika haberlerini burada ilk bakışta yakalayabilirsin.",
+        placement: "bottom",
+    },
+    {
+        element: "#finai-news-kap",
+        title: "Resmi KAP Bildirim Akışı",
+        description:
+            "Borsa İstanbul şirketlerinin doğrudan Kamuyu Aydınlatma Platformu'na düşen resmi bildirimlerini anlık olarak takip edebilirsin.",
+        placement: "top",
+    },
+    {
+        element: "#all-news",
+        title: "Kategorize Edilmiş Haber Akışı",
+        description:
+            "Kategori filtresini kullanarak yalnızca Portföyüm, Borsa İstanbul, Altın & Emtia veya Makro Ekonomi haberlerine odaklanabilirsin.",
+        placement: "top",
+    },
+];
 
 const CATEGORY_OPTIONS = [
     { id: 'all', label: 'Tüm Haberler', sectionTitle: 'Günün Tüm Haberleri', icon: Newspaper },
@@ -225,6 +250,7 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
 
                     {/* Açıklama & Sağda Yenile */}
                     <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                        <PageTour pageKey="news" steps={NEWS_TOUR_STEPS} ready={!loading} />
                         <Link
                             href="/kap-haberleri"
                             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0E1E38] hover:bg-[#102240] dark:bg-[#004BFA] rounded-lg text-xs font-semibold text-white transition-colors self-start sm:self-auto shrink-0"
@@ -264,14 +290,18 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
                     <div className="space-y-8">
                         {/* 3. ANA ÜST HABER ALANI: Sol %60 Günün Öne Çıkanı, Sağ %40 Son Dakika Haberleri */}
                         {selectedCategory === 'all' && featuredStory && (
-                            <NewsHeroCard
-                                mainNews={featuredStory}
-                                subNews={subStories}
-                            />
+                            <div id="finai-news-hero">
+                                <NewsHeroCard
+                                    mainNews={featuredStory}
+                                    subNews={subStories}
+                                />
+                            </div>
                         )}
 
                         {/* 3.5 RESMİ KAP BİLDİRİM AKIŞI (Supabase File Storage Arşivi) */}
-                        <LiveKapSectionWidget />
+                        <div id="finai-news-kap">
+                            <LiveKapSectionWidget />
+                        </div>
 
                         {/* 4. GÜNÜN TÜM HABERLERİ */}
                         <div className="space-y-5" id="all-news">

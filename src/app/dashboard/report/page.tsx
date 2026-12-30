@@ -34,6 +34,31 @@ import {
 } from "@/lib/finai-monthly-report-service";
 import MonthlyLastMonthSummaryWidget from "@/components/report/MonthlyLastMonthSummaryWidget";
 import MonthlyNextMonthExpectationsWidget from "@/components/report/MonthlyNextMonthExpectationsWidget";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const REPORT_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-report-summary",
+        title: "Aylık Performans Özeti",
+        description:
+            "Portföyünün ilgili aydaki genel getirisini, öne çıkan hisselerini ve yapay zekâ destekli strateji değerlendirmesini burada okuyabilirsin.",
+        placement: "right",
+    },
+    {
+        element: "#finai-report-next",
+        title: "Gelecek Ay Beklentileri & Ajanda",
+        description:
+            "Portföyündeki şirketleri ilgilendiren önümüzdeki ayın temettü, bilanço ve kritik takvim beklentilerini tek ekranda özetler.",
+        placement: "left",
+    },
+    {
+        element: "#finai-report-chart",
+        title: "Aylık Getiri Sütun Grafiği",
+        description:
+            "Hisse ve sektör bazlı aylık getirileri sütun grafiğiyle kıyaslayabilir, pozitif ve negatif katkıları anında görebilirsin.",
+        placement: "top",
+    },
+];
 
 const formatCurrency = (val: number) => {
     return new Intl.NumberFormat("tr-TR", {
@@ -257,8 +282,9 @@ export default function FinAiReportViewPage() {
                         </div>
                     </div>
 
-                    {/* Sağ Araçlar: Yenile, PDF/Yazdır */}
-                    <div className="flex items-center gap-2">
+                    {/* Sağ Araçlar: Sayfa Rehberi, Yenile, PDF/Yazdır */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <PageTour pageKey="report" steps={REPORT_TOUR_STEPS} ready={!loading} />
                         <button
                             onClick={() => fetchReport(selectedMonthIndex)}
                             disabled={loading}
@@ -282,14 +308,14 @@ export default function FinAiReportViewPage() {
 
                 {/* 2. EDİTORYAL MENTÖR VE STRATEJİK AJANDA (50/50 SİMETRİK YAN YANA GRİD) */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 w-full items-stretch">
-                    <div className="w-full flex flex-col">
+                    <div id="finai-report-summary" className="w-full flex flex-col">
                         <MonthlyLastMonthSummaryWidget
                             report={monthlyReport}
                             loading={loading}
                             onRefresh={() => fetchReport(selectedMonthIndex)}
                         />
                     </div>
-                    <div className="w-full flex flex-col">
+                    <div id="finai-report-next" className="w-full flex flex-col">
                         <MonthlyNextMonthExpectationsWidget
                             data={monthlyReport?.nextMonthExpectations}
                             loading={loading}
@@ -301,7 +327,7 @@ export default function FinAiReportViewPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-10 gap-5 sm:gap-6 w-full items-stretch">
                     
                     {/* SOL (%70 = 7 Kolon): DİKEY GETİRİ SÜTUN GRAFİĞİ */}
-                    <div className="lg:col-span-7 bg-white dark:bg-[#040989]/20 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+                    <div id="finai-report-chart" className="lg:col-span-7 bg-white dark:bg-[#040989]/20 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
                         
                         {/* Grafik Üst Başlık ve Filtre Araç Çubuğu */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/10">

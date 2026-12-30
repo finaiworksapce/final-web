@@ -18,6 +18,45 @@ import { generateDynamicAnalysis } from "@/utils/riskAnalyzer";
 import { sectorMapping, getAssetSector } from "@/data/sectorMapping";
 import PortfolioDistributionTutorial from "@/components/portfolio/distribution/PortfolioDistributionTutorial";
 import { FINAI_PIE_COLORS } from "@/lib/chart-colors";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const PORTFOLIO_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-portfolio-hero",
+        title: "Toplam Portföy & Maliyet Dengesi",
+        description:
+            "Portföyünün toplam piyasa değerini, yatırılan ana paranı, net kâr/zararını ve nakit oranını tek çubukta anlık olarak izleyebilirsin.",
+        placement: "right",
+    },
+    {
+        element: "#finai-portfolio-movers-cash",
+        title: "Öne Çıkanlar & Nakit Yönetimi",
+        description:
+            "Portföyünde en çok kazandıran ve en zayıf performans gösteren varlıkları hemen görebilir, altındaki yeşil karttan hızlıca nakit yatırıp çekebilirsin.",
+        placement: "left",
+    },
+    {
+        element: "#finai-portfolio-table",
+        title: "Detaylı Varlık Tablosu",
+        description:
+            "Hisse, fon ve emtia pozisyonlarının ortalama maliyetini, anlık kâr/zararını ve ağırlığını buradan yönetebilir; yeni alım veya satış ekleyebilirsin.",
+        placement: "top",
+    },
+    {
+        element: "#finai-portfolio-distribution",
+        title: "Varlık & Sektör Dağılımı",
+        description:
+            "Risk dağılımını ve portföy ağırlıklarını görsel olarak inceleyebilir, tek tıkla odağa alarak detaylı dağılım analizine geçebilirsin.",
+        placement: "left",
+    },
+    {
+        element: "#finai-portfolio-extremes",
+        title: "Fiyat Analizi & Trend Bandı",
+        description:
+            "Portföyündeki hisselerin 52 haftalık dip-zirve aralıklarındaki konumlarını ve dönemsel fiyat trendlerini tek bakışta kıyaslayabilirsin.",
+        placement: "top",
+    },
+];
 
 // Şirket Amblem / Logo Bileşeni (Kendi Depomuzda Saklanan Yerel Resmi Şirket Amblemleri)
 function AssetLogo({ symbol, className = "w-10 h-10" }: { symbol: string; className?: string }) {
@@ -3315,8 +3354,9 @@ export default function PortfolioPage() {
                     </h1>
                 </div>
 
-                {focusedWidget && (
-                    <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                    <PageTour pageKey="portfolio" steps={PORTFOLIO_TOUR_STEPS} />
+                    {focusedWidget && (
                         <button
                             onClick={() => setFocusedWidget(null)}
                             className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl border border-rose-200/60 text-xs transition-all active:scale-95 shadow-sm"
@@ -3325,14 +3365,14 @@ export default function PortfolioPage() {
                             <X className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Kapat</span>
                         </button>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             {/* ÜST BÖLÜM: LACİVERT HERO (MALİYET vs BÜYÜME ORAN ÇUBUĞU) & ÖNE ÇIKANLAR + YEŞİL NAKİT */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch">
                 {/* SOL 7/12: LACİVERT HERO + MALİYET/BÜYÜME ORAN BARI */}
-                <div className="lg:col-span-7 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden flex flex-col justify-between gap-6 min-h-[210px] shadow-xl shadow-[#0E1E38]/15 border border-[#5B80FF]/20">
+                <div id="finai-portfolio-hero" className="lg:col-span-7 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden flex flex-col justify-between gap-6 min-h-[210px] shadow-xl shadow-[#0E1E38]/15 border border-[#5B80FF]/20">
                     <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#004BFA]/20 blur-3xl pointer-events-none" />
                     <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#5B80FF]/10 blur-3xl pointer-events-none" />
 
@@ -3419,7 +3459,7 @@ export default function PortfolioPage() {
                 </div>
 
                 {/* SAĞ 5/12: KUTUSUZ ÖNE ÇIKANLAR + YEŞİL NAKİT KARTI */}
-                <div className="lg:col-span-5 flex flex-col justify-between gap-4 min-w-0">
+                <div id="finai-portfolio-movers-cash" className="lg:col-span-5 flex flex-col justify-between gap-4 min-w-0">
                     {/* Öne Çıkanlar */}
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 gap-2">
@@ -3519,12 +3559,12 @@ export default function PortfolioPage() {
                     <div className="w-full xl:col-span-12 space-y-6">
                         <div className="flex flex-col xl:grid xl:grid-cols-12 gap-8 xl:items-stretch">
                             {/* SOL SÜTUN (~%67 - 8/12 Cols) */}
-                            <div className="w-full xl:col-span-8 flex flex-col order-2 xl:order-1 min-w-0">
+                            <div id="finai-portfolio-table" className="w-full xl:col-span-8 flex flex-col order-2 xl:order-1 min-w-0">
                                 {renderWidgetCard('table')}
                             </div>
 
                             {/* SAĞ SÜTUN (~%33 - 4/12 Cols) - Varlık Dağılımı üstte, Gündem altta (taşma olmadan hizalı) */}
-                            <div className="w-full xl:col-span-4 flex flex-col gap-5 order-1 xl:order-2 min-w-0">
+                            <div id="finai-portfolio-distribution" className="w-full xl:col-span-4 flex flex-col gap-5 order-1 xl:order-2 min-w-0">
                                 {renderWidgetCard('distribution')}
                                 <div className="flex-1 flex flex-col min-h-0">
                                     {renderWidgetCard('agenda')}
@@ -3533,7 +3573,7 @@ export default function PortfolioPage() {
                         </div>
 
                         {/* ALT SATIR: FİYAT ANALİZİ & TREND BANDI (%100 GENİŞLİK) */}
-                        <div className="w-full">
+                        <div id="finai-portfolio-extremes" className="w-full">
                             {renderWidgetCard('extremes')}
                         </div>
                     </div>

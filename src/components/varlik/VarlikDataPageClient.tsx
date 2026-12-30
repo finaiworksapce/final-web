@@ -34,6 +34,31 @@ import { STOCK_SECTORS } from "@/lib/constants/assets-mapping";
 import TradingViewScreenerWidget from "@/components/TradingViewScreenerWidget";
 import StockLogo from "@/components/StockLogo";
 import { BistScreenerStockItem } from "@/app/api/bist/screener/route";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const STOCKS_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-stocks-monthly",
+        title: "Aylık En Çok Kazandıran Hisseler",
+        description:
+            "Son 1 ayda Borsa İstanbul'da en yüksek getiriyi sağlayan lider hisseleri canlı sütun grafiğinde görüp tek tıkla detay sayfasına geçebilirsin.",
+        placement: "right",
+    },
+    {
+        element: "#finai-stocks-movers",
+        title: "Günün Enleri",
+        description:
+            "Günün en çok kazandıran, kaybettiren ve en yüksek işlem hacmine ulaşan BIST hisselerini sekmeler arasında anlık takip edebilirsin.",
+        placement: "left",
+    },
+    {
+        element: "#finai-stocks-screener",
+        title: "Canlı BIST Hisse Tarayıcısı",
+        description:
+            "Tüm Borsa İstanbul hisselerini fiyat, değişim, hacim, F/K ve sektör filtreleriyle tarayarak kendi yatırım fırsatlarını keşfedebilirsin.",
+        placement: "top",
+    },
+];
 
 // BIST Şirket Tam Adları Kataloğu
 const STOCK_NAMES: Record<string, string> = {
@@ -845,6 +870,9 @@ export default function AssetsPage({
 
     return (
         <div className="p-3 sm:p-5 md:p-6 min-h-screen bg-[#F8FAFC] dark:bg-[#02041A] space-y-6 w-full max-w-full overflow-x-clip">
+            <div className="flex items-center justify-end">
+                <PageTour pageKey="stocks" steps={STOCKS_TOUR_STEPS} />
+            </div>
             
             {/* ========================================================================= */}
             {/* 1. BÖLÜM: ÜST YARI — AYLIK EN ÇOK KAZANDIRAN HİSSELER (CANLI) & GÜNÜN ENLERİ */}
@@ -853,6 +881,7 @@ export default function AssetsPage({
                 
                 {/* SOL WIDGET: AYLIK EN ÇOK KAZANDIRAN HİSSELER (CANLI 1A — İLK 5) */}
                 <div
+                    id="finai-stocks-monthly"
                     className="py-1 flex flex-col justify-between h-[360px] overflow-hidden"
                 >
                     <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
@@ -963,6 +992,7 @@ export default function AssetsPage({
 
                 {/* SAĞ WIDGET: GÜNÜN ENLERİ (FİNAİ MENÜ LACİVERT GRADYANI) */}
                 <div
+                    id="finai-stocks-movers"
                     className="relative bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white border border-white/15 rounded-2xl p-5 shadow-lg flex flex-col justify-between h-[360px] overflow-hidden"
                 >
                     <div className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent pointer-events-none" />
@@ -1138,6 +1168,7 @@ export default function AssetsPage({
             {/* 3. BÖLÜM: BIST HİSSE TARAYICISI — KUTUSUZ (FRAMELESS)                     */}
             {/* ========================================================================= */}
             <div
+                id="finai-stocks-screener"
                 ref={stockSectionRef}
                 className="w-full relative pt-2"
             >

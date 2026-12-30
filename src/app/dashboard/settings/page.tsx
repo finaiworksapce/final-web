@@ -36,6 +36,24 @@ import { DeleteAccountSection } from '@/components/ui/delete-account-section';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { PageTour, type PageTourStep } from '@/components/tour/PageTour';
+
+const SETTINGS_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: '#finai-settings-tabs',
+        title: 'Ayarlar Kategorileri',
+        description:
+            'Hesap ve profil bilgilerini, yatırımcı profilini, bildirim tercihlerini ve güvenlik ayarlarını bu sekmelerden kolayca yönetebilirsin.',
+        placement: 'bottom',
+    },
+    {
+        element: '#finai-settings-content',
+        title: 'Kişisel Profil & Tercihler',
+        description:
+            'Ad, soyad, profil fotoğrafı ve yatırım tercihlerini güncellediğinde FinAi analizlerin ve model portföyün otomatik olarak sana göre uyarlanır.',
+        placement: 'top',
+    },
+];
 
 // Modern Light Input Component with Navy Focus
 const FormInput = ({ 
@@ -488,10 +506,13 @@ function SettingsContent() {
                         Kişisel bilgilerinizi, yatırım stratejinizi, yapay zeka tercihlerinizi ve güvenlik ayarlarınızı yönetin.
                     </p>
                 </div>
+                <div className="shrink-0">
+                    <PageTour pageKey="settings" steps={SETTINGS_TOUR_STEPS} />
+                </div>
             </div>
 
             {/* Navigation Tabs (Crystal Glass Pill Style) */}
-            <div className="bg-white/80 backdrop-blur-xl border border-slate-200/80 p-2 rounded-3xl shadow-xl shadow-[#0E1E38]/5 flex flex-col sm:flex-row gap-2">
+            <div id="finai-settings-tabs" className="bg-white/80 backdrop-blur-xl border border-slate-200/80 p-2 rounded-3xl shadow-xl shadow-[#0E1E38]/5 flex flex-col sm:flex-row gap-2">
                 {tabs.map((tab) => {
                     const TabIcon = tab.icon;
                     const isActive = activeTab === tab.id;
@@ -527,6 +548,7 @@ function SettingsContent() {
             </div>
 
             {/* Tab Contents */}
+            <div id="finai-settings-content">
             <AnimatePresence mode="wait">
                 {activeTab === 'account' && (
                     <motion.div
@@ -1031,6 +1053,7 @@ function SettingsContent() {
                     </div>
                 )}
             </AnimatePresence>
+            </div>
         </div>
     );
 }

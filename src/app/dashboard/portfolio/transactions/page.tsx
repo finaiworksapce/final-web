@@ -15,6 +15,24 @@ import {
     FileSpreadsheet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const TRANSACTIONS_TOUR_STEPS: PageTourStep[] = [
+    {
+        element: "#finai-tx-filters",
+        title: "İşlem Filtreleri & Tarih Aralığı",
+        description:
+            "Alım, satım, nakit ve varlık tanımlama hareketlerini işlem türüne, hisse sembolüne veya tarih aralığına göre anında filtreleyebilirsin.",
+        placement: "bottom",
+    },
+    {
+        element: "#finai-tx-table",
+        title: "Resmi İşlem Geçmişi Kayıtları",
+        description:
+            "Portföyünde gerçekleştirdiğin tüm finansal hareketleri birim fiyat, adet, komisyon ve net tutar detaylarıyla kronolojik olarak inceleyebilirsin.",
+        placement: "top",
+    },
+];
 
 interface TransactionRow {
     id: string;
@@ -154,18 +172,21 @@ export default function PortfolioTransactionsPage() {
                         Portföyünüzde gerçekleşen tüm AL, SAT, Nakit ve Varlık Tanımlama işlemlerinin resmi kaydı.
                     </p>
                 </div>
-                <button
-                    onClick={fetchTransactions}
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#0E1E38] font-bold rounded-2xl text-xs transition-all active:scale-95 border border-slate-200 shadow-sm"
-                >
-                    <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
-                    Yenile
-                </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <PageTour pageKey="transactions" steps={TRANSACTIONS_TOUR_STEPS} ready={!loading} />
+                    <button
+                        onClick={fetchTransactions}
+                        disabled={loading}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#0E1E38] font-bold rounded-2xl text-xs transition-all active:scale-95 border border-slate-200 shadow-sm"
+                    >
+                        <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+                        Yenile
+                    </button>
+                </div>
             </div>
 
             {/* Filters Bar */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+            <div id="finai-tx-filters" className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
                 <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                     {/* Type Filter Buttons */}
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -237,7 +258,7 @@ export default function PortfolioTransactionsPage() {
             </div>
 
             {/* Table */}
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div id="finai-tx-table" className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
                 {/* Mobil İşlem Kartları */}
                 <div className="md:hidden divide-y divide-slate-100">
                     {loading ? (

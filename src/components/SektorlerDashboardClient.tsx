@@ -25,6 +25,31 @@ import type {
   SectorAggregateItem,
   SectorLeaderStock
 } from "@/lib/services/all-sectors.service";
+import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
+
+const SECTORS_TOUR_STEPS: PageTourStep[] = [
+  {
+    element: "#finai-sectors-weight",
+    title: "BIST Piyasa Değeri Sektör Ağırlığı",
+    description:
+      "Borsa İstanbul'daki tüm ana sektörlerin toplam piyasa değerindeki payını canlı olarak inceleyebilir, üzerine gelerek sektör lideri şirketleri görebilirsin.",
+    placement: "bottom",
+  },
+  {
+    element: "#finai-sectors-annual",
+    title: "Sektörler Yıllık Getirileri",
+    description:
+      "Son 1 yılda en yüksek performans gösteren lider BIST sektörlerini sütun grafiğinde tek bakışta kıyaslayabilirsin.",
+    placement: "right",
+  },
+  {
+    element: "#finai-sectors-screener",
+    title: "Çoklu Dönem Sektör Tarayıcı",
+    description:
+      "Tüm sektörleri 1G, 1H, 1A, 3A, YBB, 1Y getiri veya F/K ve PD/DD çarpanlarına göre sıralayıp detay sayfasına geçebilirsin.",
+    placement: "top",
+  },
+];
 
 interface SektorlerDashboardClientProps {
   initialData: AllSectorsResponse;
@@ -449,7 +474,7 @@ export default function SektorlerDashboardClient({
       {/* 1. EN ÜST: BIST PİYASA DEĞERİ SEKTÖR AĞIRLIĞI (KUTUSUZ + ANİMASYONLU) */}
       {/* Kaydırma olmadan alttaki Yıllık Getiriler & Günün Enleri ile sığar    */}
       {/* ===================================================================== */}
-      <section aria-label="BIST Piyasa Değeri Sektör Ağırlığı" className="pt-0.5 pb-1">
+      <section id="finai-sectors-weight" aria-label="BIST Piyasa Değeri Sektör Ağırlığı" className="pt-0.5 pb-1">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 mb-2.5">
           <div>
             <h1 className="text-base font-bold text-[#0E1E38] tracking-tight">
@@ -460,13 +485,16 @@ export default function SektorlerDashboardClient({
               piyasa değeri dağılımı
             </p>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-              Toplam PD
-            </span>
-            <span className="text-lg font-extrabold text-[#0E1E38] tabular-nums">
-              {fmtCompactTL(initialData.totalBistMarketCap)}
-            </span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                Toplam PD
+              </span>
+              <span className="text-lg font-extrabold text-[#0E1E38] tabular-nums">
+                {fmtCompactTL(initialData.totalBistMarketCap)}
+              </span>
+            </div>
+            <PageTour pageKey="sectors" steps={SECTORS_TOUR_STEPS} />
           </div>
         </div>
 
@@ -669,7 +697,7 @@ export default function SektorlerDashboardClient({
       {/* ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
         {/* SOL WIDGET: SEKTÖRLER YILLIK GETİRİLERİ (KUTUSUZ, SADECE İLK 5 — CANLI 1Y) */}
-        <div className="py-1 flex flex-col justify-between h-[330px] overflow-hidden">
+        <div id="finai-sectors-annual" className="py-1 flex flex-col justify-between h-[330px] overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-sm sm:text-base font-semibold text-[#0E1E38] tracking-tight leading-tight truncate">
@@ -967,7 +995,7 @@ export default function SektorlerDashboardClient({
       {/* ===================================================================== */}
       {/* 3. BİRLEŞİK SEKTÖR TARAYICISI — KUTUSUZ (FRAMELESS)                   */}
       {/* ===================================================================== */}
-      <section ref={screenerRef} className="w-full pt-2">
+      <section id="finai-sectors-screener" ref={screenerRef} className="w-full pt-2">
         {/* Üst Sekme & Arama Çubuğu (Elegant Segmented Seçenekler) */}
         <div className="pb-3.5 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/60 self-start">
