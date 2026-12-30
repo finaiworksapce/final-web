@@ -325,8 +325,8 @@ export default function StockDetailClient({
   const [loading, setLoading] = useState(true);
 
   // News feeds state & filters (0ms instant hydrate from SWR cache if present)
-  const [newsList, setNewsList] = useState<any[]>(() => getCachedSync<any[]>(`stock:${symbol}:news`)?.data ?? []);
-  const [newsLoading, setNewsLoading] = useState<boolean>(() => !getCachedSync<any[]>(`stock:${symbol}:news`));
+  const [newsList, setNewsList] = useState<any[]>(() => getCached<any[]>(`stock:${symbol}:news`)?.data ?? []);
+  const [newsLoading, setNewsLoading] = useState<boolean>(() => !getCached<any[]>(`stock:${symbol}:news`));
   const [selectedArticle, setSelectedArticle] = useState<any>(null);
   const [kapDetailData, setKapDetailData] = useState<any>(null);
   const [kapDetailLoading, setKapDetailLoading] = useState(false);
@@ -825,7 +825,7 @@ export default function StockDetailClient({
 
   // Fetch live news feeds for symbol from FinAi News API (SWR cached for 0ms instant tab switch)
   const fetchNews = async () => {
-    const cached = getCachedSync<any[]>(`stock:${symbol}:news`);
+    const cached = getCached<any[]>(`stock:${symbol}:news`);
     if (cached?.data) {
       setNewsList(cached.data);
       setNewsLoading(false);
