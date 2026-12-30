@@ -59,27 +59,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     return (
         <ToastContext.Provider value={{ addToast }}>
             {children}
-            <div className="fixed top-4 right-4 z-[110] flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]">
+            <div className="fixed top-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none max-w-[calc(100vw-2rem)]">
                 {toasts.map(toast => (
                     <div
                         key={toast.id}
-                        className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-white pointer-events-auto animate-in slide-in-from-right fade-in duration-300 ${
+                        className={`flex items-center gap-3 pl-3 pr-3.5 py-2.5 rounded-2xl backdrop-blur-xl text-white pointer-events-auto animate-in slide-in-from-right fade-in duration-300 shadow-[0_18px_42px_-12px_rgba(2,4,26,0.55)] ${
                             toast.type === 'success'
-                                ? 'bg-[#040989] border border-[#5B80FF]/50'
-                                : 'bg-red-600 border border-red-500'
+                                ? 'bg-gradient-to-r from-[#02041A]/95 via-[#07143A]/95 to-[#040989]/95 border border-white/15'
+                                : 'bg-gradient-to-r from-[#3B0A14]/95 to-[#9F1239]/95 border border-rose-400/25'
                         }`}
                     >
-                        {toast.type === 'success' ? (
-                            <CheckCircle className="w-4 h-4 shrink-0 text-emerald-300" />
-                        ) : (
-                            <AlertCircle className="w-4 h-4 shrink-0" />
-                        )}
-                        <span className="text-xs sm:text-sm font-medium leading-snug">{toast.message}</span>
+                        <div
+                            className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                toast.type === 'success'
+                                    ? 'bg-emerald-400/15 border border-emerald-400/30 text-emerald-300'
+                                    : 'bg-rose-400/15 border border-rose-400/30 text-rose-200'
+                            }`}
+                        >
+                            {toast.type === 'success' ? (
+                                <CheckCircle className="w-4 h-4" />
+                            ) : (
+                                <AlertCircle className="w-4 h-4" />
+                            )}
+                        </div>
+                        <span className="text-xs sm:text-[13px] font-medium tracking-tight text-white/95 leading-snug">
+                            {toast.message}
+                        </span>
                         {toast.actionLabel && toast.actionHref && (
                             <Link
                                 href={toast.actionHref}
                                 onClick={() => dismissToast(toast.id)}
-                                className="ml-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold whitespace-nowrap transition-colors shrink-0"
+                                className="ml-1 px-3 py-1 rounded-full bg-white text-[#02041A] hover:bg-blue-50 text-[11px] font-bold tracking-tight whitespace-nowrap shadow-xs transition-all shrink-0"
                             >
                                 {toast.actionLabel}
                             </Link>
@@ -91,7 +101,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                                     toast.onAction?.();
                                     dismissToast(toast.id);
                                 }}
-                                className="ml-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-semibold whitespace-nowrap transition-colors shrink-0"
+                                className="ml-1 px-3 py-1 rounded-full bg-white text-[#02041A] hover:bg-blue-50 text-[11px] font-bold tracking-tight whitespace-nowrap shadow-xs transition-all shrink-0"
                             >
                                 {toast.actionLabel}
                             </button>
@@ -100,7 +110,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                             type="button"
                             onClick={() => dismissToast(toast.id)}
                             aria-label="Kapat"
-                            className="ml-1 hover:bg-white/20 rounded-full p-1 transition-colors shrink-0"
+                            className="ml-0.5 text-white/55 hover:text-white hover:bg-white/10 rounded-full p-1 transition-colors shrink-0 cursor-pointer"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>

@@ -249,26 +249,32 @@ export default function VarlikPage() {
 
       <VarlikDataPageClient />
 
-      {/* Popüler BIST Özel Listeleri — Hızlı Erişim Şeridi */}
-      <div className="w-full px-3 sm:px-5 md:px-6 pb-5">
+      {/* Popüler BIST Özel Listeleri — Kutusuz Elegant Editoryal Şerit */}
+      <div className="w-full px-3 sm:px-5 md:px-6 pb-6">
         <section
           aria-label="Popüler BIST Hisse Listeleri"
-          className="w-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0B132B] px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-2.5 shadow-sm"
+          className="w-full border-y border-slate-200/80 dark:border-slate-800 py-3.5 flex flex-wrap items-center justify-between gap-3"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
-            Özel BIST Listeleri:
-          </span>
-          {SEO_BIST_LISTS.map((list) => (
-            <Link
-              key={list.slug}
-              href={`/varlik/liste/${list.slug}`}
-              prefetch={false}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#0E1E38] hover:text-white hover:border-blue-900 px-3.5 py-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-200 transition-all"
-            >
-              <span>{list.shortLabel}</span>
-              <ArrowUpRight className="w-3 h-3 opacity-70" />
-            </Link>
-          ))}
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#040989]" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0E1E38]/75 dark:text-slate-300">
+              Özel BIST Listeleri
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {SEO_BIST_LISTS.map((list) => (
+              <Link
+                key={list.slug}
+                href={`/varlik/liste/${list.slug}`}
+                prefetch={false}
+                className="group inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0B132B] border border-slate-200/90 dark:border-slate-700/80 hover:bg-gradient-to-r hover:from-[#02041A] hover:via-[#040989] hover:to-[#02041A] hover:text-white hover:border-transparent hover:shadow-md px-3.5 py-1.5 text-xs font-semibold text-[#0E1E38] dark:text-slate-200 shadow-2xs transition-all duration-150"
+              >
+                <span>{list.shortLabel}</span>
+                <ArrowUpRight className="w-3 h-3 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              </Link>
+            ))}
+          </div>
         </section>
       </div>
 

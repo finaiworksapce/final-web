@@ -117,12 +117,11 @@ export function FavoriteToggleButton({
         title={`${cleanSym} zaten portföyünüzde`}
         aria-label={`${cleanSym} portföyünüzde`}
         className={cn(
-          'inline-flex items-center justify-center w-8 h-8 rounded-xl border transition-colors shrink-0',
-          'bg-emerald-50/80 text-emerald-600 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+          'inline-flex items-center justify-center w-7 h-7 bg-transparent border-0 text-emerald-600 dark:text-emerald-400 transition-transform shrink-0 cursor-default',
           className
         )}
       >
-        <Briefcase className="w-3.5 h-3.5" />
+        <Briefcase className="w-4 h-4" />
       </button>
     );
   }
@@ -193,7 +192,7 @@ export function FavoriteToggleButton({
     );
   }
 
-  // Default: 'icon'
+  // Default: 'icon' (kutusuz, sade ikon)
   return (
     <button
       type="button"
@@ -203,20 +202,20 @@ export function FavoriteToggleButton({
       title={favorited ? `${cleanSym} favorilerden çıkar` : `${cleanSym} favorilere ekle`}
       aria-label={favorited ? `${cleanSym} favorilerden çıkar` : `${cleanSym} favorilere ekle`}
       className={cn(
-        'inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-all active:scale-90 shrink-0 cursor-pointer',
+        'inline-flex items-center justify-center w-7 h-7 bg-transparent border-0 transition-transform active:scale-90 hover:scale-110 shrink-0 cursor-pointer',
         favorited
-          ? 'bg-[#040989]/10 text-[#040989] border-[#040989]/30 hover:bg-[#040989]/15 dark:bg-[#004BFA]/20 dark:text-[#93C5FD] dark:border-[#5B80FF]/45'
-          : 'bg-white/80 text-slate-400 border-slate-200/80 hover:text-[#040989] hover:border-[#040989]/35 hover:bg-[#D6E4FF]/25 dark:bg-[#0B1228]/80 dark:text-slate-400 dark:border-slate-700/80 dark:hover:text-[#93C5FD]',
+          ? 'text-[#040989] dark:text-[#5B80FF]'
+          : 'text-slate-400 hover:text-[#040989] dark:text-slate-400 dark:hover:text-[#93C5FD]',
         className
       )}
     >
       {busy ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#004BFA]" />
+        <Loader2 className="w-4 h-4 animate-spin text-[#004BFA]" />
       ) : (
         <WatchlistFlagIcon
           filled={favorited}
           className={cn(
-            'w-3.5 h-3.5',
+            'w-4 h-4 transition-transform',
             favorited ? 'text-[#040989] dark:text-[#5B80FF] scale-105' : ''
           )}
         />
