@@ -412,6 +412,11 @@ export function WatchlistPageClient() {
     [symbolsKey, globalNews]
   );
 
+  // Favoriler sayfasına her girişte diğer cihazlarda (PC/tablet/mobil) yapılan değişiklikleri sessizce eşitle
+  useEffect(() => {
+    void refreshWatchlist({ silent: true });
+  }, [refreshWatchlist]);
+
   // Initial fetch + 45s auto-polling ONLY when BIST market is open (09:40-18:15 TRT weekdays)
   useEffect(() => {
     fetchIntelligence(false);

@@ -65,7 +65,11 @@ interface WatchlistContextType {
   isCalendarEventFavorited: (eventKey: string) => boolean;
   toggleCalendarFavorite: (event: Omit<FavoriteCalendarEvent, 'createdAt'>) => Promise<boolean>;
   removeCalendarFavorite: (eventKey: string) => Promise<boolean>;
-  refreshWatchlist: () => Promise<void>;
+  refreshWatchlist: (opts?: {
+    silent?: boolean;
+    accessTokenOverride?: string;
+    userIdOverride?: string;
+  }) => Promise<void>;
 }
 
 const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
@@ -95,6 +99,9 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const [migrationRequired, setMigrationRequired] = useState(false);
 
   const lastLoadedUserIdRef = useRef<string | null>(null);
+  const lastRefreshMsRef = useRef<number>(0);
+  const inFlightRefreshRef = useRef<boolean>(false);
+  const authRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reactive portfolio symbol set combining client myAssets + server response
   const portfolioSymbolSet = useMemo(() => {
@@ -169,69 +176,103 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const refreshWatchlist = useCallback(async () => {
-    if (!isAuthenticated || !user?.id) {
-      setItems([]);
-      setGroups([]);
-      setCalendarFavorites([]);
-      setServerPortfolioSymbols([]);
-      setIsLoaded(true);
-      return;
-    }
-
-    const headers = await getAuthHeaders();
-    if (!headers) {
-      setIsLoaded(true);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const [res, calRes] = await Promise.all([
-        fetch('/api/watchlist', {
-          method: 'GET',
-          headers,
-          cache: 'no-store',
-        }),
-        fetch('/api/watchlist/calendar', {
-          method: 'GET',
-          headers,
-          cache: 'no-store',
-        }).catch(() => null),
-      ]);
-      const json = await res.json();
-      if (json?.success) {
-        const nextItems: WatchlistItem[] = Array.isArray(json.items) ? json.items : [];
-        const nextGroups: WatchlistGroup[] = Array.isArray(json.groups) ? json.groups : [];
-        const nextPortfolioSyms: string[] = Array.isArray(json.portfolioSymbols)
-          ? json.portfolioSymbols
-          : [];
-
-        setItems(nextItems);
-        setGroups(nextGroups);
-        setServerPortfolioSymbols(nextPortfolioSyms);
-        setMigrationRequired(Boolean(json.migrationRequired));
-        persistSessionCache(user.id, nextItems, nextGroups);
+  const refreshWatchlist = useCallback(
+    async (opts?: { silent?: boolean; accessTokenOverride?: string; userIdOverride?: string }) => {
+      const targetUserId = opts?.userIdOverride || (isAuthenticated ? user?.id : null);
+      if (!targetUserId) {
+        setItems([]);
+        setGroups([]);
+        setCalendarFavorites([]);
+        setServerPortfolioSymbols([]);
+        setIsLoaded(true);
+        return;
       }
-      if (calRes && calRes.ok) {
-        const calJson = (await calRes.json().catch(() => null)) as any;
-        if (calJson?.success && Array.isArray(calJson.events)) {
-          setCalendarFavorites(calJson.events);
-          persistCalendarCache(user.id, calJson.events);
+
+      if (inFlightRefreshRef.current) return;
+
+      const headers = opts?.accessTokenOverride
+        ? {
+            Authorization: `Bearer ${opts.accessTokenOverride}`,
+            'Content-Type': 'application/json',
+          }
+        : await getAuthHeaders();
+
+      if (!headers) {
+        // Giriş anında token henüz oturmadıysa kilitleme; 450ms sonra bir kez daha dene
+        if (!authRetryTimerRef.current) {
+          authRetryTimerRef.current = setTimeout(() => {
+            authRetryTimerRef.current = null;
+            void refreshWatchlist({ silent: true, userIdOverride: targetUserId });
+          }, 450);
         }
+        setIsLoaded(true);
+        return;
       }
-    } catch (err) {
-      console.error('[WatchlistProvider] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-      setIsLoaded(true);
-    }
-  }, [isAuthenticated, user?.id, persistSessionCache, persistCalendarCache]);
+
+      inFlightRefreshRef.current = true;
+      if (!opts?.silent) {
+        setIsLoading(true);
+      }
+
+      try {
+        const [res, calRes] = await Promise.all([
+          fetch('/api/watchlist', {
+            method: 'GET',
+            headers,
+            cache: 'no-store',
+          }),
+          fetch('/api/watchlist/calendar', {
+            method: 'GET',
+            headers,
+            cache: 'no-store',
+          }).catch(() => null),
+        ]);
+        const json = await res.json();
+        if (json?.success) {
+          const nextItems: WatchlistItem[] = Array.isArray(json.items) ? json.items : [];
+          const nextGroups: WatchlistGroup[] = Array.isArray(json.groups) ? json.groups : [];
+          const nextPortfolioSyms: string[] = Array.isArray(json.portfolioSymbols)
+            ? json.portfolioSymbols
+            : [];
+
+          lastLoadedUserIdRef.current = targetUserId;
+          lastRefreshMsRef.current = Date.now();
+          setItems(nextItems);
+          setGroups(nextGroups);
+          setServerPortfolioSymbols(nextPortfolioSyms);
+          setMigrationRequired(Boolean(json.migrationRequired));
+          persistSessionCache(targetUserId, nextItems, nextGroups);
+        }
+        if (calRes && calRes.ok) {
+          const calJson = (await calRes.json().catch(() => null)) as any;
+          if (calJson?.success && Array.isArray(calJson.events)) {
+            setCalendarFavorites(calJson.events);
+            persistCalendarCache(targetUserId, calJson.events);
+          }
+        }
+      } catch (err) {
+        console.error('[WatchlistProvider] Fetch error:', err);
+      } finally {
+        inFlightRefreshRef.current = false;
+        if (!opts?.silent) {
+          setIsLoading(false);
+        }
+        setIsLoaded(true);
+      }
+    },
+    [isAuthenticated, user?.id, persistSessionCache, persistCalendarCache]
+  );
 
   // Hydrate from sessionStorage + fetch fresh on user auth change
   useEffect(() => {
+    if (authRetryTimerRef.current) {
+      clearTimeout(authRetryTimerRef.current);
+      authRetryTimerRef.current = null;
+    }
+
     if (!isAuthenticated || !user?.id) {
       lastLoadedUserIdRef.current = null;
+      lastRefreshMsRef.current = 0;
       setItems([]);
       setGroups([]);
       setCalendarFavorites([]);
@@ -241,13 +282,16 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (lastLoadedUserIdRef.current !== user.id) {
-      lastLoadedUserIdRef.current = user.id;
+      let hydratedFromCache = false;
       if (typeof window !== 'undefined') {
         try {
           const cached = sessionStorage.getItem(`finai_watchlist_${user.id}`);
           if (cached) {
             const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed?.items)) setItems(parsed.items);
+            if (Array.isArray(parsed?.items)) {
+              setItems(parsed.items);
+              hydratedFromCache = true;
+            }
             if (Array.isArray(parsed?.groups)) setGroups(parsed.groups);
           }
           const calCached = sessionStorage.getItem(`finai_calendar_favs_${user.id}`);
@@ -259,8 +303,54 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
           // ignore
         }
       }
-      refreshWatchlist();
+      void refreshWatchlist({ silent: hydratedFromCache });
     }
+  }, [isAuthenticated, user?.id, refreshWatchlist]);
+
+  // Auth event listener: yeni cihaz girişinde token hazır olur olmaz bulutla eşitle
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') &&
+        session?.access_token &&
+        session?.user?.id
+      ) {
+        if (lastLoadedUserIdRef.current !== session.user.id || Date.now() - lastRefreshMsRef.current >= 5000) {
+          void refreshWatchlist({
+            silent: lastLoadedUserIdRef.current === session.user.id,
+            accessTokenOverride: session.access_token,
+            userIdOverride: session.user.id,
+          });
+        }
+      }
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [refreshWatchlist]);
+
+  // Cihazlar arası (PC ↔ Tablet ↔ Mobil) otomatik arka plan senkronizasyonu:
+  // Sekmeye geri dönüldüğünde, pencere odaklandığında veya ağ tekrar bağlandığında sessizce yenile
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id || typeof window === 'undefined') return;
+
+    const syncIfStale = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (Date.now() - lastRefreshMsRef.current < 5000) return;
+      void refreshWatchlist({ silent: true });
+    };
+
+    window.addEventListener('focus', syncIfStale);
+    window.addEventListener('online', syncIfStale);
+    document.addEventListener('visibilitychange', syncIfStale);
+
+    return () => {
+      window.removeEventListener('focus', syncIfStale);
+      window.removeEventListener('online', syncIfStale);
+      document.removeEventListener('visibilitychange', syncIfStale);
+    };
   }, [isAuthenticated, user?.id, refreshWatchlist]);
 
   const isFavorited = useCallback(
@@ -692,7 +782,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
           addToast(json?.error || 'Takvim favorisi çıkarılamadı.', 'error');
           return false;
         }
-        addToast('Takvim verisi favorilerden çıkarıldı.', 'info');
+        addToast('Takvim verisi favorilerden çıkarıldı.', 'success');
         return true;
       } catch {
         setCalendarFavorites(prev);
