@@ -280,7 +280,8 @@ function LoginContent() {
               data: {
                 first_name: firstName,
                 last_name: lastName,
-                full_name: `${firstName} ${lastName}`
+                full_name: `${firstName} ${lastName}`,
+                dashboard_tour_seen: false
               }
             }
           });

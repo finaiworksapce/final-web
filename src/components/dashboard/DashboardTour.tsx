@@ -4,6 +4,8 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useR
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, ArrowRight, ArrowLeft } from "lucide-react";
+import { useUser } from "@/components/providers/UserProvider";
+import { supabase } from "@/lib/supabase";
 
 interface StepConfig {
   element: string;
@@ -42,6 +44,7 @@ function sameRect(a: DOMRect | null, b: DOMRect): boolean {
 }
 
 export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTourProps) {
+  const { user, userMetadata, authState, isDataLoaded, updateProfile } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -63,7 +66,10 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     bodyPaddingRight: string;
   } | null>(null);
   const isScrollLockedRef = useRef(false);
-  const hasAutoStartedRef = useRef(false);
+  const autoCheckedUserIdRef = useRef<string | null>(null);
+  const forceTourTriggeredRef = useRef(false);
+  const isPersistingSeenRef = useRef(false);
+  const persistedUserIdRef = useRef<string | null>(null);
   const isMobile = windowDimensions.width <= MOBILE_BREAKPOINT;
 
   useEffect(() => {
@@ -435,12 +441,47 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
     }
   }, [isOpen, textBoxEl, windowDimensions.width, windowDimensions.height]);
 
+  const markTourSeen = useCallback(
+    async (targetUserId?: string) => {
+      const uid = targetUserId || user?.id;
+      if (!uid) return;
+
+      try {
+        localStorage.setItem(`${STORAGE_KEY}_${uid}`, "true");
+      } catch {}
+
+      if (persistedUserIdRef.current === uid || isPersistingSeenRef.current) {
+        return;
+      }
+
+      const currentMeta = user?.user_metadata ?? userMetadata;
+      if (currentMeta?.dashboard_tour_seen === true) {
+        persistedUserIdRef.current = uid;
+        return;
+      }
+
+      isPersistingSeenRef.current = true;
+      try {
+        await updateProfile({ dashboard_tour_seen: true });
+        persistedUserIdRef.current = uid;
+      } catch (err) {
+        console.warn("[DashboardTour] Rehber durumu sunucuya kaydedilemedi:", err);
+      } finally {
+        isPersistingSeenRef.current = false;
+      }
+    },
+    [user?.id, user?.user_metadata, userMetadata, updateProfile]
+  );
+
+  const markTourSeenRef = useRef(markTourSeen);
+  markTourSeenRef.current = markTourSeen;
+
   const handleClose = useCallback(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, "true");
-    } catch {}
+    if (user?.id) {
+      void markTourSeen(user.id);
+    }
     setIsOpen(false);
-  }, []);
+  }, [user?.id, markTourSeen]);
 
   const handleNext = useCallback(() => {
     if (currentStepIndex < steps.length - 1) {
@@ -474,6 +515,9 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
 
   // Butona basıldığında veya otomatik açılışta ilk hedefi merkezle ve turu başlat
   const handleStart = useCallback(() => {
+    if (user?.id) {
+      autoCheckedUserIdRef.current = user.id;
+    }
     const activeSteps = resolveActiveSteps();
     setCurrentStepIndex(0);
     const firstStep = activeSteps[0];
@@ -481,52 +525,95 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
       centerElementAndMeasure(firstStep);
     }
     setIsOpen(true);
-  }, [resolveActiveSteps, centerElementAndMeasure]);
+  }, [user?.id, resolveActiveSteps, centerElementAndMeasure]);
 
   const handleStartRef = useRef(handleStart);
   handleStartRef.current = handleStart;
 
-  // Yeni kayıt olan kullanıcılar için otomatik karşılama tutorial'ı (sayfa yüklemesinde yalnızca 1 kez)
+  // Yalnızca yeni e-posta ile kayıt olup ilk kez ana sayfaya giren kullanıcılar için otomatik karşılama rehberi (tüm cihazlar arası sunucu bazlı takip)
   useEffect(() => {
-    if (typeof window === "undefined" || hasAutoStartedRef.current) return;
+    if (typeof window === "undefined") return;
 
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const forceTour = urlParams.get("tour") === "true";
-      const hasSeen = localStorage.getItem(STORAGE_KEY);
+    const urlParams = new URLSearchParams(window.location.search);
+    const forceTour = urlParams.get("tour") === "true";
 
-      if (hasSeen === "true" && !forceTour) {
-        hasAutoStartedRef.current = true;
-        return;
-      }
-
-      const timer = setTimeout(() => {
-        if (hasAutoStartedRef.current) return;
-        hasAutoStartedRef.current = true;
+    if (forceTour) {
+      if (forceTourTriggeredRef.current || !isDataLoaded) return;
+      const timer = window.setTimeout(() => {
+        if (forceTourTriggeredRef.current) return;
+        forceTourTriggeredRef.current = true;
         handleStartRef.current();
       }, 750);
-
-      return () => clearTimeout(timer);
-    } catch {
-      // localStorage erişim kısıtlamasında sessizce geç
+      return () => window.clearTimeout(timer);
     }
-  }, []);
 
-  // Tıklama spotlight kesik alanı içindeyse kapatma
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (targetRect) {
-      const { clientX, clientY } = e;
-      const isInsideCutout =
-        clientX >= targetRect.left - 8 &&
-        clientX <= targetRect.right + 8 &&
-        clientY >= targetRect.top - 8 &&
-        clientY <= targetRect.bottom + 8;
-      if (isInsideCutout) {
+    // Oturum doğrulanmadan ve dashboard verileri yüklenmeden rehberi tetikleme
+    if (authState !== "AUTHENTICATED" || !user?.id || !isDataLoaded) {
+      return;
+    }
+
+    if (autoCheckedUserIdRef.current === user.id) {
+      return;
+    }
+
+    const userStorageKey = `${STORAGE_KEY}_${user.id}`;
+    const effectiveMetadata = user.user_metadata ?? userMetadata;
+
+    // Yalnızca yeni kayıt olan ve rehberi henüz görmemiş hesaplar (dashboard_tour_seen === false)
+    if (effectiveMetadata?.dashboard_tour_seen !== false) {
+      autoCheckedUserIdRef.current = user.id;
+      return;
+    }
+
+    try {
+      if (localStorage.getItem(userStorageKey) === "true") {
+        autoCheckedUserIdRef.current = user.id;
         return;
       }
+    } catch {
+      // localStorage erişim kısıtlamasında sunucu doğrulaması ile devam et
     }
-    handleClose();
-  };
+
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const verifyAndAutoStart = async () => {
+      try {
+        // Farklı cihazlardan giriş yapıldığında da kesin tutarlılık için sunucudaki güncel kullanıcı bilgisini kontrol et
+        const { data } = await supabase.auth.getUser();
+        if (cancelled || autoCheckedUserIdRef.current === user.id) return;
+
+        const serverUser = data?.user;
+        if (!serverUser || serverUser.id !== user.id) return;
+
+        if (serverUser.user_metadata?.dashboard_tour_seen !== false) {
+          autoCheckedUserIdRef.current = user.id;
+          try {
+            localStorage.setItem(userStorageKey, "true");
+          } catch {}
+          return;
+        }
+
+        timer = window.setTimeout(() => {
+          if (cancelled || autoCheckedUserIdRef.current === user.id) return;
+          autoCheckedUserIdRef.current = user.id;
+          void markTourSeenRef.current(user.id);
+          handleStartRef.current();
+        }, 750);
+      } catch {
+        // Sunucu doğrulaması yapılamazsa mevcut kullanıcılara yanlışlıkla rehber açmamak için sessizce geç
+      }
+    };
+
+    void verifyAndAutoStart();
+
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [authState, user?.id, user?.user_metadata, userMetadata, isDataLoaded]);
 
   const currentStep = steps[currentStepIndex];
 
@@ -706,7 +793,6 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                     <div
                       className="fixed inset-0 pointer-events-auto"
                       style={{ backgroundColor: targetRect ? "transparent" : "rgba(2, 4, 26, 0.95)" }}
-                      onClick={handleBackdropClick}
                     />
                     {targetRect && (
                       <div
@@ -765,8 +851,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                       height="100%"
                       fill="url(#finaiTourGradient)"
                       mask="url(#finai-portal-spotlight-mask)"
-                      className="pointer-events-auto cursor-pointer"
-                      onClick={handleBackdropClick}
+                      className="pointer-events-auto"
                     />
 
                     {/* Vurgulanan Widget Çevresindeki İnce Işıklı Çerçeve */}
@@ -826,7 +911,7 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                     </p>
 
                     {/* Şık Gezinme Butonları */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 pt-1 flex-wrap">
+                    <div className="flex items-center gap-2 sm:gap-3 pt-1 flex-wrap">
                       {currentStepIndex > 0 && (
                         <button
                           type="button"
@@ -845,6 +930,14 @@ export function DashboardTour({ hasActiveAssets, className = "" }: DashboardTour
                       >
                         <span>{currentStepIndex < steps.length - 1 ? "Sonraki Adım" : "Turu Tamamla"}</span>
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleClose}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-white/80 hover:text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer backdrop-blur-md"
+                      >
+                        <span>Atla</span>
                       </button>
                     </div>
 
