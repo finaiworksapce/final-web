@@ -156,7 +156,6 @@ export function DebtXRayTable() {
   // İSTASYON 1: NİYET, SÜREKLİ GİDER VE AMORTİSMAN LABORATUVARI
   // =========================================================================
   const [selectedPresetId, setSelectedPresetId] = useState<string>(LAB_PRESETS[0].id);
-  const [intent, setIntent] = useState<PurchaseIntent>(LAB_PRESETS[0].intent);
   const [principal, setPrincipal] = useState<number>(LAB_PRESETS[0].principal);
   const [loanMonths, setLoanMonths] = useState<number>(LAB_PRESETS[0].months);
   const [monthlyNominalRate, setMonthlyNominalRate] = useState<number>(
@@ -325,10 +324,10 @@ export function DebtXRayTable() {
     () => LAB_PRESETS.find((p) => p.id === selectedPresetId) || LAB_PRESETS[0],
     [selectedPresetId]
   );
+  const intent: PurchaseIntent = activePreset.intent;
 
   const handleSelectPreset = (preset: LabPreset) => {
     setSelectedPresetId(preset.id);
-    setIntent(preset.intent);
     setPrincipal(preset.principal);
     setLoanMonths(preset.months);
     setMonthlyNominalRate(preset.monthlyNominalRate);
@@ -625,8 +624,8 @@ export function DebtXRayTable() {
                 Bu Adımda Ne Yapacaksın?
               </span>
               <p className="text-slate-700">
-                Bir borç senaryosu seçip alım niyetini, aylık sürekli giderleri (yakıt, bakım, sigorta)
-                ve faiz oranını kendi durumuna göre oynatacaksın.
+                Bir borç senaryosu seçip aylık sürekli giderleri (yakıt, bakım, sigorta), vadeyi ve
+                faiz oranını kendi durumuna göre oynatacaksın.
               </p>
             </div>
             <div>
@@ -688,36 +687,32 @@ export function DebtXRayTable() {
                 <p className="text-xs text-slate-600 leading-relaxed">{activePreset.description}</p>
               </div>
 
-              {/* Niyet Anahtarı */}
+              {/* Alım Niyeti & İhtiyaç Durumu (Sabit Kutucuklar) */}
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-[#0E1E38] block">
                   Alım Niyeti & İhtiyaç Durumu
                 </span>
                 <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIntent('unnecessary_upgrade')}
-                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                  <div
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-left text-xs font-medium flex items-center gap-2 ${
                       intent === 'unnecessary_upgrade'
                         ? 'bg-rose-50 border-rose-400 text-rose-900 font-semibold'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        : 'bg-white border-slate-200 text-slate-500'
                     }`}
                   >
                     <Car className="w-4 h-4 shrink-0" />
                     <span>Mevcut ihtiyacım zaten karşılanıyor (Üst model / 2. ürün / Tüketim)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIntent('productive_need')}
-                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                  </div>
+                  <div
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-left text-xs font-medium flex items-center gap-2 ${
                       intent === 'productive_need'
                         ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        : 'bg-white border-slate-200 text-slate-500'
                     }`}
                   >
                     <TrendingUp className="w-4 h-4 shrink-0" />
                     <span>Gelir veya kalıcı varlık üretecek ilk ihtiyaç</span>
-                  </button>
+                  </div>
                 </div>
               </div>
 
