@@ -10,6 +10,13 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const symbol = searchParams.get('symbol') || undefined;
+    const symbolsParam = searchParams.get('symbols') || undefined;
+    const symbols = symbolsParam
+      ? symbolsParam
+          .split(',')
+          .map((s) => s.trim().toUpperCase().replace(/\.IS$/, ''))
+          .filter(Boolean)
+      : undefined;
     const onlyMaterial = searchParams.get('onlyMaterial') === 'true';
     const category = searchParams.get('category') || undefined;
     const q = searchParams.get('q') || undefined;
@@ -23,13 +30,14 @@ export async function GET(request: NextRequest) {
 
     // Sadece ilk sayfa varsayılan yüklemede veya Yenile basıldığında senkronizasyon kontrolü yap
     // (arama, kategori ve sayfa geçişlerinde Cloudflare Worker'ı gereksiz yormaz)
-    const shouldCheckFreshness = refresh || (page === 1 && !q && !category && !month && !range);
+    const shouldCheckFreshness = refresh || (page === 1 && !q && !category && !month && !range && !symbols?.length);
     const freshness = shouldCheckFreshness
       ? await ensureKapArchiveFreshWithStatus({ force: refresh })
       : { synced: false, status: 'fresh' as const, cooldownRemainingSec: 0 };
 
     const result = await queryKapArchive({
       symbol,
+      symbols,
       onlyMaterial,
       category,
       q,

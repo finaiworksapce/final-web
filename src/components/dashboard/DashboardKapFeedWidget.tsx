@@ -36,7 +36,6 @@ export function DashboardKapFeedWidget({
 
   const [activeTab, setActiveTab] = useState<KapTab>("all");
   const [items, setItems] = useState<MynetKapItem[]>([]);
-  const [totalMaterial, setTotalMaterial] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -44,29 +43,66 @@ export function DashboardKapFeedWidget({
   const [detail, setDetail] = useState<KapDetailResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  const fetchFeed = useCallback(async (forceRefresh = false) => {
-    if (forceRefresh) setRefreshing(true);
-    else setLoading(true);
+  const portfolioSymbolsKey = useMemo(
+    () => Array.from(portfolioSymbolSet).sort().join(","),
+    [portfolioSymbolSet]
+  );
 
-    try {
-      const url = `/api/finai/kap-feed?onlyMaterial=true&limit=25&page=1${
-        forceRefresh ? "&refresh=1" : ""
-      }`;
-      const res = await fetch(url);
-      const json = (await res.json()) as any;
-      if (json?.success) {
-        setItems(json.data || []);
-        setTotalMaterial(
-          json.meta?.archive?.totalMaterialCount || json.meta?.total || 0
-        );
+  const watchlistSymbolsKey = useMemo(
+    () => Array.from(watchlistSymbolSet).sort().join(","),
+    [watchlistSymbolSet]
+  );
+
+  const fetchFeed = useCallback(
+    async (forceRefresh = false) => {
+      if (activeTab === "portfolio" && !portfolioSymbolsKey) {
+        setItems([]);
+        setLoading(false);
+        setRefreshing(false);
+        return;
       }
-    } catch {
-      // graceful fallback
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+      if (activeTab === "favorites" && !watchlistSymbolsKey) {
+        setItems([]);
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+
+      if (forceRefresh) setRefreshing(true);
+      else setLoading(true);
+
+      try {
+        const params = new URLSearchParams({
+          limit: "5",
+          page: "1",
+        });
+
+        if (activeTab === "all") {
+          params.set("onlyMaterial", "true");
+        } else if (activeTab === "portfolio") {
+          params.set("symbols", portfolioSymbolsKey);
+        } else if (activeTab === "favorites") {
+          params.set("symbols", watchlistSymbolsKey);
+        }
+
+        if (forceRefresh) {
+          params.set("refresh", "1");
+        }
+
+        const res = await fetch(`/api/finai/kap-feed?${params.toString()}`);
+        const json = (await res.json()) as any;
+        if (json?.success) {
+          setItems((json.data || []).slice(0, 5));
+        }
+      } catch {
+        // graceful fallback
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeTab, portfolioSymbolsKey, watchlistSymbolsKey]
+  );
 
   useEffect(() => {
     fetchFeed(false);
@@ -107,68 +143,12 @@ export function DashboardKapFeedWidget({
     [toggleFavorite]
   );
 
-  const portfolioMatchCount = useMemo(
-    () =>
-      portfolioSymbolSet.size > 0
-        ? items.filter((item) =>
-            item.symbols?.some((s) =>
-              portfolioSymbolSet.has(s.toUpperCase().replace(/\.IS$/, "").trim())
-            )
-          ).length
-        : 0,
-    [items, portfolioSymbolSet]
-  );
-
-  const favoriteMatchCount = useMemo(
-    () =>
-      watchlistSymbolSet.size > 0
-        ? items.filter((item) =>
-            item.symbols?.some((s) =>
-              watchlistSymbolSet.has(s.toUpperCase().replace(/\.IS$/, "").trim())
-            )
-          ).length
-        : 0,
-    [items, watchlistSymbolSet]
-  );
-
-  const filteredItems = useMemo(() => {
-    if (activeTab === "all") return items;
-    if (activeTab === "portfolio") {
-      if (portfolioSymbolSet.size === 0) return [];
-      return items.filter((item) =>
-        item.symbols?.some((s) =>
-          portfolioSymbolSet.has(s.toUpperCase().replace(/\.IS$/, "").trim())
-        )
-      );
-    }
-    if (activeTab === "favorites") {
-      if (watchlistSymbolSet.size === 0) return [];
-      return items.filter((item) =>
-        item.symbols?.some((s) =>
-          watchlistSymbolSet.has(s.toUpperCase().replace(/\.IS$/, "").trim())
-        )
-      );
-    }
-    return items;
-  }, [items, activeTab, portfolioSymbolSet, watchlistSymbolSet]);
+  const filteredItems = useMemo(() => items.slice(0, 5), [items]);
 
   const tabs: { id: KapTab; label: string; count?: number }[] = [
     { id: "all", label: "Önemli KAP" },
-    {
-      id: "portfolio",
-      label: "Portföyüm",
-      count: portfolioMatchCount > 0 ? portfolioMatchCount : undefined,
-    },
-    {
-      id: "favorites",
-      label: "Favorilerim",
-      count:
-        favoriteMatchCount > 0
-          ? favoriteMatchCount
-          : watchlistSymbolSet.size > 0
-          ? watchlistSymbolSet.size
-          : undefined,
-    },
+    { id: "portfolio", label: "Portföyüm" },
+    { id: "favorites", label: "Favorilerim" },
   ];
 
   return (
