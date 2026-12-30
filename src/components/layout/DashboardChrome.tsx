@@ -25,8 +25,6 @@ import {
   Layers,
   Search,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Star,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,7 +72,6 @@ export function DashboardChrome({
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(false);
-  const [isDesktopSidebarLocked, setIsDesktopSidebarLocked] = useState(false);
   const [isPortfolioExpanded, setIsPortfolioExpanded] = useState(() =>
     pathname.startsWith("/dashboard/portfolio") ||
     pathname.startsWith("/dashboard/report") ||
@@ -98,7 +95,6 @@ export function DashboardChrome({
       suppressHoverUntilLeaveRef.current = true;
     }
     setIsDesktopSidebarOpen(false);
-    setIsDesktopSidebarLocked(false);
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
       if (desktopSidebarRef.current?.contains(document.activeElement)) {
         document.activeElement.blur();
@@ -445,9 +441,7 @@ export function DashboardChrome({
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") {
                 suppressHoverUntilLeaveRef.current = false;
-                if (!isDesktopSidebarLocked) {
-                  setIsDesktopSidebarOpen(false);
-                }
+                setIsDesktopSidebarOpen(false);
               }
             }}
             className={`hidden md:flex fixed top-0 left-0 h-[100dvh] ${
@@ -487,47 +481,7 @@ export function DashboardChrome({
                   FinAi Workspace
                 </span>
               </Link>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (isDesktopSidebarOpen) {
-                    closeDesktopSidebar(true);
-                  } else {
-                    suppressHoverUntilLeaveRef.current = false;
-                    setIsDesktopSidebarOpen(true);
-                    setIsDesktopSidebarLocked(true);
-                  }
-                }}
-                aria-label={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü aç"}
-                title={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü sabit aç"}
-                className={`relative z-10 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                  isDesktopSidebarOpen ? "flex" : "hidden"
-                }`}
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
             </div>
-
-            {!isDesktopSidebarOpen && (
-              <div className="px-2 md:px-3 pt-2.5 pb-0.5 flex justify-center relative z-10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    suppressHoverUntilLeaveRef.current = false;
-                    setIsDesktopSidebarOpen(true);
-                    setIsDesktopSidebarLocked(true);
-                  }}
-                  aria-label="Menüyü sabit aç"
-                  title="Menüyü sabit aç"
-                  className="w-10 h-9 rounded-xl flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-                >
-                  <PanelLeftOpen className="w-4 h-4" />
-                </button>
-              </div>
-            )}
 
             <nav className="flex-1 min-h-0 px-2 md:px-3 py-3 md:py-4 space-y-1.5 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden relative z-10">
               {menuItems.map((item, idx) => {
@@ -550,7 +504,6 @@ export function DashboardChrome({
                               e.preventDefault();
                               suppressHoverUntilLeaveRef.current = false;
                               setIsDesktopSidebarOpen(true);
-                              setIsDesktopSidebarLocked(true);
                               if (!item.isExpanded && item.toggleExpand) {
                                 item.toggleExpand();
                               }
@@ -587,7 +540,6 @@ export function DashboardChrome({
                             e.preventDefault();
                             e.stopPropagation();
                             setIsDesktopSidebarOpen(true);
-                            setIsDesktopSidebarLocked(true);
                             if (item.toggleExpand) item.toggleExpand();
                           }}
                           aria-expanded={item.isExpanded}
