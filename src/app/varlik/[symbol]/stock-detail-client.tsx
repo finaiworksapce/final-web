@@ -1723,22 +1723,25 @@ export default function StockDetailClient({
               </div>
             </div>
 
-            {/* HABER KARTLARI LİSTESİ — ELEGANT EDİTORYAL AKIŞ */}
+            {/* HABER LİSTESİ — KUTUSUZ, SATIR SATIR EDİTORYAL AKIŞ */}
             {newsLoading && newsList.length === 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 animate-pulse">
-                    <div className="flex justify-between">
-                      <div className="h-3 w-24 bg-slate-100 rounded" />
-                      <div className="h-3 w-20 bg-slate-100 rounded" />
+              <div className="divide-y divide-slate-200/75">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="py-4 flex items-start gap-3.5 animate-pulse">
+                    <div className="w-8 h-8 rounded-xl bg-slate-200/70 shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="flex justify-between">
+                        <div className="h-3 w-24 bg-slate-200/70 rounded" />
+                        <div className="h-3 w-20 bg-slate-200/70 rounded" />
+                      </div>
+                      <div className="h-4 w-3/4 bg-slate-200/70 rounded" />
+                      <div className="h-3 w-full bg-slate-200/60 rounded" />
                     </div>
-                    <div className="h-4 w-5/6 bg-slate-100 rounded" />
-                    <div className="h-3 w-full bg-slate-100 rounded" />
                   </div>
                 ))}
               </div>
             ) : filteredNews.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="divide-y divide-slate-200/80">
                 {filteredNews.map((article) => {
                   const rawCat = String(article.kapCategory || article.category || "Haber");
                   const cleanCategory = rawCat.replace(/^KAP\s+Bildirimi\s*[·•:\-–—]\s*/i, "").trim() || "KAP";
@@ -1749,59 +1752,61 @@ export default function StockDetailClient({
                     <article
                       key={article.id}
                       onClick={() => setSelectedArticle(article)}
-                      className="group cursor-pointer bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-[#040989]/35 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                      className="group cursor-pointer py-4 px-3 -mx-3 rounded-xl hover:bg-slate-100/80 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5"
                     >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className={cn(
-                            "text-[11px] font-semibold uppercase tracking-wider",
-                            isKap
-                              ? "text-[#040989]"
-                              : isAnalysis
-                              ? "text-emerald-700"
-                              : "text-slate-600"
-                          )}>
-                            {cleanCategory}
-                          </span>
-                          <span className="text-[11px] font-medium text-slate-400 tabular-nums shrink-0">
-                            {article.pubDate}
-                          </span>
+                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <StockLogo
+                          symbol={symbol}
+                          className="w-8 h-8 rounded-xl shrink-0 border border-slate-200/80 bg-white p-0.5 mt-0.5"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                            <span className={cn(
+                              "text-[11px] font-semibold uppercase tracking-wider",
+                              isKap
+                                ? "text-[#040989]"
+                                : isAnalysis
+                                ? "text-emerald-700"
+                                : "text-slate-600"
+                            )}>
+                              {cleanCategory}
+                            </span>
+                            <span className="text-slate-300 text-[10px]">•</span>
+                            <span className="text-[11px] font-medium text-slate-400 tabular-nums">
+                              {article.pubDate}
+                            </span>
+                          </div>
+
+                          <h4 className="font-semibold text-[#0E1E38] group-hover:text-[#040989] text-[14.5px] leading-snug transition-colors">
+                            {article.title}
+                          </h4>
+
+                          {(() => {
+                            const rawSummary = (article.summary || article.content || "").trim();
+                            const rawTitle = (article.title || "").trim();
+                            if (!rawSummary || rawSummary.toLowerCase() === rawTitle.toLowerCase()) return null;
+                            const cleaned = rawSummary.toLowerCase().startsWith(rawTitle.toLowerCase())
+                              ? rawSummary.slice(rawTitle.length).replace(/^[\s:–—-]+/, "")
+                              : rawSummary;
+                            if (!cleaned) return null;
+                            return (
+                              <p className="text-xs text-slate-500 font-normal line-clamp-1 leading-relaxed">
+                                {cleaned}
+                              </p>
+                            );
+                          })()}
                         </div>
-
-                        <h4 className="font-semibold text-[#0E1E38] group-hover:text-[#040989] text-[14.5px] leading-snug transition-colors line-clamp-2">
-                          {article.title}
-                        </h4>
-
-                        {(() => {
-                          const rawSummary = (article.summary || article.content || "").trim();
-                          const rawTitle = (article.title || "").trim();
-                          if (!rawSummary || rawSummary.toLowerCase() === rawTitle.toLowerCase()) return null;
-                          const cleaned = rawSummary.toLowerCase().startsWith(rawTitle.toLowerCase())
-                            ? rawSummary.slice(rawTitle.length).replace(/^[\s:–—-]+/, "")
-                            : rawSummary;
-                          if (!cleaned) return null;
-                          return (
-                            <p className="text-xs text-slate-500 font-normal line-clamp-2 leading-relaxed">
-                              {cleaned}
-                            </p>
-                          );
-                        })()}
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-[11px] text-slate-400 font-normal">
-                          {isKap ? "KAP Resmi Akışı" : (article.source || "Finansal Basın")}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#040989] group-hover:translate-x-0.5 transition-transform">
-                          Detaylı Oku <ChevronRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#040989] shrink-0 pl-11 sm:pl-0 group-hover:translate-x-0.5 transition-transform">
+                        Detaylı Oku <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
                     </article>
                   );
                 })}
               </div>
             ) : (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center space-y-2">
+              <div className="py-12 text-center space-y-2">
                 <p className="text-[#0E1E38] font-medium text-sm">Arama kriterlerine uygun haber bulunamadı.</p>
                 <p className="text-slate-400 text-xs">Filtreleri sıfırlayarak tüm haber akışını görüntüleyebilirsiniz.</p>
                 {newsSearchQuery && (
@@ -1938,18 +1943,27 @@ export default function StockDetailClient({
 
               <div className="space-y-3 border-b border-slate-100 pb-4 pr-10">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-normal px-2.5 py-0.5 rounded-md bg-blue-50 text-[#0E1E38] border border-blue-200 uppercase">
-                    {selectedArticle.category}
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#040989]">
+                    {String(selectedArticle.kapCategory || selectedArticle.category || "Haber")
+                      .replace(/^KAP\s+Bildirimi\s*[·•:\-–—]\s*/i, "")
+                      .trim() || "KAP"}
                   </span>
-                  <span className="text-xs font-bold text-slate-400">• {selectedArticle.pubDate}</span>
+                  <span className="text-slate-300 text-[10px]">•</span>
+                  <span className="text-xs font-medium text-slate-400 tabular-nums">{selectedArticle.pubDate}</span>
                 </div>
 
-                <h3 className="text-xl font-normal text-[#0E1E38] tracking-tight leading-snug">
-                  {selectedArticle.title}
-                </h3>
+                <div className="flex items-center gap-3">
+                  <StockLogo
+                    symbol={symbol}
+                    className="w-9 h-9 rounded-xl shrink-0 border border-slate-200/80 bg-white p-0.5"
+                  />
+                  <h3 className="text-lg sm:text-xl font-semibold text-[#0E1E38] tracking-tight leading-snug">
+                    {selectedArticle.title}
+                  </h3>
+                </div>
               </div>
 
-              <div className="space-y-4 text-slate-800 text-sm leading-relaxed bg-slate-50 p-5 rounded-xl border border-slate-200/80">
+              <div className="space-y-4 text-slate-800 text-sm leading-relaxed">
                 {selectedArticle.kapId ? (
                   kapDetailLoading ? (
                     <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
