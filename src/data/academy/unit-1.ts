@@ -61,7 +61,7 @@ export const UNIT_1_CONFIG: UnitConfig = {
       shortTitle: 'Kötü Borç ile İyi Borç Ayrımı',
       status: 'active',
       description: 'Tüketen borç köleleştirir, üreten borç kaldıraç yaratır.',
-      readTime: '3 dk okuma + Borç Röntgen Masası',
+      readTime: '3 dk okuma + Borç Stüdyosu',
     },
     {
       id: '1-5',
@@ -251,28 +251,28 @@ export const getLesson4Content = (userName?: string | null): LessonContent => {
   return {
     id: '1-4',
     title: 'Borçluluk Nedir? Kötü Borç ile İyi Borç Ayrımı',
-    readTime: '3 dk okuma + Borç Röntgen Masası',
-    actionButtonText: 'Anlatımı Okudum, Borç Röntgen Masasına Geçmek İstiyorum',
+    readTime: '3 dk okuma + Borç Stüdyosu',
+    actionButtonText: 'Anlatımı Okudum, FinAi Borç Stüdyosuna Geçmek İstiyorum',
     paragraphs: [
-      `İlk üç haftada gelirini ve giderlerini netleştirdik, gereksiz harcamaları ayıkladık ve 50/30/20 kuralıyla her ay düzenli bir yatırım payı ayırdık ${name}. Bu hafta ise kişisel finansın en çok yanlış anlaşılan konusuna geçiyoruz: Borç. Çoğu kişi borcu yalnızca "ne kadar kolay alındığına" ya da "aylık taksitinin ödenip ödenemediğine" bakarak değerlendirir. Oysa iyi borç ile kötü borç arasındaki asıl fark borca nasıl girdiğin veya nasıl ödediğin değil, borç bittiğinde sana saf kayıp mı yoksa net kazanç mı bıraktığıdır.`,
-      `Bir borcun iyi mi kötü mü olduğunu anlamak için kendine tek bir soru sorman yeterlidir: "Taksitler bittiğinde elimde borcun toplam maliyetinden daha değerli bir varlık ya da daha yüksek bir gelir kalacak mı?" Cevap hayırsa, o borç baştan sona saf kayıptır. Üstelik Türkiye’de bireysel kredi ve kredi kartı faizlerinin üzerine %15 KKDF ve %15 BSMV eklendiği için ödediğin gerçek faiz, bankanın açıkladığı oranın tam 1,30 katına çıkar (Türkiye Bankalar Birliği verileri). Aylık %4,50 görünen bir kart veya nakit avans borcu vergilerle aylık %5,85’e ulaşır ve bir yılda anaparanın neredeyse iki katına yaklaşan bir kayba dönüşür. Bu yüzden borçları sonundaki kazanç ve kayıp etkisine göre üçe ayırıyoruz:`,
-      `Burada dikkat etmen gereken ikinci kritik gerçek şudur ${name}: Sonunda kazanç bırakma potansiyeli olan bir borç bile, aylık taksiti bütçeni zorluyorsa seni zarara sokabilir. Örneğin enflasyonun altında sabit faizli bir konut ya da iş ekipmanı kredisi teoride kazanç üreten bir borçtur; ancak aylık taksiti 3. Haftadaki net gelirinin %35–%40’ını aşıyorsa ödeme güçlüğüne düşüp o varlığı değerinin altında elden çıkarmak zorunda kalabilirsin. Benzer şekilde ABD Sermaye Piyasası Kurulu’nun (SEC) özellikle uyardığı "kredi çekip hisse almak" da kazanç beklentisiyle girilen ama en ağır kaybı doğuran tuzaklardan biridir; çünkü piyasa %30 düştüğünde elindeki yatırım değer kaybederken bankanın sabit taksiti ve faizi aynen devam eder.`,
-      `Eğer şu an yüksek faizli kredi kartı veya tüketici borcun varsa, ilk hedef bu saf kaybı durdurmaktır. SEC’nin yatırımcılara verdiği en net kural burada devreye girer: Yüksek faizli bir borcu kapatmak, neredeyse hiçbir yatırım aracının risksiz sunamayacağı kesin bir kazançtır. Borçtan çıkarken kullanabileceğin iki kanıtlanmış yöntem vardır: Matematiksel olarak en yüksek faizli borçtan başlayıp toplam faiz kaybını en aza indiren Çığ (Avalanche) yöntemi ve en küçük borcu önce kapatıp hızlı sonuç alarak devamlılık sağlayan Kartopu (Snowball) yöntemi. Bugün hiç borcun yoksa da bu ayrımı şimdiden netleştirmen, ileride karşına çıkacak kredi ve taksit tekliflerini sadece aylık taksitine değil, sonundaki net kazanç-kayıp hesabına göre değerlendirmeni sağlar.`,
-      `Şimdi aşağıdaki İyi Borç / Kötü Borç Röntgen Masası’na geçelim. Geçen hafta belirlediğin aylık gelirin ve yatırım payın hazır durumda. Önce 6 gerçek hayat senaryosunu kazanç mı kayıp mı ürettiğine ve kendi bütçendeki taksit oranına göre test edeceğiz; ardından ister borçsuz ol ister aktif borcun bulunsun, 5. Haftadaki Acil Durum Fonu hesabına doğrudan aktarılacak borç planını birlikte oluşturacağız.`,
+      `İlk üç haftada gelirini ve giderlerini netleştirdik, gereksiz harcamaları ayıkladık ve 50/30/20 kuralıyla her ay düzenli bir yatırım payı ayırdık ${name}. Bu hafta ise kişisel finansın en çok yanlış anlaşılan konusuna geçiyoruz: Borç. Çoğu kişi bir borcu yalnızca aylık taksitine veya faiz oranına bakarak değerlendirir. Oysa iyi borç ile kötü borç arasındaki asıl fark, borç bittiğinde sana saf kayıp mı yoksa net kazanç mı bıraktığıdır — ve bu sonucu hem borca girme niyetin hem de alınan varlığın doğurduğu sürekli giderler belirler.`,
+      `ABD Sermaye Piyasası Kurulu’nun (SEC) Net Servet yaklaşımında bir varlığın kazanç üretmesinin iki şartı vardır: Düzenli gelir getirmesi ya da zamanla değer kazanması. Gelir üretmeyen, üstüne her ay yakıt, bakım, sigorta ve vergi gibi sürekli gider çıkaran bir araba kredisi — özellikle mevcut işini gören bir aracın varken sırf model yükseltmek veya ikinci bir araba almak için giriliyorsa — faiz oranı makul görünse bile vade sonunda saf kayıptır. Üstelik Türkiye’de bireysel kredi ve kredi kartı faizlerinin üzerine %15 KKDF ve %15 BSMV eklendiği için gerçek maliyet bankanın açıkladığı oranın tam 1,30 katına çıkar (Türkiye Bankalar Birliği verileri). Çoğu kişinin bilmediği bir diğer gerçek ise amortisman düzenidir: Eşit taksitli kredilerde ilk aylarda ödediğin paranın çok büyük bölümü anaparaya değil faiz ve vergiye gider; bu yüzden krediyi son aylarda erken kapatmak neredeyse hiç faiz kazandırmaz. Bu mekanizmalar ışığında borçları vade sonu etkisine göre üçe ayırıyoruz:`,
+      `Peki her taksit kötü müdür? Hayır. Türkiye Bankalar Birliği kaynaklarında kredi kartının "kısa vadeli faizsiz kredi işlevi" olarak tanımlanan ve Lusardi & Tufano’nun borç okuryazarlığı araştırmasında (paranın zaman değeri testi) finansal okuryazar yatırımcıyı diğerlerinden ayıran çok pratik bir alan vardır: Peşin ödeme yerine vade farksız taksit kullanıp elindeki nakdi likit bir finansal enstrümanda (mevduat veya para piyasası fonu gibi) değerlendirmek. Satıcı sana yeterli bir peşin indirim sunmuyorsa, parayı tek seferde kasadan çıkarmak yerine vade farksız taksite bölüp kalan bakiyeyi her ay getiri sağlayacak şekilde tutmak cebinde net kazanç bırakır. Tek şart, o nakdin gerçekten elinde olması ve başka harcamalara dağılmamasıdır.`,
+      `Öte yandan hâlihazırda yüksek faizli kredi kartı veya tüketici borcun varsa, ilk hedef bu kaybı durdurmaktır. SEC’nin en temel kuralı burada nettir: Yüksek faizli bir borcu kapatmak, neredeyse hiçbir yatırım aracının risksiz sunamayacağı kesin bir getiridir. Ayrıca "nasıl olsa kazandırır" diyerek kredi çekip borsaya girmek de SEC’nin özellikle uyardığı bir tuzaktır; çünkü piyasa düştüğünde yatırımın erirken bankanın sabit taksiti aynen devam eder. Aktif borçtan çıkarken kullanabileceğin iki kanıtlanmış yöntem vardır: Matematiksel olarak en yüksek faizli borçtan başlayıp toplam faiz kaybını en aza indiren Çığ (Avalanche) yöntemi ve en küçük borcu önce kapatıp hızlı sonuç alarak devamlılık sağlayan Kartopu (Snowball) yöntemi.`,
+      `Şimdi aşağıdaki 3 istasyonlu FinAi Borç Stüdyosu’na geçelim. Önce 1. İstasyonda alım niyeti, sürekli giderler (yakıt/bakım) ve amortisman şelalesiyle bir borcun vade sonunda kazanç mı saf kayıp mı ürettiğini canlı hesaplayacaksın. Ardından 2. İstasyonda gerçek bir ödeme ekranı (checkout) üzerinde "peşin indirim mi, vade farksız taksit + nakdi değerlendirme mi?" kararının kesin başabaş noktasını test edeceksin. Son istasyonda ise 5. Haftadaki Acil Durum Fonu hesabına doğrudan aktarılacak kendi canlı borç planını oluşturacaksın.`,
     ],
     highlightInsertAfterIndex: 2,
     highlightBullets: [
       {
         prefix: 'Kötü Borç (Saf Kayıp):',
-        text: 'Tatil, anlık tüketim, kredi kartı asgari ödeme döngüsü veya gelir üretmeyen yüksek faizli taşıt kredisi gibi vadesi bittiğinde geride değerlenen hiçbir şey bırakmayan; ödenen her kuruş faiz ve verginin (×1,30) doğrudan zarara yazıldığı borçlardır.',
+        text: 'Tatil, kredi kartı asgari ödeme döngüsü veya gelir üretmeyen ve sürekli yakıt/bakım gideri çıkaran gereksiz araç yükseltmesi gibi vadesi bittiğinde elinde net zarar bırakan borçlardır.',
       },
       {
-        prefix: 'Gri Alan (Koşullu):',
-        text: 'Vade farksız taksitli alışverişler gibi faiz maliyeti sıfır görünse de alınan ürün değer üretmediği için doğrudan kazanç sayılmayan; üst üste binip yatırım payını erittiğinde kayba dönüşen borçlardır.',
+        prefix: 'Bilinçli Taksit / Arbitraj (Koşullu):',
+        text: 'Elinde nakit varken vade farksız taksit yapıp kalan parayı finansal enstrümanda değerlendirmek net kazanç üretebilir; ancak nakdin yoksa ve taksitler üst üste binip yatırım payını yutuyorsa kayba döner.',
       },
       {
         prefix: 'İyi Borç (Net Kazanç):',
-        text: 'Ödemeleri tamamlandığında geride borç maliyetinden daha değerli bir varlık (ör. enflasyon altı sabit faizli konut) ya da gelirini kalıcı olarak artıran bir beceri/iş ekipmanı bırakan ve bütçe sınırını aşmayan borçlardır.',
+        text: 'Ödemeleri bittiğinde borç maliyetinden daha değerli bir varlık (ör. enflasyon altı sabit faizli konut) veya gelirini kalıcı olarak artıran bir beceri/iş ekipmanı bırakan ve bütçe sınırını aşmayan borçlardır.',
       },
     ],
     blocks: undefined,

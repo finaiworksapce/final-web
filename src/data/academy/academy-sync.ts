@@ -93,6 +93,8 @@ export interface SavedWeek4DebtProfile {
   preferredPayoffStrategy: PayoffStrategy;
   /** Borçsuz kullanıcılar için onaylanan kırmızı çizgiler */
   acceptedRedLines: boolean;
+  /** 3 İstasyonlu Borç Stüdyosunda gezilen istasyonlar (örn. [1, 2, 3]) */
+  visitedStations?: number[];
   isCompleted: boolean;
 }
 
@@ -129,6 +131,60 @@ export interface PayoffSimulationResult {
   totalPaid: number;
   payoffOrder: string[];
   cappedAtMax: boolean;
+}
+
+export interface AmortizationMonthRow {
+  month: number;
+  payment: number;
+  principalPart: number;
+  interestPart: number;
+  taxPart: number;
+  remainingBalance: number;
+  remainingFutureInterestAndTax: number;
+}
+
+export interface AmortizationScheduleResult {
+  monthlyPayment: number;
+  effectiveMonthlyRatePct: number;
+  annualCompoundRatePct: number;
+  totalPaid: number;
+  totalInterest: number;
+  totalTax: number;
+  totalCostOverPrincipal: number;
+  /** İlk 6 ayda (veya vade < 6 ise tüm vadede) ödenen taksitlerin % kaçı faiz+vergiye gidiyor */
+  earlyInterestSharePct: number;
+  /** Erken kapatmanın toplam faiz+verginin en az %50'sini kurtardığı son ay */
+  bestEarlyCloseMonth: number;
+  rows: AmortizationMonthRow[];
+}
+
+export interface CheckoutArbitrageResult {
+  price: number;
+  installments: number;
+  monthlyInstallment: number;
+  /** Peşin ödemede indirim sonrası net çıkış */
+  cashNetOutflow: number;
+  /** Peşin indirimden sağlanan nakdin aynı vade sonunda likit getiride ulaştığı değer */
+  cashDiscountFutureValue: number;
+  /** Vade farksız taksit + kalan nakdi likit getiride değerlendirme sonucu vade sonunda cepte kalan net kazanç */
+  installmentNetGain: number;
+  /** Taksit + değerlendirmenin peşin + indirime göre net TL farkı (+ ise Taksit kazanır, - ise Peşin indirim kazanır) */
+  installmentAdvantageOverCash: number;
+  /** Satıcı en az bu oranda peşin indirim yapmıyorsa vade farksız taksit + değerlendirme matematiksel olarak daha kârlıdır */
+  breakEvenCashDiscountPct: number;
+  /** Kredi kartı asgari ödeme tuzağı karşılaştırması */
+  ccMinMonths: number;
+  ccMinTotalPaid: number;
+  ccMinTotalInterestAndTax: number;
+  ccMinCapped: boolean;
+  /** Ay bazlı taksit + likit değerlendirme nakit bakiyesi */
+  monthlyBalances: Array<{
+    month: number;
+    startingCash: number;
+    yieldEarned: number;
+    installmentPaid: number;
+    endingCash: number;
+  }>;
 }
 
 /** Türkiye'de bireysel kredilerde KKDF (%15) + BSMV (%15) efektif faiz çarpanı (TBB / Dr. Ferudun Kaya) */
@@ -575,6 +631,203 @@ export function calculateRealAnnualRate(
 }
 
 /**
+ * Eşit taksitli kredi (anüite) amortisman dökümü.
+ * Türkiye bireysel kredilerinde %15 KKDF + %15 BSMV (×1,30) ayrımını ve
+ * ilk aylardaki önden faiz yükleme etkisini ay ay hesaplar (TBB / Dr. Ferudun Kaya).
+ */
+export function calculateLoanAmortization(
+  principal: number,
+  months: number,
+  monthlyNominalRatePct: number,
+  includeTrTaxes = true
+): AmortizationScheduleResult {
+  const P = Math.max(0, Number(principal) || 0);
+  const N = Math.max(1, Math.min(120, Math.round(Number(months) || 1)));
+  const nomPct = Math.max(0, Number(monthlyNominalRatePct) || 0);
+  const effPct = calculateEffectiveMonthlyRate(nomPct, includeTrTaxes);
+  const rNom = nomPct / 100;
+  const rTax = includeTrTaxes ? rNom * (TR_DEBT_TAX_MULTIPLIER - 1) : 0;
+  const rEff = rNom + rTax;
+  const annualCompoundRatePct = calculateAnnualCompoundRate(effPct);
+
+  if (P === 0) {
+    return {
+      monthlyPayment: 0,
+      effectiveMonthlyRatePct: effPct,
+      annualCompoundRatePct,
+      totalPaid: 0,
+      totalInterest: 0,
+      totalTax: 0,
+      totalCostOverPrincipal: 0,
+      earlyInterestSharePct: 0,
+      bestEarlyCloseMonth: 1,
+      rows: [],
+    };
+  }
+
+  const payment =
+    rEff === 0 ? P / N : (P * rEff * Math.pow(1 + rEff, N)) / (Math.pow(1 + rEff, N) - 1);
+
+  const rawRows: Array<{
+    month: number;
+    payment: number;
+    principalPart: number;
+    interestPart: number;
+    taxPart: number;
+    remainingBalance: number;
+  }> = [];
+
+  let bal = P;
+  let totalInterest = 0;
+  let totalTax = 0;
+
+  for (let m = 1; m <= N; m++) {
+    const interestPart = bal * rNom;
+    const taxPart = bal * rTax;
+    const actualPay = m === N ? bal + interestPart + taxPart : payment;
+    const principalPart = Math.max(0, actualPay - interestPart - taxPart);
+    bal = Math.max(0, bal - principalPart);
+
+    totalInterest += interestPart;
+    totalTax += taxPart;
+
+    rawRows.push({
+      month: m,
+      payment: Math.round(actualPay),
+      principalPart: Math.round(principalPart),
+      interestPart: Math.round(interestPart),
+      taxPart: Math.round(taxPart),
+      remainingBalance: Math.round(bal),
+    });
+  }
+
+  // Her aydan sonra kalan gelecek faiz+vergi toplamı (erken kapatma kazancı)
+  let runningFutureCost = 0;
+  const rows: AmortizationMonthRow[] = new Array(rawRows.length);
+  for (let i = rawRows.length - 1; i >= 0; i--) {
+    rows[i] = {
+      ...rawRows[i],
+      remainingFutureInterestAndTax: Math.round(runningFutureCost),
+    };
+    runningFutureCost += rawRows[i].interestPart + rawRows[i].taxPart;
+  }
+
+  const totalCostOverPrincipal = Math.round(totalInterest + totalTax);
+  const earlyWindow = Math.min(6, N);
+  const earlyRows = rows.slice(0, earlyWindow);
+  const earlyPaymentsSum = earlyRows.reduce((s, x) => s + x.payment, 0);
+  const earlyCostSum = earlyRows.reduce((s, x) => s + x.interestPart + x.taxPart, 0);
+  const earlyInterestSharePct =
+    earlyPaymentsSum > 0 ? Math.round((earlyCostSum / earlyPaymentsSum) * 100) : 0;
+
+  // Toplam faiz+verginin en az %50'sini kurtarmaya izin veren son ay
+  let bestEarlyCloseMonth = 1;
+  if (totalCostOverPrincipal > 0) {
+    for (const row of rows) {
+      if (row.remainingFutureInterestAndTax >= totalCostOverPrincipal * 0.5) {
+        bestEarlyCloseMonth = row.month;
+      }
+    }
+  }
+
+  return {
+    monthlyPayment: Math.round(payment),
+    effectiveMonthlyRatePct: effPct,
+    annualCompoundRatePct,
+    totalPaid: Math.round(P + totalInterest + totalTax),
+    totalInterest: Math.round(totalInterest),
+    totalTax: Math.round(totalTax),
+    totalCostOverPrincipal,
+    earlyInterestSharePct,
+    bestEarlyCloseMonth,
+    rows,
+  };
+}
+
+/**
+ * Peşin Ödeme (% İndirim) vs. Vade Farksız Taksit + Kalan Nakdi Değerlendirme (Paranın Zaman Değeri Arbitrajı)
+ * + Kredi Kartı Asgari Ödeme Kıyaslaması.
+ * Kaynak: TBB / Dr. Ferudun Kaya (Bölüm 8.1.4 & 8.1.8) + Lusardi & Tufano (3. Borç Okuryazarlığı Sorusu).
+ */
+export function calculateCheckoutArbitrage(
+  price: number,
+  installments: number,
+  cashDiscountPct: number,
+  monthlyLiquidYieldPct: number,
+  ccMonthlyNominalRatePct = 4.5
+): CheckoutArbitrageResult {
+  const P = Math.max(1000, Number(price) || 1000);
+  const N = Math.max(2, Math.min(24, Math.round(Number(installments) || 6)));
+  const disc = Math.max(0, Math.min(50, Number(cashDiscountPct) || 0)) / 100;
+  const r = Math.max(0, Math.min(15, Number(monthlyLiquidYieldPct) || 0)) / 100;
+  const monthlyInstallment = P / N;
+
+  // 1. Vade Farksız Taksit + Kalan Nakdi Aylık Likit Enstrümanda Tutma (ay sonu ekstre ödemesi)
+  let cash = P;
+  const monthlyBalances: CheckoutArbitrageResult['monthlyBalances'] = [];
+  for (let m = 1; m <= N; m++) {
+    const startingCash = cash;
+    const yieldEarned = startingCash * r;
+    cash = startingCash + yieldEarned - monthlyInstallment;
+    monthlyBalances.push({
+      month: m,
+      startingCash: Math.round(startingCash),
+      yieldEarned: Math.round(yieldEarned),
+      installmentPaid: Math.round(monthlyInstallment),
+      endingCash: Math.round(cash),
+    });
+  }
+  const installmentNetGain = Math.round(cash);
+
+  // 2. Peşin Ödeme + İndirim (indirimle cepte kalan nakit aynı N ay boyunca likit getiride büyür)
+  const cashNetOutflow = Math.round(P * (1 - disc));
+  const cashDiscountFutureValue = Math.round(P * disc * Math.pow(1 + r, N));
+  const installmentAdvantageOverCash = installmentNetGain - cashDiscountFutureValue;
+
+  // 3. Kesin Başabaş Peşin İndirim Oranı (Bugünkü Değer Anüite Formülü)
+  const pvInstallments =
+    r === 0 ? P : monthlyInstallment * ((1 - Math.pow(1 + r, -N)) / r);
+  const breakEvenCashDiscountPct = Math.max(
+    0,
+    Math.round((1 - pvInstallments / P) * 1000) / 10
+  );
+
+  // 4. Kredi Kartı Asgari Ödeme Tuzağı (%20 asgari ödeme, ×1,30 TR vergili efektif faiz)
+  const ccEff = calculateEffectiveMonthlyRate(ccMonthlyNominalRatePct, true) / 100;
+  let ccBal = P;
+  let ccTotalPaid = 0;
+  let ccMonths = 0;
+  const CC_MAX_MONTHS = 72;
+  while (ccBal > 50 && ccMonths < CC_MAX_MONTHS) {
+    ccMonths += 1;
+    ccBal = ccBal * (1 + ccEff);
+    const minPay = Math.min(ccBal, Math.max(ccBal * 0.2, 500));
+    ccBal -= minPay;
+    ccTotalPaid += minPay;
+  }
+  const ccMinCapped = ccBal > 50;
+  if (ccMinCapped) {
+    ccTotalPaid += ccBal;
+  }
+
+  return {
+    price: Math.round(P),
+    installments: N,
+    monthlyInstallment: Math.round(monthlyInstallment),
+    cashNetOutflow,
+    cashDiscountFutureValue,
+    installmentNetGain,
+    installmentAdvantageOverCash,
+    breakEvenCashDiscountPct,
+    ccMinMonths: ccMonths,
+    ccMinTotalPaid: Math.round(ccTotalPaid),
+    ccMinTotalInterestAndTax: Math.max(0, Math.round(ccTotalPaid - P)),
+    ccMinCapped,
+    monthlyBalances,
+  };
+}
+
+/**
  * Çığ (Avalanche — en yüksek efektif faiz) veya Kartopu (Snowball — en küçük bakiye)
  * yöntemine göre aylık bileşik borç kapanış simülasyonu (McAllister 2018 / Gal & McShane 2012).
  */
@@ -723,6 +976,11 @@ export function loadSavedWeek4DebtProfile(
       ),
       preferredPayoffStrategy,
       acceptedRedLines: Boolean(parsed.acceptedRedLines),
+      visitedStations: Array.isArray(parsed.visitedStations)
+        ? parsed.visitedStations
+            .map((n: unknown) => Math.round(Number(n)))
+            .filter((n: number) => n >= 1 && n <= 3)
+        : undefined,
       isCompleted: Boolean(parsed.isCompleted),
     };
   };
@@ -755,6 +1013,9 @@ export function persistWeek4DebtProfile(
     version: 1,
     updatedAt: new Date().toISOString(),
     activeDebts: sanitizeActiveDebts(profile.activeDebts),
+    visitedStations: Array.isArray(profile.visitedStations)
+      ? Array.from(new Set(profile.visitedStations.filter((n) => n >= 1 && n <= 3))).sort()
+      : undefined,
     preferredPayoffStrategy: profile.hasActiveDebt
       ? profile.preferredPayoffStrategy === 'debt_free'
         ? 'avalanche'
@@ -790,6 +1051,7 @@ export function persistWeek4DebtProfile(
         safeDebtCeilingPct: cleanProfile.safeDebtCeilingPct,
         preferredPayoffStrategy: cleanProfile.preferredPayoffStrategy,
         acceptedRedLines: cleanProfile.acceptedRedLines,
+        visitedStations: cleanProfile.visitedStations,
         isCompleted: cleanProfile.isCompleted,
       };
       supabase.auth
@@ -1032,7 +1294,7 @@ export function getAcademyProgressSnapshot(
     p3 = 50;
   }
 
-  // Hafta 4 (1-4) — Canlı Borç Profili & Röntgen İlerlemesi
+  // Hafta 4 (1-4) — 3 İstasyonlu Borç Stüdyosu İlerlemesi
   const savedW4 = loadSavedWeek4DebtProfile(userId, meta);
   const l4Done =
     readScopedStorage(LESSON_4_DONE_KEY, userId) === 'true' ||
@@ -1041,8 +1303,11 @@ export function getAcademyProgressSnapshot(
     savedW4?.isCompleted === true;
   let p4 = l4Done ? 100 : 0;
   if (!l4Done && savedW4) {
+    const visitedCount = Array.isArray(savedW4.visitedStations) ? savedW4.visitedStations.length : 0;
     const answeredCount = Object.keys(savedW4.cardChoices || {}).length;
-    if (answeredCount > 0) {
+    if (visitedCount > 0) {
+      p4 = visitedCount >= 3 ? 90 : Math.round((visitedCount / 3) * 90);
+    } else if (answeredCount > 0) {
       p4 = Math.min(90, Math.max(15, Math.round((answeredCount / 6) * 85)));
     }
   }
