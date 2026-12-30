@@ -1,51 +1,52 @@
 /**
  * FinAi Merkezi Daire / Donut Grafik Renk Paleti
- * Tüm daire grafiklerinde birbirinden net ayrışan ana renkler kullanılır.
+ * Doygunluğu dengelenmiş seçkin ana renklerden (mavi, kırmızı, sarı)
+ * kademeli olarak ara renklere (yeşil, amber, mor, petrol, indigo, mürdüm) geçer.
  */
 
 export const FINAI_PIE_COLORS: readonly string[] = [
-  "#2563EB", // Mavi
-  "#DC2626", // Kırmızı
-  "#EAB308", // Sarı
-  "#16A34A", // Yeşil
-  "#EA580C", // Turuncu
-  "#7C3AED", // Mor
-  "#0891B2", // Turkuaz
-  "#DB2777", // Pembe
-  "#475569", // Gri (Diğer)
-  "#0F766E", // Koyu Yeşil
+  "#1B3B8C", // Ana Renk: Derin Safir Mavi
+  "#9E2A3B", // Ana Renk: Yakut / Bordo Kırmızı
+  "#C69738", // Ana Renk: Sıcak Altın Sarısı
+  "#1F6E58", // Ara Renk: Zümrüt Yeşili
+  "#C2652E", // Ara Renk: Yanık Amber / Turuncu
+  "#5B3E8E", // Ara Renk: Kraliyet Moru
+  "#1C6E7D", // Ara Renk: Derin Petrol / Turkuaz
+  "#3F5AA8", // Ara Renk: Çelik İndigo
+  "#8C3B66", // Ara Renk: Mürdüm / Koyu Gül
+  "#52627A", // Nötr: Kurumsal Arduvaz (Diğer)
 ];
 
 export const FINAI_PIE_COLORS_DARK: readonly string[] = [
-  "#3B82F6", // Mavi
-  "#EF4444", // Kırmızı
-  "#FACC15", // Sarı
-  "#22C55E", // Yeşil
-  "#F97316", // Turuncu
-  "#8B5CF6", // Mor
-  "#06B6D4", // Turkuaz
-  "#EC4899", // Pembe
-  "#94A3B8", // Gri (Diğer)
-  "#14B8A6", // Koyu Yeşil
+  "#476CD4", // Ana Renk: Safir Mavi (Dark)
+  "#C94C5F", // Ana Renk: Yakut Kırmızı (Dark)
+  "#DFB354", // Ana Renk: Altın Sarısı (Dark)
+  "#379B7E", // Ara Renk: Zümrüt Yeşili (Dark)
+  "#DF8248", // Ara Renk: Amber / Turuncu (Dark)
+  "#8668BA", // Ara Renk: Kraliyet Moru (Dark)
+  "#3B99AA", // Ara Renk: Petrol / Turkuaz (Dark)
+  "#6680CF", // Ara Renk: Çelik İndigo (Dark)
+  "#B55E8B", // Ara Renk: Mürdüm (Dark)
+  "#7C8FA8", // Nötr: Arduvaz (Dark)
 ];
 
 /**
  * Varlık sınıfı bazlı anlamlı sabit renk eşleştirmesi
  */
 export const ASSET_CLASS_COLORS: Record<string, string> = {
-  STOCK: "#2563EB", // Mavi (Hisse)
-  GOLD: "#EAB308",  // Sarı (Altın)
-  CASH: "#16A34A",  // Yeşil (Nakit)
-  FUND: "#7C3AED",  // Mor (Fon)
-  CRYPTO: "#EA580C", // Turuncu (Kripto)
+  STOCK: "#1B3B8C", // Derin Safir Mavi (Hisse)
+  GOLD: "#C69738",  // Sıcak Altın Sarısı (Altın)
+  CASH: "#1F6E58",  // Zümrüt Yeşili (Nakit)
+  FUND: "#5B3E8E",  // Kraliyet Moru (Fon)
+  CRYPTO: "#C2652E", // Yanık Amber / Turuncu (Kripto)
 };
 
 export const ASSET_CLASS_COLORS_DARK: Record<string, string> = {
-  STOCK: "#3B82F6",
-  GOLD: "#FACC15",
-  CASH: "#22C55E",
-  FUND: "#8B5CF6",
-  CRYPTO: "#F97316",
+  STOCK: "#476CD4",
+  GOLD: "#DFB354",
+  CASH: "#379B7E",
+  FUND: "#8668BA",
+  CRYPTO: "#DF8248",
 };
 
 export function getPieColor(index: number, isDark = false): string {
