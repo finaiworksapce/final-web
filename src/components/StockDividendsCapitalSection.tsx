@@ -370,7 +370,7 @@ export default function StockDividendsCapitalSection({
                   setShowAllCapital(false);
                 }}
                 className={cn(
-                  "px-3 py-1 rounded-lg transition-colors cursor-pointer",
+                  "px-3 py-2 md:py-1 rounded-lg transition-colors cursor-pointer",
                   capitalFilter === f.id
                     ? "bg-[#0E1E38] text-white font-medium"
                     : "text-slate-600 dark:text-slate-300 hover:text-[#0E1E38]"

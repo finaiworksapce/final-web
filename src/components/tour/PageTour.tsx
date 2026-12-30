@@ -741,7 +741,7 @@ export function PageTour({
           id={triggerId || `finai-${pageKey}-tour-trigger`}
           type="button"
           onClick={handleStart}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-slate-200/80 dark:border-white/15 text-xs font-semibold text-[#040989] dark:text-white shadow-2xs hover:shadow-xs transition-colors duration-150 cursor-pointer shrink-0 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-2 md:py-1.5 rounded-xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-slate-200/80 dark:border-white/15 text-xs font-semibold text-[#040989] dark:text-white shadow-2xs hover:shadow-xs transition-colors duration-150 cursor-pointer shrink-0 ${className}`}
           title="Sayfa Rehberini Başlat"
         >
           <Compass className="w-3.5 h-3.5 text-[#004BFA] dark:text-[#5B80FF]" />

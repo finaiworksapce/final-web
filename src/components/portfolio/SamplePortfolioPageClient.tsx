@@ -420,7 +420,7 @@ export default function SamplePortfolioPage() {
           </div>
           <div className="text-right text-xs text-slate-600">
             <p className="font-semibold">{displayName || "Misafir Yatırımcı"}</p>
-            <p className="text-[10px] text-slate-400">{new Date().toLocaleDateString('tr-TR')}</p>
+            <p className="text-[11px] text-slate-400" suppressHydrationWarning>{new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}</p>
           </div>
         </div>
 

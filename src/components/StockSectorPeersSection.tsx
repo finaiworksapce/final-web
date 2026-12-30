@@ -663,52 +663,52 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                 <th className="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-slate-50 dark:bg-[#0F1936] min-w-[115px] max-w-[130px] sm:min-w-[170px] sm:max-w-none border-r border-slate-200/60 dark:border-slate-800">
                   Hisse
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("price")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>Fiyat / Günlük</span>
                     {renderSortIcon("price")}
                   </button>
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("marketCap")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>Piyasa Değeri</span>
                     {renderSortIcon("marketCap")}
                   </button>
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("pe")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>F/K</span>
                     {renderSortIcon("pe")}
                   </button>
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("pb")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>PD/DD</span>
                     {renderSortIcon("pb")}
                   </button>
                 </th>
                 {!isFin && (
-                  <th className="py-3 px-3 text-right whitespace-nowrap">
+                  <th className="py-1.5 px-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("evToEBITDA")}
-                      className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                     >
                       <span>FD/FAVÖK</span>
                       {renderSortIcon("evToEBITDA")}
@@ -716,43 +716,43 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                   </th>
                 )}
                 {!isFin && (
-                  <th className="py-3 px-3 text-right whitespace-nowrap">
+                  <th className="py-1.5 px-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("grossMargin")}
-                      className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                     >
                       <span>Brüt Marj</span>
                       {renderSortIcon("grossMargin")}
                     </button>
                   </th>
                 )}
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("netMargin")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>Net Marj</span>
                     {renderSortIcon("netMargin")}
                   </button>
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-1.5 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => handleSort("roe")}
-                    className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                   >
                     <span>ROE</span>
                     {renderSortIcon("roe")}
                   </button>
                 </th>
                 {!isFin && (
-                  <th className="py-3 px-3 text-right whitespace-nowrap">
+                  <th className="py-1.5 px-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("netDebtToEBITDA")}
-                      className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                     >
                       <span>Net Borç/FAVÖK</span>
                       {renderSortIcon("netDebtToEBITDA")}
@@ -760,11 +760,11 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                   </th>
                 )}
                 {!isFin && (
-                  <th className="py-3 px-3 text-right whitespace-nowrap">
+                  <th className="py-1.5 px-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("currentRatio")}
-                      className="inline-flex items-center gap-1 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 py-2 hover:text-[#0E1E38] dark:hover:text-white cursor-pointer"
                     >
                       <span>Cari Oran</span>
                       {renderSortIcon("currentRatio")}
@@ -1316,7 +1316,7 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                       style={{ top: `${scatterModel.medYPct}%` }}
                       className="absolute left-0 right-0 border-t border-dashed border-slate-300 dark:border-slate-700 pointer-events-none"
                     >
-                      <span className="absolute right-2 -top-4 text-[9px] text-slate-400 tabular-nums">
+                      <span className="absolute right-2 -top-4 text-[11px] text-slate-400 tabular-nums">
                         Medyan {formatPercent(scatterModel.medY)}
                       </span>
                     </div>
@@ -1332,12 +1332,16 @@ export default function StockSectorPeersSection({ symbol: rawSymbol }: StockSect
                       <Link
                         key={pt.peer.symbol}
                         href={`${baseHref}/${pt.peer.symbol}`}
+                        aria-label={`${pt.peer.symbol} (${pt.peer.name}) hisse detayına git`}
                         onMouseEnter={() =>
+                          setHoveredDot({ peer: pt.peer, xPct: pt.xPct, yPct: pt.yPct })
+                        }
+                        onFocus={() =>
                           setHoveredDot({ peer: pt.peer, xPct: pt.xPct, yPct: pt.yPct })
                         }
                         style={{ left: `${pt.xPct}%`, top: `${pt.yPct}%` }}
                         className={cn(
-                          "absolute -translate-x-1/2 -translate-y-1/2 transition-transform",
+                          "absolute -translate-x-1/2 -translate-y-1/2 p-2.5 flex items-center justify-center transition-transform",
                           isCurrent ? "z-30" : isRival ? "z-20" : isHovered ? "z-30" : "z-10"
                         )}
                       >

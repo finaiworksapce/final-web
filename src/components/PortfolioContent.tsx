@@ -2316,14 +2316,17 @@ export default function PortfolioPage() {
                                     return (
                                         <div 
                                             key={asset.symbol} 
+                                            tabIndex={0}
+                                            role="button"
+                                            aria-label={`${asset.symbol}: ${formatCurrency(asset.marketVal)}, ${profitPct > 0 ? '+' : ''}${profitPct.toFixed(1)}%`}
                                             style={{ width: `${weight}%` }}
-                                            className={cn("h-full flex flex-col items-center justify-center text-white transition-all duration-300 hover:brightness-110 relative group cursor-pointer rounded-lg", color)}
+                                            className={cn("h-full flex flex-col items-center justify-center text-white transition-all duration-300 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-white/70 relative group cursor-pointer rounded-lg", color)}
                                         >
                                             <span className="font-bold text-xs truncate w-full text-center px-1 drop-shadow-md">{asset.symbol}</span>
-                                            <span className="text-[10px] font-medium opacity-90 truncate w-full text-center drop-shadow-sm">{profitPct > 0 ? '+' : ''}{profitPct.toFixed(1)}%</span>
+                                            <span className="text-[11px] font-medium opacity-90 truncate w-full text-center drop-shadow-sm">{profitPct > 0 ? '+' : ''}{profitPct.toFixed(1)}%</span>
                                             
                                             {/* Tooltip */}
-                                            <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-xl">
+                                            <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-xl">
                                                 {formatCurrency(asset.marketVal)}
                                                 <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800" />
                                             </div>

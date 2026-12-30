@@ -176,21 +176,27 @@ const SimilarityGalaxy = ({ selectedSymbol, pairs }: { selectedSymbol: string | 
                             transition={{ delay: i * 0.05, type: "spring", stiffness: 100 }}
                             className="absolute z-20 group"
                         >
-                            <div className={cn("w-3.5 h-3.5 rounded-full border-2 border-white shadow-lg relative cursor-help", color)}>
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-30 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <div className="bg-slate-900 text-white rounded-lg px-2.5 py-1 text-[9px] font-bold whitespace-nowrap shadow-xl">
-                                        {clean(p.target)}: {p.value.toFixed(2)}
+                            <button
+                                type="button"
+                                aria-label={`${clean(p.target)} korelasyon: ${p.value.toFixed(2)}`}
+                                className="p-2 -m-2 flex items-center justify-center focus:outline-none cursor-pointer"
+                            >
+                                <div className={cn("w-3.5 h-3.5 rounded-full border-2 border-white shadow-lg relative", color)}>
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block group-focus-within:block z-30 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none">
+                                        <div className="bg-slate-900 text-white rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shadow-xl">
+                                            {clean(p.target)}: {p.value.toFixed(2)}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </button>
                         </motion.div>
                     );
                 })}
             </div>
 
-            <div className="absolute bottom-8 right-8 flex flex-col gap-1.5 p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-500" /> <span className="text-[8px] text-slate-500 uppercase font-normal tracking-tighter">İç Çember: Yüksek Risk</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> <span className="text-[8px] text-slate-500 uppercase font-normal tracking-tighter">Dış Çember: Optimal</span></div>
+            <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8 flex flex-col gap-1.5 p-2.5 sm:p-3 rounded-xl border border-slate-100 bg-slate-50/80">
+                <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-500" /> <span className="text-[11px] text-slate-600 uppercase font-normal tracking-tight">İç Çember: Yüksek Risk</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> <span className="text-[11px] text-slate-600 uppercase font-normal tracking-tight">Dış Çember: Optimal</span></div>
             </div>
         </div>
     );
@@ -333,7 +339,7 @@ export default function CorrelationAnalysisPage() {
 
     if (!isDataLoaded || loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+            <div className="min-h-dvh flex flex-col items-center justify-center bg-white">
                 <div className="text-center">
                     <Loader2 className="w-10 h-10 text-slate-800 animate-spin mx-auto mb-6" />
                     <h2 className="text-lg font-bold text-[#0E1E38] mb-2">Finansal Analiz Motoru</h2>
@@ -345,7 +351,7 @@ export default function CorrelationAnalysisPage() {
 
     if (error) {
         return (
-            <div className="min-h-screen p-8 bg-slate-50 flex flex-col items-center justify-center text-center">
+            <div className="min-h-dvh p-8 bg-slate-50 flex flex-col items-center justify-center text-center">
                 <AlertTriangle className="w-12 h-12 text-rose-500 mb-6" />
                 <h2 className="text-2xl font-bold text-[#0E1E38] mb-2">Analiz Hatası</h2>
                 <p className="text-slate-500 max-w-md mb-8">{error}</p>
@@ -355,7 +361,7 @@ export default function CorrelationAnalysisPage() {
     }
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] p-6 md:p-10 font-sans text-[#0E1E38]">
+        <div className="min-h-dvh bg-[#f8fafc] p-6 md:p-10 font-sans text-[#0E1E38]">
             <div className="max-w-7xl mx-auto">
                 <div className="flex items-center justify-between mb-10">
                     <div className="flex items-center gap-4">

@@ -91,7 +91,7 @@ export default function PublicSeoNavbar({
         {/* Sol: FinAI Logo */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+          className="flex items-center gap-2.5 py-2 md:py-0 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
           aria-label="FinAI Ana Sayfa"
         >
           <Image

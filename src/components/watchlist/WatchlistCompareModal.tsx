@@ -360,7 +360,101 @@ export function WatchlistCompareModal({
 
         {/* Body */}
         <div className="flex-1 overflow-auto p-3 sm:p-5">
-          <div className="overflow-x-auto">
+          {/* Mobil Karşılaştırma Kartları (Yatay Taşma Yok) */}
+          <div className="md:hidden space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              {candidates.map((c, idx) => (
+                <div
+                  key={`m-head-${c.item.symbol}`}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-2.5 space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <StockLogo symbol={c.item.symbol} className="w-7 h-7 ring-1 ring-slate-200 shrink-0" />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/varlik/${c.item.symbol}`}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#040989] dark:text-white hover:text-[#004BFA]"
+                      >
+                        {c.item.symbol}
+                        <ExternalLink className="w-3 h-3 opacity-60" />
+                      </Link>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {c.quote?.sector || 'BIST'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#D6E4FF]/60 text-[#040989] dark:bg-[#004BFA]/20 dark:text-[#D6E4FF]">
+                    <Trophy className="w-3 h-3 text-amber-500" />
+                    {winCounts[idx]} Metrikte Önde
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              {rows.map((row) => {
+                const winnerIdx = getWinnerIdx(row);
+                return (
+                  <div
+                    key={`m-row-${row.label}`}
+                    className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0B1228] p-3 space-y-2"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold text-[#040989] dark:text-slate-200">
+                        {row.label}
+                      </div>
+                      {row.helper && (
+                        <div className="text-[11px] text-slate-400">{row.helper}</div>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {candidates.map((c, idx) => {
+                        const isWinner = winnerIdx === idx;
+                        return (
+                          <div
+                            key={`m-cell-${row.label}-${c.item.symbol}`}
+                            className={cn(
+                              'rounded-lg px-2.5 py-2 border text-xs',
+                              isWinner
+                                ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200/80 dark:border-emerald-500/30'
+                                : 'bg-slate-50/50 dark:bg-slate-900/40 border-slate-100 dark:border-slate-800'
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
+                              <span className="font-semibold">{c.item.symbol}</span>
+                              {isWinner && <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />}
+                            </div>
+                            <div className="font-medium text-slate-800 dark:text-slate-100">
+                              {row.format(c)}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {candidates.map((c) => (
+                <button
+                  key={`m-buy-${c.item.symbol}`}
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onBuyClick(c);
+                  }}
+                  className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#004BFA] hover:bg-[#040989] text-white text-xs font-semibold transition-colors shadow-xs"
+                >
+                  {c.item.symbol} Portföye Al
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Masaüstü Tablo Görünümü */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full border-collapse min-w-[540px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800">

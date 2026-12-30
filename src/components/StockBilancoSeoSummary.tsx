@@ -77,7 +77,64 @@ export default function StockBilancoSeoSummary({
 
       {/* SEMANTİK SSR HTML TABLO (SON 4 ÇEYREK + YILLIK DEĞİŞİM) */}
       {summary.metrics.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/[0.04] backdrop-blur-sm">
+        <>
+          {/* Mobil Kart Görünümü (Yatay Kaydırma Yok) */}
+          <div className="md:hidden space-y-2.5">
+            {summary.metrics.map((m) => {
+              const isPos = m.yoyChangePct !== null && m.yoyChangePct > 0;
+              const isNeg = m.yoyChangePct !== null && m.yoyChangePct < 0;
+
+              return (
+                <div
+                  key={`m-${m.key}`}
+                  className="rounded-2xl border border-white/15 bg-white/[0.06] p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-bold text-white leading-snug">
+                      {m.label}
+                    </span>
+                    {m.yoyChangePct !== null && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 tabular-nums ${
+                          isPos
+                            ? "text-emerald-300"
+                            : isNeg
+                            ? "text-rose-300"
+                            : "text-blue-100"
+                        }`}
+                      >
+                        {isPos && <TrendingUp className="w-3 h-3" />}
+                        {isNeg && <TrendingDown className="w-3 h-3" />}
+                        {formatSignedPct(m.yoyChangePct)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                    {summary.recentPeriods.map((period, colIdx) => {
+                      const val = m.values[colIdx];
+                      return (
+                        <div key={`m-${m.key}-${period}`} className="flex flex-col">
+                          <span className="text-[11px] text-blue-200/75 tabular-nums">
+                            {formatPeriodShort(period)}
+                          </span>
+                          <span
+                            className={`text-xs tabular-nums ${
+                              colIdx === 0 ? "font-bold text-white" : "font-medium text-blue-100/85"
+                            } ${typeof val === "number" && val < 0 ? "text-rose-300" : ""}`}
+                          >
+                            {formatCompactTry(val, summary.paraBirimi)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Masaüstü Tablo Görünümü */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/15 bg-white/[0.04] backdrop-blur-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-white/10 border-b border-white/15 text-[11px] font-semibold text-blue-100">
@@ -150,6 +207,7 @@ export default function StockBilancoSeoSummary({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

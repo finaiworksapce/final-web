@@ -58,7 +58,7 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f4f7fa] p-4 font-sans">
+    <div className="min-h-dvh flex items-center justify-center bg-[#f4f7fa] p-4 font-sans">
       {/* Arka Plan Efektleri */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-blue-400/10 blur-[120px]" />
@@ -106,7 +106,8 @@ function ResetPasswordContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-4 flex items-center text-slate-400 hover:text-blue-600 transition-colors"
+                  aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
+                  className="absolute inset-y-0 right-1 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-blue-600 transition-colors"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -143,7 +144,7 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#f4f7fa]">Yükleniyor...</div>}>
+    <Suspense fallback={<div className="min-h-dvh flex items-center justify-center bg-[#f4f7fa]">Yükleniyor...</div>}>
       <ResetPasswordContent />
     </Suspense>
   );

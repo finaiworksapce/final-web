@@ -1333,8 +1333,8 @@ export function WatchlistPageClient() {
                     </div>
                   ) : (
                     <>
-                      {/* DESKTOP TABLE (>700px) — Full-Viewport, Kutusuz */}
-                      <div className="hidden sm:block overflow-x-auto">
+                      {/* DESKTOP TABLE (>=768px) — Full-Viewport, Kutusuz */}
+                      <div className="hidden md:block overflow-x-auto">
                         <table className="w-full border-collapse">
                           <thead>
                             <tr className="border-y border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -1615,7 +1615,7 @@ export function WatchlistPageClient() {
                       </div>
 
                       {/* MOBILE SINGLE-COLUMN LIST (0px – 700px, zero horizontal overflow) */}
-                      <div className="sm:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
                         {filteredRows.map((row, rowIdx) => {
                           const {
                             item,

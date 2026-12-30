@@ -262,7 +262,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#0E1E38] uppercase tracking-wider transition-colors group mb-8"
+            className="inline-flex items-center gap-2 py-2.5 -my-2 text-xs font-semibold text-slate-400 hover:text-[#0E1E38] uppercase tracking-wider transition-colors group mb-8"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             <span>Ana Sayfaya Dön</span>
@@ -461,7 +461,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                        className="absolute inset-y-0 right-0.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -512,7 +512,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                           aria-label={showConfirmPassword ? "Şifre tekrarını gizle" : "Şifre tekrarını göster"}
-                          className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                          className="absolute inset-y-0 right-0.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                         >
                           {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -542,7 +542,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 {/* Beni Hatırla & Şifremi Unuttum (Giriş Modu) */}
                 {isLoginMode && (
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 py-2 cursor-pointer">
                       <input
                         type="checkbox"
                         name="rememberMe"
@@ -553,7 +553,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                     <button
                       type="button"
                       onClick={(e) => { e.preventDefault(); onResetPassword?.(); }}
-                      className="text-[#004BFA] font-medium hover:underline"
+                      className="text-[#004BFA] font-medium hover:underline py-2 px-1"
                     >
                       Şifremi unuttum
                     </button>
@@ -578,7 +578,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onToggleMode?.()}
-                  className="text-[#004BFA] font-semibold hover:underline ml-1.5"
+                  className="text-[#004BFA] font-semibold hover:underline ml-1.5 py-2 px-1 inline-block"
                 >
                   {isLoginMode ? "Ücretsiz Hesap Oluştur" : "Giriş Yap"}
                 </button>

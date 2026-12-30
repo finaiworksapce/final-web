@@ -57,7 +57,7 @@ export function TubelightNavbar({ items, className }: NavBarProps) {
               <span className="hidden md:inline whitespace-nowrap">{item.name}</span>
               <span className="md:hidden flex flex-col items-center gap-0.5">
                 <Icon size={17} strokeWidth={2.2} />
-                <span className="text-[9px] leading-none whitespace-nowrap">{item.shortName || item.name}</span>
+                <span className="text-[11px] leading-none whitespace-nowrap">{item.shortName || item.name}</span>
               </span>
               
               {isActive && (

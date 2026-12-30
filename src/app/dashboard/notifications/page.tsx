@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useWebPush } from '@/lib/useWebPush';
+import { IosPwaPushBanner } from '@/components/notifications/IosPwaPushBanner';
 import { ECONOMIC_CALENDAR_CATALOG } from '@/lib/calendar-catalog';
 import { PageTour, type PageTourStep } from '@/components/tour/PageTour';
 
@@ -30,7 +31,14 @@ const NOTIFICATIONS_TOUR_STEPS: PageTourStep[] = [
 ];
 
 export default function NotificationsPage() {
-    const { permissionStatus, registerAndSubscribe, toggleFollowIndicator } = useWebPush();
+    const {
+        permissionStatus,
+        isSupported,
+        needsIosHomeScreen,
+        activeProvider,
+        registerAndSubscribe,
+        toggleFollowIndicator
+    } = useWebPush();
     const [activeTab, setActiveTab] = useState<'notifications' | 'followed' | 'settings'>('notifications');
 
     // Real Notification Logs History
@@ -210,7 +218,7 @@ export default function NotificationsPage() {
     };
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-[#02041A] text-[#0E1E38] dark:text-[#F5F7FA] w-full mx-auto p-4 sm:p-6 md:p-8 max-w-5xl">
+        <div className="flex flex-col min-h-[calc(100dvh-4rem)] bg-slate-50 dark:bg-[#02041A] text-[#0E1E38] dark:text-[#F5F7FA] w-full mx-auto p-4 sm:p-6 md:p-8 max-w-5xl">
             {/* Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                 <div>
@@ -255,6 +263,14 @@ export default function NotificationsPage() {
                 </div>
                 </div>
             </div>
+
+            <IosPwaPushBanner
+                permissionStatus={permissionStatus}
+                isSupported={isSupported}
+                needsIosHomeScreen={needsIosHomeScreen}
+                activeProvider={activeProvider}
+                onEnablePush={registerAndSubscribe}
+            />
 
             <div id="finai-notifications-content">
             {/* TAB 1: BİLDİRİM GEÇMİŞİ */}

@@ -136,7 +136,7 @@ export default function EconomicEventDetailPage() {
 
     if (loading) {
         return (
-            <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-[#02041A] items-center justify-center text-[#0E1E38] dark:text-[#F5F7FA]">
+            <div className="flex flex-col min-h-dvh bg-slate-50 dark:bg-[#02041A] items-center justify-center text-[#0E1E38] dark:text-[#F5F7FA]">
                 <div className="w-10 h-10 rounded-full border-4 border-[#78B8F5] border-t-transparent animate-spin mb-3" />
                 <span className="text-xs font-normal uppercase tracking-wider">Gösterge Analizi Yükleniyor...</span>
             </div>
@@ -145,7 +145,7 @@ export default function EconomicEventDetailPage() {
 
     if (!event) {
         return (
-            <div className="flex flex-col min-h-screen bg-slate-50 items-center justify-center p-6 text-[#0E1E38]">
+            <div className="flex flex-col min-h-dvh bg-slate-50 items-center justify-center p-6 text-[#0E1E38]">
                 <h2 className="text-xl font-normal mb-2">Gösterge Bulunamadı</h2>
                 <p className="text-xs text-slate-500 mb-6">İstenen ekonomik veri detayına ve analiz geçmişine ulaşılamadı.</p>
                 <Link href="/dashboard/calendar?type=economic" className="px-5 py-2.5 rounded-xl bg-[#0E1E38] text-white font-bold text-xs">
@@ -200,7 +200,7 @@ export default function EconomicEventDetailPage() {
     }
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-4rem)] bg-slate-50 text-[#0E1E38] w-full mx-auto relative overflow-hidden">
+        <div className="flex flex-col min-h-[calc(100dvh-4rem)] bg-slate-50 text-[#0E1E38] w-full mx-auto relative overflow-hidden">
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 relative z-10 mb-20">
                 {/* Navigation Top Bar */}
                 <div className="flex items-center justify-between">

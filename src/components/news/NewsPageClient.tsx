@@ -379,16 +379,20 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
 
                                     {/* Pagination Controls */}
                                     {totalPages > 1 && (
-                                        <div className="flex items-center justify-center gap-1.5 pt-4 border-t border-slate-200/60">
+                                        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-4 border-t border-slate-200/60">
                                             <button
                                                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                                 disabled={currentPage === 1}
-                                                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center gap-1 text-xs cursor-pointer shadow-2xs"
+                                                className="px-3 py-2 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center gap-1 text-xs cursor-pointer shadow-2xs"
                                             >
                                                 <ChevronLeft className="w-3.5 h-3.5" /> Önceki
                                             </button>
 
-                                            <div className="flex items-center gap-1">
+                                            <span className="sm:hidden px-3 py-2 text-xs font-semibold text-slate-600 font-numbers">
+                                                {currentPage} / {totalPages}
+                                            </span>
+
+                                            <div className="hidden sm:flex flex-wrap items-center justify-center gap-1">
                                                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
                                                     <button
                                                         key={pageNum}
@@ -407,7 +411,7 @@ function NewsContent({ initialNews = [] }: { initialNews?: EnrichedNewsItem[] })
                                             <button
                                                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                                 disabled={currentPage === totalPages}
-                                                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center gap-1 text-xs cursor-pointer shadow-2xs"
+                                                className="px-3 py-2 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center gap-1 text-xs cursor-pointer shadow-2xs"
                                             >
                                                 Sonraki <ChevronRight className="w-3.5 h-3.5" />
                                             </button>

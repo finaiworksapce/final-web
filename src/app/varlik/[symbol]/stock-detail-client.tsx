@@ -808,11 +808,17 @@ export default function StockDetailClient({
     }
   }, []);
 
-  // Fetch stock detail & chart data with AbortController
+  // Fetch stock detail & chart data with AbortController + 1 automatic retry on transient 502/503/504
   const fetchStockData = async (tf: string, isQuiet: boolean = false, signal?: AbortSignal) => {
     if (!isQuiet) setLoading(true);
     try {
-      const res = await fetch(`/api/bist/stock?symbol=${symbol}&timeframe=${tf}`, { signal });
+      let res = await fetch(`/api/bist/stock?symbol=${symbol}&timeframe=${tf}`, { signal });
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && !signal?.aborted) {
+        await new Promise((r) => setTimeout(r, 700));
+        if (!signal?.aborted) {
+          res = await fetch(`/api/bist/stock?symbol=${symbol}&timeframe=${tf}`, { signal });
+        }
+      }
       if (res.ok) {
         const data = await res.json();
         setStockData(data);

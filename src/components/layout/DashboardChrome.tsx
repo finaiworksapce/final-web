@@ -344,7 +344,7 @@ export function DashboardChrome({
   if (requireAuth) {
     if (shouldRedirectToLogin) {
       return (
-        <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="min-h-dvh bg-white flex items-center justify-center">
           <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#040989]"></div>
         </div>
       );
@@ -357,7 +357,7 @@ export function DashboardChrome({
         (isAuthenticated === true && !isDataLoaded))
     ) {
       return (
-        <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="min-h-dvh bg-white flex items-center justify-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
         </div>
       );
@@ -557,8 +557,8 @@ export function DashboardChrome({
   ];
 
   return (
-    <div className="min-h-screen flex relative selection:bg-blue-500/30 font-sans bg-[#F5F7FA] dark:bg-[#02041A] overflow-x-clip">
-      <div className="relative z-10 w-full flex mx-auto max-w-[2560px] overflow-x-clip min-h-screen">
+    <div className="min-h-dvh flex relative selection:bg-blue-500/30 font-sans bg-[#F5F7FA] dark:bg-[#02041A] overflow-x-clip">
+      <div className="relative z-10 w-full flex mx-auto max-w-[2560px] overflow-x-clip min-h-dvh">
         <div className="flex-1 flex bg-transparent min-w-0">
           <div
             className="hidden md:block w-24 shrink-0 pointer-events-none"

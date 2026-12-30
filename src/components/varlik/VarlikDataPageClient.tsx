@@ -1005,7 +1005,7 @@ export default function AssetsPage({
                             <button
                                 onClick={() => setActiveTopTab('gainers')}
                                 className={cn(
-                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    "text-xs py-2 md:py-0 md:pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'gainers' 
                                         ? "border-white text-white font-bold" 
                                         : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
@@ -1017,7 +1017,7 @@ export default function AssetsPage({
                             <button
                                 onClick={() => setActiveTopTab('losers')}
                                 className={cn(
-                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    "text-xs py-2 md:py-0 md:pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'losers' 
                                         ? "border-white text-white font-bold" 
                                         : "border-transparent text-slate-400 hover:text-slate-200 font-medium"
@@ -1029,7 +1029,7 @@ export default function AssetsPage({
                             <button
                                 onClick={() => setActiveTopTab('volume')}
                                 className={cn(
-                                    "text-xs pb-1 transition-all flex items-center gap-1.5 border-b-2",
+                                    "text-xs py-2 md:py-0 md:pb-1 transition-all flex items-center gap-1.5 border-b-2",
                                     activeTopTab === 'volume' 
                                         ? "border-white text-white font-bold" 
                                         : "border-transparent text-slate-400 hover:text-slate-200 font-medium"

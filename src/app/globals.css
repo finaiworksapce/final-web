@@ -611,5 +611,13 @@ img, svg, video, canvas, audio, iframe, embed, object {
     backdrop-filter: blur(4px) !important;
     -webkit-backdrop-filter: blur(4px) !important;
   }
+
+  /* Mobil okunabilirlik tabanı: 8px-10px mikro yazıları telefonlarda en az 11px yap */
+  .text-\[8px\],
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
 }
 

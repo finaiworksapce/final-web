@@ -19,7 +19,7 @@ export default function Footer() {
 
                     <div>
                         <h3 className="font-bold mb-4 text-white">Piyasalar & Takvim</h3>
-                        <ul className="space-y-2 text-sm text-white/80 font-medium">
+                        <ul className="space-y-1 md:space-y-2 text-sm text-white/80 font-medium [&_a]:inline-block [&_a]:py-2 md:[&_a]:py-0">
                             <li><Link href="/varlik" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Hisseler & BIST Tarayıcı</Link></li>
                             <li><Link href="/varlik/liste/bist-30" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">BIST 30 & Özel Listeler</Link></li>
                             <li><Link href="/sektorler" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Sektörler & Isı Haritası</Link></li>
@@ -36,7 +36,7 @@ export default function Footer() {
 
                     <div>
                         <h3 className="font-bold mb-4 text-white">FinAI & Eğitim</h3>
-                        <ul className="space-y-2 text-sm text-white/80 font-medium">
+                        <ul className="space-y-1 md:space-y-2 text-sm text-white/80 font-medium [&_a]:inline-block [&_a]:py-2 md:[&_a]:py-0">
                             <li><Link href="/akademi" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">FinAi Akademi</Link></li>
                             <li><Link href="/ornek-portfoy" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Örnek Portföy</Link></li>
                             <li><Link href="/about" className="hover:underline transition-colors text-white/80 hover:text-[#78B8F5]">Hakkımızda</Link></li>
@@ -92,7 +92,7 @@ export default function Footer() {
                         <div className="mt-4 pt-4 border-t border-white/10">
                             <a 
                                 href="mailto:finairesmi@gmail.com"
-                                className="inline-flex items-center gap-2 text-xs sm:text-sm text-white/80 hover:text-white transition-colors group"
+                                className="inline-flex items-center gap-2 py-2 md:py-0 text-xs sm:text-sm text-white/80 hover:text-white transition-colors group"
                             >
                                 <Mail className="w-4 h-4 text-[#78B8F5] group-hover:text-white transition-colors flex-shrink-0" />
                                 <span className="font-mono break-all">finairesmi@gmail.com</span>

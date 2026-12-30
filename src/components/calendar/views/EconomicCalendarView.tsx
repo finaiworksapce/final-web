@@ -110,7 +110,7 @@ export function EconomicCalendarView({
     bannerTitle,
 }: EconomicCalendarViewProps) {
     return (
-        <div className="w-full min-h-screen bg-white dark:bg-[#02041A]">
+        <div className="w-full min-h-dvh bg-white dark:bg-[#02041A]">
             <CalendarHeroBanner
                 theme="economic"
                 title={bannerTitle || "Ekonomik Takvim ve Makro Veri Rehberi"}
@@ -123,7 +123,7 @@ export function EconomicCalendarView({
                         <button
                             type="button"
                             onClick={() => onImportanceChange(importanceFilter === "high" ? "all" : "high")}
-                            className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 py-2 px-1 transition-opacity cursor-pointer ${
                                 importanceFilter === "high" ? "font-semibold underline" : "hover:opacity-80"
                             }`}
                         >
@@ -138,7 +138,7 @@ export function EconomicCalendarView({
                         <button
                             type="button"
                             onClick={() => onImportanceChange(importanceFilter === "medium" ? "all" : "medium")}
-                            className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 py-2 px-1 transition-opacity cursor-pointer ${
                                 importanceFilter === "medium" ? "font-semibold underline" : "hover:opacity-80"
                             }`}
                         >
@@ -153,7 +153,7 @@ export function EconomicCalendarView({
                         <button
                             type="button"
                             onClick={() => onImportanceChange(importanceFilter === "low" ? "all" : "low")}
-                            className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 py-2 px-1 transition-opacity cursor-pointer ${
                                 importanceFilter === "low" ? "font-semibold underline" : "hover:opacity-80"
                             }`}
                         >
@@ -175,7 +175,7 @@ export function EconomicCalendarView({
                                     key={c.id}
                                     type="button"
                                     onClick={() => onCountryChange(active ? "all" : c.id)}
-                                    className={`font-numbers text-xs px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                                    className={`font-numbers text-xs px-2.5 py-2 md:px-1.5 md:py-0.5 rounded transition-colors cursor-pointer ${
                                         active
                                             ? "bg-[#0E1E38] text-white dark:bg-[#2563EB]"
                                             : "text-[#0E1E38] dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800"
@@ -311,7 +311,108 @@ export function EconomicCalendarView({
                         </button>
                     </div>
                 ) : (
-                    <div className="w-full border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden">
+                    <div className="w-full">
+                        {/* Mobil Kart Görünümü (Yatay Kaydırma Yok) */}
+                        <div className="md:hidden space-y-2.5">
+                            {items.map((item, idx) => {
+                                const isReleased = isEconomicEventReleased(item);
+                                const impactLevel = getEconomicImpactLevel(item.impact);
+                                const countryCode = formatEconomicCountryCode(item.country, item.currency);
+                                const detailHref = `/dashboard/economic-calendar/${encodeURIComponent(
+                                    item.id || item.event
+                                )}`;
+                                const rawIso =
+                                    typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.date)
+                                        ? item.date.slice(0, 10)
+                                        : undefined;
+                                const ecoSubtitleParts: string[] = [];
+                                if (item.forecast && item.forecast !== "-") ecoSubtitleParts.push(`Beklenti: ${item.forecast}`);
+                                if (item.previous && item.previous !== "-") ecoSubtitleParts.push(`Önceki: ${item.previous}`);
+
+                                return (
+                                    <div
+                                        key={`m-${item.id || `${item.event}-${idx}`}`}
+                                        className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#050A24] p-3.5 space-y-2.5"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0E1E38] text-white dark:bg-[#2563EB] shrink-0">
+                                                    {countryCode}
+                                                </span>
+                                                <span className="font-numbers text-xs text-slate-500 dark:text-slate-400 truncate">
+                                                    {item.dateFormatted || "—"} {item.time || ""}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <ImportanceDots level={impactLevel} />
+                                                {!isReleased && (
+                                                    <CalendarFavoriteButton
+                                                        event={{
+                                                            eventKey: `ECONOMIC:${String(item.id || `${countryCode}-${rawIso || item.dateFormatted || ""}-${item.event || ""}`)}`,
+                                                            type: "ECONOMIC",
+                                                            typeLabel: "Ekonomik Veri",
+                                                            title: `${item.event || "Ekonomik Veri"}`,
+                                                            subtitle: ecoSubtitleParts.join(" · ") || undefined,
+                                                            countryCode,
+                                                            dateStr: item.dateFormatted || rawIso || "Yakında",
+                                                            isoDate: rawIso,
+                                                            timeStr: item.time || undefined,
+                                                            href: isPublic ? "/takvim" : detailHref,
+                                                        }}
+                                                    />
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            {isPublic ? (
+                                                <p className="text-[13px] font-semibold text-[#0E1E38] dark:text-white leading-snug">
+                                                    {item.event}
+                                                </p>
+                                            ) : (
+                                                <Link
+                                                    href={detailHref}
+                                                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0E1E38] dark:text-white hover:text-[#2563EB] leading-snug"
+                                                >
+                                                    <span>{item.event}</span>
+                                                    <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                                                </Link>
+                                            )}
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+                                            <div>
+                                                <span className="block text-[11px] text-slate-400">Önceki</span>
+                                                <span className="font-numbers font-medium text-slate-600 dark:text-slate-300">
+                                                    {item.previous || "—"}
+                                                </span>
+                                            </div>
+                                            <div className="text-center">
+                                                <span className="block text-[11px] text-slate-400">Beklenti</span>
+                                                <span className="font-numbers font-medium text-[#0E1E38] dark:text-slate-200">
+                                                    {item.forecast || "—"}
+                                                </span>
+                                            </div>
+                                            <div className="text-right">
+                                                <span className="block text-[11px] text-slate-400">Açıklanan</span>
+                                                {isReleased ? (
+                                                    <span className="font-numbers font-bold text-[#0E1E38] dark:text-white">
+                                                        {item.actual}
+                                                    </span>
+                                                ) : (
+                                                    <span className="font-numbers text-slate-400 dark:text-slate-500">
+                                                        {item.actual && item.actual !== "Bekleniyor" ? item.actual : "-"}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Masaüstü Tablo Görünümü */}
+                        <div className="hidden md:block w-full border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-[#050A24] overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
@@ -416,6 +517,7 @@ export function EconomicCalendarView({
                                     })}
                                 </tbody>
                             </table>
+                        </div>
                         </div>
                     </div>
                 )}

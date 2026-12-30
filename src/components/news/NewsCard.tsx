@@ -22,7 +22,7 @@ export function NewsCard({ item, index, isPublic = false }: NewsCardProps) {
             if (diffMin < 60) return `${Math.max(1, diffMin)} dk önce`;
             const diffHours = Math.floor(diffMin / 60);
             if (diffHours < 24) return `${diffHours} saat önce`;
-            return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+            return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
         } catch {
             return "Bugün";
         }
@@ -47,7 +47,7 @@ export function NewsCard({ item, index, isPublic = false }: NewsCardProps) {
 
                     {/* Sağ Taraf: Kategori & Başlık */}
                     <div className="min-w-0 flex-1">
-                        <span className="inline-block text-[10px] sm:text-[11px] clash-subtitle font-[325] text-[#004BFA] uppercase tracking-wider mb-0.5">
+                        <span className="inline-block text-[11px] clash-subtitle font-[325] text-[#004BFA] uppercase tracking-wider mb-0.5">
                             {item.categoryLabel || "Küresel Piyasalar"}
                         </span>
 
@@ -70,7 +70,7 @@ export function NewsCard({ item, index, isPublic = false }: NewsCardProps) {
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium truncate pr-2">
                     <span className="text-slate-600 font-semibold truncate">{item.source}</span>
                     <span>•</span>
-                    <span className="flex items-center gap-1 shrink-0 text-slate-400">
+                    <span className="flex items-center gap-1 shrink-0 text-slate-400" suppressHydrationWarning>
                         <Clock className="w-2.5 h-2.5" />
                         {formatTimeAgo(item.pubDate)}
                     </span>

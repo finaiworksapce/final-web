@@ -31,7 +31,7 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
             if (diffMin < 60) return `${Math.max(1, diffMin)} dk önce`;
             const diffHours = Math.floor(diffMin / 60);
             if (diffHours < 24) return `${diffHours} saat önce`;
-            return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+            return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
         } catch {
             return "Bugün";
         }
@@ -40,7 +40,7 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
     const formatClockTime = (dateStr: string) => {
         try {
             const date = new Date(dateStr);
-            return date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+            return date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
         } catch {
             return "";
         }
@@ -130,7 +130,7 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                     <div className="flex items-center gap-2 text-xs text-slate-300 font-medium drop-shadow-sm">
                         <span className="font-bold text-white">{mainNews.source}</span>
                         <span className="text-white/50">•</span>
-                        <span className="flex items-center gap-1 text-slate-300">
+                        <span className="flex items-center gap-1 text-slate-300" suppressHydrationWarning>
                             <Clock className="w-3.5 h-3.5 text-slate-300" />
                             {formatTimeAgo(mainNews.pubDate)}
                         </span>
@@ -175,7 +175,7 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                             {/* Metin Alanı */}
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 mb-1">
-                                    <span className="text-[10px] clash-subtitle font-[325] text-[#004BFA] uppercase tracking-wider">
+                                    <span className="text-[11px] clash-subtitle font-[325] text-[#004BFA] uppercase tracking-wider">
                                         {item.categoryLabel || "Dünya"}
                                     </span>
                                 </div>
@@ -184,10 +184,10 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
                                     {item.title}
                                 </h4>
 
-                                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-1">
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1">
                                     <span className="font-medium text-slate-500">{item.source}</span>
                                     <span>•</span>
-                                    <span className="flex items-center gap-1">
+                                    <span className="flex items-center gap-1" suppressHydrationWarning>
                                         <Clock className="w-2.5 h-2.5 text-slate-400" />
                                         {formatTimeAgo(item.pubDate)}
                                     </span>
@@ -196,7 +196,7 @@ export function NewsHeroCard({ mainNews, subNews, isPublic = false }: NewsHeroCa
 
                             {/* Sağ Saat & Yön Oku */}
                             <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 group-hover:text-blue-600 transition-colors shrink-0 ml-1">
-                                <span className="hidden sm:inline-block font-semibold text-slate-400">
+                                <span className="hidden sm:inline-block font-semibold text-slate-400" suppressHydrationWarning>
                                     {formatClockTime(item.pubDate)}
                                 </span>
                                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

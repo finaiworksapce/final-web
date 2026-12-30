@@ -1079,7 +1079,7 @@ export function MasterMarketCalendar({
                         <button
                             type="button"
                             onClick={() => setPortfolioOnly((prev) => !prev)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 md:py-1.5 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer ${
                                 portfolioOnly
                                     ? "bg-[#0E1E38] text-white dark:bg-[#2563EB]"
                                     : "text-[#0E1E38] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -1095,7 +1095,7 @@ export function MasterMarketCalendar({
                                 onClick={handlePrevPeriod}
                                 disabled={viewMode === "monthly" && isPrevMonthDisabled}
                                 aria-label={viewMode === "monthly" ? "Önceki Ay" : "Önceki Hafta"}
-                                className="p-1.5 rounded-lg text-slate-600 hover:text-[#0E1E38] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                className="w-10 h-10 md:w-auto md:h-auto flex items-center justify-center p-2 md:p-1.5 rounded-lg text-slate-600 hover:text-[#0E1E38] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
@@ -1109,7 +1109,7 @@ export function MasterMarketCalendar({
                                 onClick={handleNextPeriod}
                                 disabled={viewMode === "monthly" && isNextMonthDisabled}
                                 aria-label={viewMode === "monthly" ? "Sonraki Ay" : "Sonraki Hafta"}
-                                className="p-1.5 rounded-lg text-slate-600 hover:text-[#0E1E38] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                className="w-10 h-10 md:w-auto md:h-auto flex items-center justify-center p-2 md:p-1.5 rounded-lg text-slate-600 hover:text-[#0E1E38] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                             >
                                 <ChevronRight className="w-4 h-4" />
                             </button>
@@ -1118,7 +1118,7 @@ export function MasterMarketCalendar({
                         <button
                             type="button"
                             onClick={onToday}
-                            className="px-3.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm text-[#0E1E38] dark:text-slate-100 transition-colors cursor-pointer"
+                            className="px-3.5 py-2 md:py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm text-[#0E1E38] dark:text-slate-100 transition-colors cursor-pointer"
                         >
                             Bugün
                         </button>

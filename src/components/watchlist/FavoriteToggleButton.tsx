@@ -104,7 +104,7 @@ export function FavoriteToggleButton({
         title={favorited ? 'Favorilerden çıkar' : 'Favorilere ekle'}
         aria-label={favorited ? `${cleanSym} favorilerden çıkar` : `${cleanSym} favorilere ekle`}
         className={cn(
-          'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-all active:scale-95 shrink-0 cursor-pointer',
+          'inline-flex items-center gap-1 px-2.5 py-2 md:px-2 md:py-1 rounded-lg text-[11px] font-bold border transition-all active:scale-95 shrink-0 cursor-pointer',
           favorited
             ? 'bg-[#040989] text-white border-[#040989] dark:bg-[#004BFA] dark:border-[#5B80FF]/60'
             : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#004BFA]/45 hover:text-[#040989] dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700',
@@ -137,7 +137,7 @@ export function FavoriteToggleButton({
       title={favorited ? `${cleanSym} favorilerden çıkar` : `${cleanSym} favorilere ekle`}
       aria-label={favorited ? `${cleanSym} favorilerden çıkar` : `${cleanSym} favorilere ekle`}
       className={cn(
-        'inline-flex items-center justify-center w-7 h-7 bg-transparent border-0 transition-transform active:scale-90 hover:scale-110 shrink-0 cursor-pointer',
+        'inline-flex items-center justify-center w-9 h-9 md:w-7 md:h-7 bg-transparent border-0 transition-transform active:scale-90 hover:scale-110 shrink-0 cursor-pointer',
         favorited
           ? 'text-[#040989] dark:text-[#5B80FF]'
           : 'text-slate-400 hover:text-[#040989] dark:text-slate-400 dark:hover:text-[#93C5FD]',

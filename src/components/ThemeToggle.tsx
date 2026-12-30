@@ -20,7 +20,7 @@ export function ThemeToggle({ className = "", showLabel = false }: ThemeTogglePr
     if (!mounted) {
         return (
             <div
-                className={`w-8 h-8 rounded-xl bg-slate-100/50 flex items-center justify-center opacity-50 ${className}`}
+                className={`w-10 h-10 md:w-8 md:h-8 rounded-xl bg-slate-100/50 flex items-center justify-center opacity-50 ${className}`}
                 aria-hidden="true"
             >
                 <div className="w-4 h-4 rounded-full bg-slate-300 animate-pulse" />
@@ -40,7 +40,7 @@ export function ThemeToggle({ className = "", showLabel = false }: ThemeTogglePr
             onClick={toggleTheme}
             aria-label={isDark ? "Aydınlık Moda Geç" : "Koyu Moda Geç"}
             title={isDark ? "Aydınlık Moda Geç" : "Koyu Moda Geç"}
-            className={`flex items-center gap-2 p-1.5 md:p-2 rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004BFA]/50 cursor-pointer ${
+            className={`flex items-center justify-center gap-2 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 p-2 rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004BFA]/50 cursor-pointer ${
                 isDark 
                     ? "bg-[#040989]/50 hover:bg-[#040989] text-[#F5F7FA] border border-[#5B80FF]/30 shadow-xs shadow-blue-500/10" 
                     : "bg-[#F5F7FA] hover:bg-[#D6E4FF]/60 text-[#040989] border border-[#D6E4FF] shadow-2xs"

@@ -295,7 +295,7 @@ function AnalysisContent() {
     }, [analysis]);
 
     return (
-        <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-[#0E1E38] dark:text-slate-100 p-4 md:p-6 lg:p-8">
+        <div className="min-h-dvh bg-slate-50/50 dark:bg-slate-950 text-[#0E1E38] dark:text-slate-100 p-4 md:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
 
                 {/* 1. TOP HEADER & SEARCH & QUICK SWITCH */}
@@ -848,7 +848,7 @@ function AnalysisContent() {
 export default function AnalysisPage() {
     return (
         <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center bg-slate-50/50 dark:bg-slate-950">
+            <div className="min-h-dvh flex items-center justify-center bg-slate-50/50 dark:bg-slate-950">
                 <div className="flex items-center gap-2 text-sm text-slate-500 font-medium">
                     <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
                     FinAi Analiz Modülü Yükleniyor...
