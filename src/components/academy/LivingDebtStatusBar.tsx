@@ -117,6 +117,8 @@ export function LivingDebtStatusBar({ onProfileChange, contextLabel }: LivingDeb
       safeDebtCeilingPct: existing?.safeDebtCeilingPct || 30,
       preferredPayoffStrategy: effectiveHasDebt ? draftStrategy : 'debt_free',
       acceptedRedLines: existing?.acceptedRedLines ?? true,
+      visitedStations: existing?.visitedStations,
+      completedStations: existing?.completedStations,
       isCompleted: existing?.isCompleted ?? false,
     };
 

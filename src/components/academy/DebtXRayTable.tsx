@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -141,9 +141,10 @@ export function DebtXRayTable() {
   const userName = userCtx?.userName ? userCtx.userName.split(' ')[0] : 'Öğrencimiz';
 
   // Genel Stüdyo & Hafta 3 Senkronizasyon Durumu
+  const studioTopRef = useRef<HTMLDivElement>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [activeStation, setActiveStation] = useState<StudioStation>(1);
-  const [visitedStations, setVisitedStations] = useState<number[]>([1]);
+  const [completedStations, setCompletedStations] = useState<number[]>([]);
 
   const [totalIncome, setTotalIncome] = useState<number>(35000);
   const [mandatoryFloor, setMandatoryFloor] = useState<number>(20000);
@@ -209,13 +210,18 @@ export function DebtXRayTable() {
       );
       setAcceptedRedLines(Boolean(saved.acceptedRedLines));
       setIsLessonCompleted(Boolean(saved.isCompleted));
-      if (Array.isArray(saved.visitedStations) && saved.visitedStations.length > 0) {
-        setVisitedStations(saved.visitedStations);
+      if (Array.isArray(saved.completedStations)) {
+        setCompletedStations(saved.completedStations);
+      } else if (saved.isCompleted) {
+        setCompletedStations([1, 2, 3]);
+      } else {
+        setCompletedStations([]);
       }
     } else {
       setHasActiveDebt(effective.hasActiveDebt);
       setActiveDebts(effective.activeDebts);
       setPreferredStrategy(effective.hasActiveDebt ? 'avalanche' : 'debt_free');
+      setCompletedStations([]);
     }
 
     setExtraPayoffBudget(
@@ -252,7 +258,7 @@ export function DebtXRayTable() {
         nextSafeCeilingPct: number;
         nextStrategy: PayoffStrategy;
         nextAcceptedRedLines: boolean;
-        nextVisitedStations: number[];
+        nextCompletedStations: number[];
         nextCompleted: boolean;
         nextFingerprint: string;
       }> = {}
@@ -262,7 +268,7 @@ export function DebtXRayTable() {
       const ceiling = overrides.nextSafeCeilingPct ?? safeDebtCeilingPct;
       const strat = overrides.nextStrategy ?? preferredStrategy;
       const redLines = overrides.nextAcceptedRedLines ?? acceptedRedLines;
-      const stations = overrides.nextVisitedStations ?? visitedStations;
+      const stations = overrides.nextCompletedStations ?? completedStations;
       const done = overrides.nextCompleted ?? isLessonCompleted;
       const fp = overrides.nextFingerprint ?? upstreamFingerprint;
 
@@ -283,6 +289,7 @@ export function DebtXRayTable() {
           : 'debt_free',
         acceptedRedLines: redLines,
         visitedStations: stations,
+        completedStations: stations,
         isCompleted: done,
       };
 
@@ -294,18 +301,28 @@ export function DebtXRayTable() {
       safeDebtCeilingPct,
       preferredStrategy,
       acceptedRedLines,
-      visitedStations,
+      completedStations,
       isLessonCompleted,
       upstreamFingerprint,
       userId,
     ]
   );
 
+  // Üst sekmeler veya "x. İstasyona Dön" butonu sadece görünümü değiştirir, tik işareti vermez
   const goToStation = (station: StudioStation) => {
     setActiveStation(station);
-    const nextVisited = Array.from(new Set([...visitedStations, station])).sort();
-    setVisitedStations(nextVisited);
-    saveProgress({ nextVisitedStations: nextVisited });
+  };
+
+  // Sayfanın en altındaki "x. İstasyona Geç" butonuna basıldığında ayrılınan istasyon tamamlanır
+  const completeAndGoToStation = (
+    leavingStation: StudioStation,
+    nextStation: StudioStation
+  ) => {
+    const nextCompleted = Array.from(new Set([...completedStations, leavingStation])).sort();
+    setCompletedStations(nextCompleted);
+    setActiveStation(nextStation);
+    saveProgress({ nextCompletedStations: nextCompleted });
+    studioTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSyncUpstream = () => {
@@ -503,10 +520,10 @@ export function DebtXRayTable() {
   const canComplete = hasActiveDebt ? activeDebts.some((d) => d.balance > 0) : acceptedRedLines;
 
   const handleCompleteLesson = () => {
-    const allStations = [1, 2, 3];
-    setVisitedStations(allStations);
+    const nextCompleted = Array.from(new Set([...completedStations, 3])).sort();
+    setCompletedStations(nextCompleted);
     setIsLessonCompleted(true);
-    saveProgress({ nextVisitedStations: allStations, nextCompleted: true });
+    saveProgress({ nextCompletedStations: nextCompleted, nextCompleted: true });
   };
 
   const nextActiveTopic = getNextActiveTopic('1-4');
@@ -520,7 +537,7 @@ export function DebtXRayTable() {
   }
 
   return (
-    <div className="w-full space-y-6 font-clash text-[#0E1E38] overflow-x-clip">
+    <div ref={studioTopRef} className="w-full space-y-6 font-clash text-[#0E1E38] overflow-x-clip scroll-mt-24">
       {/* UPSTREAM BÜTÇE DEĞİŞİKLİĞİ ALGILANDIĞINDA CANLI EŞİTLEME ŞERİDİ */}
       {hasUpstreamDrift && (
         <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -584,7 +601,7 @@ export function DebtXRayTable() {
         <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2">
           {STATION_META.map((st) => {
             const isCurrent = activeStation === st.id;
-            const isVisited = visitedStations.includes(st.id) && !isCurrent;
+            const isCompleted = completedStations.includes(st.id);
             return (
               <button
                 key={st.id}
@@ -593,13 +610,13 @@ export function DebtXRayTable() {
                 className={`min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                   isCurrent
                     ? 'bg-white text-[#0E1E38] border-white shadow-md'
-                    : isVisited
+                    : isCompleted
                     ? 'bg-emerald-500/15 border-emerald-400/40 text-white hover:bg-emerald-500/25'
                     : 'bg-white/5 border-white/15 text-white/75 hover:bg-white/10'
                 }`}
               >
                 <span className="text-xs sm:text-sm font-semibold truncate">{st.title}</span>
-                {isVisited ? (
+                {isCompleted ? (
                   <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
                     <Check className="w-3 h-3 stroke-[3]" />
                   </span>
@@ -1087,7 +1104,7 @@ export function DebtXRayTable() {
           <div className="flex justify-end pt-2">
             <button
               type="button"
-              onClick={() => goToStation(2)}
+              onClick={() => completeAndGoToStation(1, 2)}
               className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold shadow-md transition-colors cursor-pointer"
             >
               <span>2. İstasyona Geç: Ödeme Ekranında Test Et</span>
@@ -1477,7 +1494,7 @@ export function DebtXRayTable() {
             </button>
             <button
               type="button"
-              onClick={() => goToStation(3)}
+              onClick={() => completeAndGoToStation(2, 3)}
               className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold shadow-md transition-colors cursor-pointer"
             >
               <span>3. İstasyona Geç: Kendi Borç Planını Oluştur</span>

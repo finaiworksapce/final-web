@@ -95,6 +95,8 @@ export interface SavedWeek4DebtProfile {
   acceptedRedLines: boolean;
   /** 3 İstasyonlu Borç Stüdyosunda gezilen istasyonlar (örn. [1, 2, 3]) */
   visitedStations?: number[];
+  /** Alt "x. İstasyona Geç" / "Tamamla" butonuyla tamamlanan istasyonlar (örn. [1, 2, 3]) */
+  completedStations?: number[];
   isCompleted: boolean;
 }
 
@@ -981,6 +983,15 @@ export function loadSavedWeek4DebtProfile(
             .map((n: unknown) => Math.round(Number(n)))
             .filter((n: number) => n >= 1 && n <= 3)
         : undefined,
+      completedStations: Array.isArray(parsed.completedStations)
+        ? Array.from(
+            new Set<number>(
+              parsed.completedStations
+                .map((n: unknown) => Math.round(Number(n)))
+                .filter((n: number) => n >= 1 && n <= 3)
+            )
+          ).sort((a, b) => a - b)
+        : undefined,
       isCompleted: Boolean(parsed.isCompleted),
     };
   };
@@ -1015,6 +1026,9 @@ export function persistWeek4DebtProfile(
     activeDebts: sanitizeActiveDebts(profile.activeDebts),
     visitedStations: Array.isArray(profile.visitedStations)
       ? Array.from(new Set(profile.visitedStations.filter((n) => n >= 1 && n <= 3))).sort()
+      : undefined,
+    completedStations: Array.isArray(profile.completedStations)
+      ? Array.from(new Set(profile.completedStations.filter((n) => n >= 1 && n <= 3))).sort()
       : undefined,
     preferredPayoffStrategy: profile.hasActiveDebt
       ? profile.preferredPayoffStrategy === 'debt_free'
@@ -1052,6 +1066,7 @@ export function persistWeek4DebtProfile(
         preferredPayoffStrategy: cleanProfile.preferredPayoffStrategy,
         acceptedRedLines: cleanProfile.acceptedRedLines,
         visitedStations: cleanProfile.visitedStations,
+        completedStations: cleanProfile.completedStations,
         isCompleted: cleanProfile.isCompleted,
       };
       supabase.auth
@@ -1303,10 +1318,12 @@ export function getAcademyProgressSnapshot(
     savedW4?.isCompleted === true;
   let p4 = l4Done ? 100 : 0;
   if (!l4Done && savedW4) {
-    const visitedCount = Array.isArray(savedW4.visitedStations) ? savedW4.visitedStations.length : 0;
+    const completedCount = Array.isArray(savedW4.completedStations)
+      ? savedW4.completedStations.length
+      : 0;
     const answeredCount = Object.keys(savedW4.cardChoices || {}).length;
-    if (visitedCount > 0) {
-      p4 = visitedCount >= 3 ? 90 : Math.round((visitedCount / 3) * 90);
+    if (completedCount > 0) {
+      p4 = completedCount >= 3 ? 90 : Math.round((completedCount / 3) * 90);
     } else if (answeredCount > 0) {
       p4 = Math.min(90, Math.max(15, Math.round((answeredCount / 6) * 85)));
     }
