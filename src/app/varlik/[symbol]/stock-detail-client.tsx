@@ -279,7 +279,8 @@ export default function StockDetailClient({
   const isTemettuRoute = initialTab === "dividends" && !isDashboardRoute;
   const isOrtaklikRoute = initialTab === "ownership" && !isDashboardRoute;
   const isRakiplerRoute = initialTab === "ratios" && !isDashboardRoute;
-  const isSubSeoRoute = isBilancoRoute || isTemettuRoute || isOrtaklikRoute || isRakiplerRoute;
+  const isKapRoute = initialTab === "news" && !isDashboardRoute;
+  const isSubSeoRoute = isBilancoRoute || isTemettuRoute || isOrtaklikRoute || isRakiplerRoute || isKapRoute;
   const sidebarSlotRef = useRef<HTMLDivElement>(null);
   const [sidebarLeft, setSidebarLeft] = useState<number>(isDashboardRoute ? 80 : 0);
 
@@ -1056,6 +1057,13 @@ export default function StockDetailClient({
                   </Link>
                 );
               }
+              if (!isDashboardRoute && tab.id === "news" && !isKapRoute) {
+                return (
+                  <Link key={tab.id} href={`/varlik/${symbol}/kap`} className={itemClass}>
+                    {content}
+                  </Link>
+                );
+              }
               if (isSubSeoRoute && tab.id === "overview") {
                 return (
                   <Link key={tab.id} href={`/varlik/${symbol}`} className={itemClass}>
@@ -1180,6 +1188,13 @@ export default function StockDetailClient({
                       if (!isDashboardRoute && tab.id === "ownership" && !isOrtaklikRoute) {
                         return (
                           <Link key={tab.id} href={`/varlik/${symbol}/ortaklik`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
+                            {mobileContent}
+                          </Link>
+                        );
+                      }
+                      if (!isDashboardRoute && tab.id === "news" && !isKapRoute) {
+                        return (
+                          <Link key={tab.id} href={`/varlik/${symbol}/kap`} onClick={() => setIsMobileSectionOpen(false)} className={mobileClass}>
                             {mobileContent}
                           </Link>
                         );
@@ -1442,6 +1457,29 @@ export default function StockDetailClient({
               </div>
             )}
 
+            {isKapRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
+            {isKapRoute && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} KAP Haberleri Hakkında Sıkça Sorulan Sorular`}
+                  items={[
+                    {
+                      question: `${symbol} son dakika KAP haberleri nereden takip edilir?`,
+                      answer: `${fullName} (${symbol}) şirketinin Kamuyu Aydınlatma Platformu (KAP) üzerinden yayımladığı tüm resmi özel durum açıklamaları, yeni iş ilişkileri, bilanço ve temettü bildirimleri bu sayfada tarih sırasıyla takip edilebilir.`,
+                    },
+                    {
+                      question: `${symbol} KAP bildirimleri hisse fiyatını nasıl etkiler?`,
+                      answer: `${symbol} tarafından açıklanan yeni ihale veya sözleşme anlaşmaları, sermaye artırımı kararları, temettü duyuruları, pay geri alımları ve finansal raporlar yatırımcı beklentilerini doğrudan şekillendirdiği için hisse fiyatında yüksek etki yaratabilir.`,
+                    },
+                    {
+                      question: `${symbol} geçmiş KAP duyuruları ve mali tablolarına ulaşabilir miyim?`,
+                      answer: `Evet. Bu sayfada ${symbol} hissesine ait güncel ve arşivlenmiş KAP duyurularını kategoriye göre filtreleyebilir; sol menüden şirketin resmi bilanço, temettü, ortaklık yapısı ve sektör rakipleri sayfalarına tek tıkla geçebilirsiniz.`,
+                    },
+                  ]}
+                />
+              </div>
+            )}
+
           </div>
         )}
 
@@ -1647,6 +1685,11 @@ export default function StockDetailClient({
         {/* ========================================================================= */}
         {activeNavTab === "news" && (
           <div id="kap" className="space-y-6 scroll-mt-24">
+            {isKapRoute && (
+              <h1 className="sr-only">
+                {fullName} ({symbol}) KAP Haberleri, Resmi Bildirimler ve Şirket Duyuruları
+              </h1>
+            )}
             
             {/* HABER STÜDYOSU BAŞLIĞI — KURUMSAL LACİVERT GRADYAN & HİSSE LOGOSU */}
             <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-3xl px-6 py-6 md:px-8 md:py-7 space-y-5 shadow-xl border border-blue-400/15">
@@ -1818,6 +1861,29 @@ export default function StockDetailClient({
                     Filtreleri Temizle
                   </button>
                 )}
+              </div>
+            )}
+
+            {isKapRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
+            {isKapRoute && (
+              <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                <FinAiFaqAccordion
+                  title={`${symbol} KAP Haberleri Hakkında Sıkça Sorulan Sorular`}
+                  items={[
+                    {
+                      question: `${symbol} son dakika KAP haberleri nereden takip edilir?`,
+                      answer: `${fullName} (${symbol}) şirketinin Kamuyu Aydınlatma Platformu (KAP) üzerinden yayımladığı tüm resmi özel durum açıklamaları, yeni iş ilişkileri, bilanço ve temettü bildirimleri bu sayfada tarih sırasıyla takip edilebilir.`,
+                    },
+                    {
+                      question: `${symbol} KAP bildirimleri hisse fiyatını nasıl etkiler?`,
+                      answer: `${symbol} tarafından açıklanan yeni ihale veya sözleşme anlaşmaları, sermaye artırımı kararları, temettü duyuruları, pay geri alımları ve finansal raporlar yatırımcı beklentilerini doğrudan şekillendirdiği için hisse fiyatında yüksek etki yaratabilir.`,
+                    },
+                    {
+                      question: `${symbol} geçmiş KAP duyuruları ve mali tablolarına ulaşabilir miyim?`,
+                      answer: `Evet. Bu sayfada ${symbol} hissesine ait güncel ve arşivlenmiş KAP duyurularını kategoriye göre filtreleyebilir; sol menüden şirketin resmi bilanço, temettü, ortaklık yapısı ve sektör rakipleri sayfalarına tek tıkla geçebilirsiniz.`,
+                    },
+                  ]}
+                />
               </div>
             )}
 

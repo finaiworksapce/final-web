@@ -119,6 +119,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.78,
   }));
 
+  const kapPages: MetadataRoute.Sitemap = corporateSymbols.map((symbol) => ({
+    url: `${baseUrl}/varlik/${symbol}/kap`,
+    lastModified: dailyMarketLastMod,
+    changeFrequency: 'daily',
+    priority: 0.82,
+  }));
+
   return [
     ...staticPages,
     ...bistListPages,
@@ -129,5 +136,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...temettuPages,
     ...ortaklikPages,
     ...rakiplerPages,
+    ...kapPages,
   ];
 }
