@@ -26,6 +26,8 @@ import {
   Search,
   Menu,
   Star,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
@@ -84,8 +86,14 @@ export function DashboardChrome({
     pathname.startsWith("/dashboard/calendar") ||
     pathname.startsWith("/dashboard/economic-calendar")
   );
+  const [isNewsExpanded, setIsNewsExpanded] = useState(() =>
+    pathname.startsWith("/haberler") ||
+    pathname.startsWith("/dashboard/news") ||
+    pathname.startsWith("/kap-haberleri")
+  );
   const profileRef = useRef<HTMLDivElement>(null);
   const desktopSidebarRef = useRef<HTMLElement>(null);
+  const tabletToggleRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const mobileSearchModalRef = useRef<HTMLDivElement>(null);
   const suppressHoverUntilLeaveRef = useRef(false);
@@ -252,6 +260,7 @@ export function DashboardChrome({
     ) {
       setIsPortfolioExpanded(true);
       setIsCalendarExpanded(false);
+      setIsNewsExpanded(false);
     } else if (
       pathname.startsWith("/takvim") ||
       pathname.startsWith("/dashboard/calendar") ||
@@ -259,9 +268,19 @@ export function DashboardChrome({
     ) {
       setIsCalendarExpanded(true);
       setIsPortfolioExpanded(false);
+      setIsNewsExpanded(false);
+    } else if (
+      pathname.startsWith("/haberler") ||
+      pathname.startsWith("/dashboard/news") ||
+      pathname.startsWith("/kap-haberleri")
+    ) {
+      setIsNewsExpanded(true);
+      setIsPortfolioExpanded(false);
+      setIsCalendarExpanded(false);
     } else {
       setIsPortfolioExpanded(false);
       setIsCalendarExpanded(false);
+      setIsNewsExpanded(false);
     }
   }, [pathname]);
 
@@ -299,7 +318,8 @@ export function DashboardChrome({
       }
       if (
         desktopSidebarRef.current &&
-        !desktopSidebarRef.current.contains(event.target as Node)
+        !desktopSidebarRef.current.contains(event.target as Node) &&
+        !tabletToggleRef.current?.contains(event.target as Node)
       ) {
         closeDesktopSidebar(false);
       }
@@ -425,6 +445,22 @@ export function DashboardChrome({
     },
   ];
 
+  const newsSubItems = [
+    {
+      label: "Tüm Haberler",
+      href: "/haberler",
+      isSubActive:
+        pathname.startsWith("/haberler") || pathname.startsWith("/dashboard/news"),
+      icon: Newspaper,
+    },
+    {
+      label: "KAP Akışı",
+      href: "/kap-haberleri",
+      isSubActive: pathname.startsWith("/kap-haberleri"),
+      icon: NavKapEmblem,
+    },
+  ];
+
   const menuItems = [
     {
       icon: NavHomeEmblem,
@@ -497,13 +533,12 @@ export function DashboardChrome({
       label: "Haberler",
       href: "/haberler",
       isActive:
-        pathname.startsWith("/haberler") || pathname.startsWith("/dashboard/news"),
-    },
-    {
-      icon: NavKapEmblem,
-      label: "KAP Akışı",
-      href: "/kap-haberleri",
-      isActive: pathname.startsWith("/kap-haberleri"),
+        pathname.startsWith("/haberler") ||
+        pathname.startsWith("/dashboard/news") ||
+        pathname.startsWith("/kap-haberleri"),
+      subItems: newsSubItems,
+      isExpanded: isNewsExpanded,
+      toggleExpand: () => setIsNewsExpanded((prev) => !prev),
     },
     {
       icon: NavNotificationsEmblem,
@@ -775,6 +810,28 @@ export function DashboardChrome({
             >
               <div className="h-14 md:h-16 w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  ref={tabletToggleRef}
+                  type="button"
+                  onClick={() => {
+                    if (isDesktopSidebarOpen) {
+                      closeDesktopSidebar(true);
+                    } else {
+                      suppressHoverUntilLeaveRef.current = false;
+                      setIsDesktopSidebarOpen(true);
+                    }
+                  }}
+                  aria-label={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü tam aç"}
+                  aria-expanded={isDesktopSidebarOpen}
+                  title={isDesktopSidebarOpen ? "Menüyü kapat" : "Menüyü tam aç"}
+                  className="hidden md:flex lg:hidden [@media(hover:none)]:md:flex w-9 h-9 items-center justify-center rounded-xl border border-[#D6E4FF]/80 dark:border-white/15 bg-[#F5F7FA]/80 dark:bg-white/5 text-[#040989] dark:text-[#F5F7FA] hover:bg-[#D6E4FF]/40 active:scale-95 transition-all shrink-0 cursor-pointer"
+                >
+                  {isDesktopSidebarOpen ? (
+                    <PanelLeftClose className="w-4 h-4" />
+                  ) : (
+                    <PanelLeftOpen className="w-4 h-4" />
+                  )}
+                </button>
                 <Link
                   href="/dashboard"
                   className="md:hidden flex items-center gap-2 min-w-0"
@@ -943,7 +1000,9 @@ export function DashboardChrome({
                           if (item.subItems) {
                             const submenuId = item.label.includes("Portföy")
                               ? "mobile-portfolio-submenu"
-                              : "mobile-calendar-submenu";
+                              : item.label.includes("Takvim")
+                                ? "mobile-calendar-submenu"
+                                : "mobile-news-submenu";
                             return (
                               <div key={idx} className="space-y-0.5">
                                 <div

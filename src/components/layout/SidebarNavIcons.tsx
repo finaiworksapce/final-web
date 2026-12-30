@@ -7,65 +7,59 @@ export interface NavEmblemProps {
 }
 
 /**
- * FinAi Özel Duotone Menü Amblemleri
- * 24x24 geometrik ızgara, çift katmanlı (duotone) dolgu ve net 1.75px çizgi standardı.
+ * FinAi Zarif & Birbirinden Ayrışan Menü Simgeleri
+ * 24x24 hassas ızgara, 1.5px ince mimari çizgiler ve her öğe için tamamen özgün siluet.
  */
 
+/** Ana Sayfa: Açık kemerli zarif mimari ev silueti */
 export function NavHomeEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M4.5 10.6L11.2 4.9C11.66 4.51 12.34 4.51 12.8 4.9L19.5 10.6V18.5C19.5 19.33 18.83 20 18 20H6C5.17 20 4.5 19.33 4.5 18.5V10.6Z"
-        fill="currentColor"
-        fillOpacity="0.16"
-      />
-      <path
-        d="M3.5 11L11.18 4.54C11.65 4.14 12.35 4.14 12.82 4.54L20.5 11"
+        d="M3.75 10.75L11.22 4.45C11.67 4.07 12.33 4.07 12.78 4.45L20.25 10.75"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.55"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M5.25 10.25V18.5C5.25 19.33 5.92 20 6.75 20H17.25C18.08 20 18.75 19.33 18.75 18.5V10.25"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="9.75"
-        y="13.5"
-        width="4.5"
-        height="6.5"
-        rx="1.25"
-        fill="currentColor"
-        fillOpacity="0.28"
+        d="M5.75 9.5V18.25C5.75 19.22 6.53 20 7.5 20H16.5C17.47 20 18.25 19.22 18.25 18.25V9.5"
         stroke="currentColor"
         strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.75 20V14.75C9.75 13.51 10.76 12.5 12 12.5C13.24 12.5 14.25 13.51 14.25 14.75V20"
+        fill="currentColor"
+        fillOpacity="0.16"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
       />
     </svg>
   );
 }
 
+/** Portföyüm: İnce ayrık dilimli daire portföy halkası */
 export function NavPortfolioEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M11.25 4.25C6.83 4.62 3.5 8.33 3.5 12.85C3.5 17.63 7.37 21.5 12.15 21.5C16.67 21.5 20.38 18.17 20.75 13.75H11.25V4.25Z"
+        d="M11 4.35A7.75 7.75 0 1 0 19.65 13H11V4.35Z"
         fill="currentColor"
-        fillOpacity="0.16"
+        fillOpacity="0.12"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M14.25 3.5C17.85 3.88 20.62 6.65 21 10.25H14.25V3.5Z"
+        d="M14 3.55A7.45 7.45 0 0 1 20.45 10H14V3.55Z"
         fill="currentColor"
-        fillOpacity="0.38"
+        fillOpacity="0.3"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -73,255 +67,223 @@ export function NavPortfolioEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   );
 }
 
+/** Favorilerim: Zarif ince kurdele/bayrak silueti */
 export function NavFavoritesEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M4 5.5H20L16.25 12L20 18.5H4V5.5Z"
+        d="M6.75 4.25C6.75 3.7 7.2 3.25 7.75 3.25H16.25C16.8 3.25 17.25 3.7 17.25 4.25V20.25L12 16.4L6.75 20.25V4.25Z"
         fill="currentColor"
-        fillOpacity="0.28"
+        fillOpacity="0.16"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <circle cx="12" cy="9.25" r="1.35" fill="currentColor" />
     </svg>
   );
 }
 
+/** FinAi Akademi: Minimalist akademik kep + zarif püskül */
 export function NavAcademyEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M12 4L2.75 8.75L12 13.5L21.25 8.75L12 4Z"
+        d="M12 4.5L3 9L12 13.5L21 9L12 4.5Z"
         fill="currentColor"
-        fillOpacity="0.22"
+        fillOpacity="0.16"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M6.25 11.2V16.1C6.25 17.4 8.82 19 12 19C15.18 19 17.75 17.4 17.75 16.1V11.2"
+        d="M6.75 11.2V15.9C6.75 17.15 9.1 18.6 12 18.6C14.9 18.6 17.25 17.15 17.25 15.9V11.2"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M21 9.25V15"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <circle cx="21" cy="16.25" r="1.25" fill="currentColor" />
+      <path d="M20.75 9.4V15.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="20.75" cy="16.4" r="1.05" fill="currentColor" />
     </svg>
   );
 }
 
+/** Hisseler: Akıcı yükselen borsa trend çizgisi + zirve noktası (kutu bar yerine) */
 export function NavStocksEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <rect
-        x="4"
-        y="12"
-        width="3.6"
-        height="7.5"
-        rx="1.1"
-        fill="currentColor"
-        fillOpacity="0.18"
+      <path
+        d="M3.75 16.75L8.75 11.75L12.5 14.75L19.75 6.75"
         stroke="currentColor"
         strokeWidth="1.65"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path d="M5.8 9.2V12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <rect
-        x="10.2"
-        y="8.5"
-        width="3.6"
-        height="11"
-        rx="1.1"
-        fill="currentColor"
-        fillOpacity="0.28"
+      <path
+        d="M15.25 6.75H19.75V11.25"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path d="M12 5.5V8.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <rect
-        x="16.4"
-        y="5"
-        width="3.6"
-        height="14.5"
-        rx="1.1"
-        fill="currentColor"
-        fillOpacity="0.4"
+      <path
+        d="M3.75 19.75H20.25"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeOpacity="0.45"
       />
-      <path d="M18.2 3.2V5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
 
+/** Sektörler: 3 ince perspektif katman prizması */
 export function NavSectorsEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M12 3.5L20.25 8L12 12.5L3.75 8L12 3.5Z"
+        d="M12 4L20 8.25L12 12.5L4 8.25L12 4Z"
         fill="currentColor"
-        fillOpacity="0.26"
+        fillOpacity="0.18"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M3.75 12.25L12 16.75L20.25 12.25"
+        d="M4.25 12.25L12 16.35L19.75 12.25"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M3.75 16.25L12 20.75L20.25 16.25"
+        d="M4.25 16L12 20.1L19.75 16"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeOpacity="0.72"
+        strokeOpacity="0.6"
       />
     </svg>
   );
 }
 
+/** Takvim: Minimalist ince çerçeve + tek vurgulu tarih dairesi */
 export function NavCalendarEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4 9.25H20V18.25C20 19.35 19.1 20.25 18 20.25H6C4.9 20.25 4 19.35 4 18.25V9.25Z"
-        fill="currentColor"
-        fillOpacity="0.14"
-      />
       <rect
-        x="4"
-        y="5.25"
-        width="16"
-        height="15"
-        rx="2.5"
+        x="4.25"
+        y="5.5"
+        width="15.5"
+        height="14.25"
+        rx="2.75"
+        fill="currentColor"
+        fillOpacity="0.1"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
       />
       <path
-        d="M4 9.5H20M8.25 3.5V6.5M15.75 3.5V6.5"
+        d="M4.25 9.75H19.75M8.5 3.75V6.5M15.5 3.75V6.5"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <rect x="7.5" y="12.5" width="3" height="2.75" rx="0.75" fill="currentColor" />
-      <rect x="13.5" y="12.5" width="3" height="2.75" rx="0.75" fill="currentColor" fillOpacity="0.45" />
+      <circle cx="9.25" cy="14.25" r="1.5" fill="currentColor" />
+      <path d="M13 14.25H16.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.65" />
     </svg>
   );
 }
 
+/** Haberler: Zarif küresel yayın / bülten ikonu (dosya kutusu yerine küre/meridyen yayın) */
 export function NavNewsEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4 6C4 4.9 4.9 4 6 4H16.5C17.6 4 18.5 4.9 18.5 6V18.5C18.5 19.33 17.83 20 17 20H5.5C4.67 20 4 19.33 4 18.5V6Z"
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
         fill="currentColor"
-        fillOpacity="0.15"
+        fillOpacity="0.1"
         stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
+        strokeWidth="1.5"
       />
-      <path
-        d="M18.5 8.5H20C20.55 8.5 21 8.95 21 9.5V17.75C21 19 20 20 18.75 20H17"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect x="7.25" y="7.5" width="4.5" height="4.25" rx="0.9" fill="currentColor" fillOpacity="0.45" />
-      <path
-        d="M13.5 8.25H15.5M13.5 11H15.5M7.25 14.5H15.5M7.25 17H13"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+      <ellipse cx="12" cy="12" rx="3.75" ry="8" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M4.5 9.25H19.5M4.5 14.75H19.5" stroke="currentColor" strokeWidth="1.35" strokeOpacity="0.7" />
     </svg>
   );
 }
 
+/** KAP Akışı: Resmi onaylı kalkan / mühür amblemi (düz dosya yerine) */
 export function NavKapEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M5 4.75C5 3.92 5.67 3.25 6.5 3.25H14.25L19 8V19.25C19 20.08 18.33 20.75 17.5 20.75H6.5C5.67 20.75 5 20.08 5 19.25V4.75Z"
+        d="M12 3.5L18.75 6.25V11.6C18.75 15.85 15.88 19.25 12 20.5C8.12 19.25 5.25 15.85 5.25 11.6V6.25L12 3.5Z"
         fill="currentColor"
         fillOpacity="0.16"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
-        d="M14 3.5V8.25H18.75"
+        d="M9.1 12.1L11.1 14.1L15.1 9.9"
         stroke="currentColor"
         strokeWidth="1.65"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M8.25 12.25L10.35 14.35L14.75 10"
-        stroke="currentColor"
-        strokeWidth="1.85"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.25 17.25H15.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeOpacity="0.7"
-      />
     </svg>
   );
 }
 
+/** Bildirimler: İnce klasik çan + zarif nokta */
 export function NavNotificationsEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path
-        d="M6.25 10.25C6.25 7.07 8.82 4.5 12 4.5C15.18 4.5 17.75 7.07 17.75 10.25V14.25L19.4 16.45C19.72 16.88 19.41 17.5 18.88 17.5H5.12C4.59 17.5 4.28 16.88 4.6 16.45L6.25 14.25V10.25Z"
+        d="M6.5 10.5C6.5 7.46 8.96 5 12 5C15.04 5 17.5 7.46 17.5 10.5V14.2L19 16.35C19.28 16.75 19 17.3 18.5 17.3H5.5C5 17.3 4.72 16.75 5 16.35L6.5 14.2V10.5Z"
         fill="currentColor"
-        fillOpacity="0.16"
+        fillOpacity="0.13"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
-        d="M9.75 18.25C10.1 19.55 10.97 20.4 12 20.4C13.03 20.4 13.9 19.55 14.25 18.25"
+        d="M9.8 18.25C10.15 19.45 11 20.2 12 20.2C13 20.2 13.85 19.45 14.2 18.25"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <circle cx="17.5" cy="5.5" r="2.2" fill="currentColor" />
+      <circle cx="17.5" cy="5.75" r="1.9" fill="currentColor" />
     </svg>
   );
 }
 
+/** Ayarlar: Zarif 6-kol minimalist çark halkası */
 export function NavSettingsEmblem({ className = "w-5 h-5" }: NavEmblemProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4.5 7.5H19.5M4.5 12H19.5M4.5 16.5H19.5"
+      <circle
+        cx="12"
+        cy="12"
+        r="3.25"
+        fill="currentColor"
+        fillOpacity="0.18"
         stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeOpacity="0.65"
+        strokeWidth="1.5"
       />
-      <circle cx="9" cy="7.5" r="2.25" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.75" />
-      <circle cx="15.25" cy="12" r="2.25" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.75" />
-      <circle cx="10.5" cy="16.5" r="2.25" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        d="M12 4V6.25M12 17.75V20M5.07 8L7.02 9.12M16.98 14.88L18.93 16M5.07 16L7.02 14.88M16.98 9.12L18.93 8"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="12" r="6.75" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.6" />
     </svg>
   );
 }
