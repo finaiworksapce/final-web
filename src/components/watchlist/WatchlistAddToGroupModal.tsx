@@ -214,8 +214,13 @@ export function WatchlistAddToGroupModal({
                     <div className="flex items-center gap-3 min-w-0">
                       <StockLogo symbol={sym} className="w-8 h-8 shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#0E1E38] dark:text-white">
-                          {sym}
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-[#0E1E38] dark:text-white">
+                          <span>{sym}</span>
+                          {inPort && (
+                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              · Portföyde
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                           {r.shortname}
@@ -223,34 +228,28 @@ export function WatchlistAddToGroupModal({
                       </div>
                     </div>
 
-                    {inPort ? (
-                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
-                        Portföyde
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleToggleStock(sym, r.shortname)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer disabled:opacity-50',
-                          inThisGroup
-                            ? 'text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 dark:bg-white/[0.06] dark:hover:bg-rose-500/15'
-                            : 'bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white'
-                        )}
-                      >
-                        {isBusy ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : inThisGroup ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Listede</span>
-                          </>
-                        ) : (
-                          <span>Ekle</span>
-                        )}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleStock(sym, r.shortname)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer disabled:opacity-50',
+                        inThisGroup
+                          ? 'text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 dark:bg-white/[0.06] dark:hover:bg-rose-500/15'
+                          : 'bg-[#0E1E38] hover:bg-[#040989] dark:bg-[#004BFA] dark:hover:bg-blue-600 text-white'
+                      )}
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : inThisGroup ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Listede</span>
+                        </>
+                      ) : (
+                        <span>Ekle</span>
+                      )}
+                    </button>
                   </div>
                 );
               })
@@ -262,11 +261,12 @@ export function WatchlistAddToGroupModal({
           ) : (
             <>
               <div className="pb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400 border-b-0">
-                Mevcut Favorileriniz ({sortedFavorites.length})
+                Favoriler &amp; Portföy ({sortedFavorites.length})
               </div>
               {sortedFavorites.map((it) => {
                 const inThisGroup = it.groupId === group.id;
                 const isBusy = busySymbol === it.symbol;
+                const inPort = isInPortfolio(it.symbol);
 
                 return (
                   <div
@@ -276,8 +276,13 @@ export function WatchlistAddToGroupModal({
                     <div className="flex items-center gap-3 min-w-0">
                       <StockLogo symbol={it.symbol} className="w-8 h-8 shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#0E1E38] dark:text-white">
-                          {it.symbol}
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-[#0E1E38] dark:text-white">
+                          <span>{it.symbol}</span>
+                          {inPort && (
+                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              · Portföyde
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                           {it.displayName || it.symbol}

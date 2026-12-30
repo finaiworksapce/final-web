@@ -5,7 +5,7 @@ import { WatchlistPageClient } from '@/components/watchlist/WatchlistPageClient'
 export const metadata: Metadata = {
   title: 'Favorilerim & Takip Merkezi',
   description:
-    'Portföyünüzde olmayan BIST hisselerini hedef alım bölgeleri, KAP bildirimleri, haberler ve takvim akışıyla tek ekranda takip edin.',
+    'Portföyünüzdeki ve favori BIST hisselerinizi hedef alım bölgeleri, KAP bildirimleri, haberler ve takvim akışıyla tek ekranda takip edin.',
 };
 
 export default function FavorilerPage() {

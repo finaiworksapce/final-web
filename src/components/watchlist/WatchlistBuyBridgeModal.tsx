@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Briefcase, ArrowRight, Loader2, Info, PieChart } from 'lucide-react';
+import { X, Briefcase, ArrowRight, Loader2, PieChart } from 'lucide-react';
 import StockLogo from '@/components/StockLogo';
 import { cn } from '@/lib/utils';
 import { PortfolioService } from '@/lib/portfolio-service';
@@ -25,7 +25,7 @@ export function WatchlistBuyBridgeModal({
   onClose,
 }: WatchlistBuyBridgeModalProps) {
   const { myAssets = [], prices = {}, refreshDashboardData } = useUser();
-  const { refreshWatchlist } = useWatchlist();
+  const { refreshWatchlist, addFavorite } = useWatchlist();
   const { addToast } = useToast();
 
   const [mode, setMode] = useState<'OPENING_BALANCE' | 'BUY'>('OPENING_BALANCE');
@@ -81,11 +81,23 @@ export function WatchlistBuyBridgeModal({
         await PortfolioService.addAsset(payload);
       }
 
-      await Promise.all([refreshDashboardData(), refreshWatchlist()]);
-      addToast(
-        `${item.symbol} portföyünüze eklendi ve favorilerden otomatik çıkarıldı.`,
-        'success'
-      );
+      // Eski DB tetikleyicisi henüz kaldırılmadıysa, favori kaydını (liste/not/hedef) koru
+      if (!item.id.startsWith('portfolio-')) {
+        await addFavorite({
+          symbol: item.symbol,
+          displayName: item.displayName || item.symbol,
+          addedPrice: item.addedPrice ?? undefined,
+          groupId: item.groupId,
+          targetBuyPrice: item.targetBuyPrice,
+          targetBuyLow: item.targetBuyLow,
+          priority: item.priority,
+          thesisTags: item.thesisTags,
+          note: item.note,
+        }).catch(() => null);
+      }
+
+      await Promise.all([refreshDashboardData(), refreshWatchlist({ silent: true })]);
+      addToast(`${item.symbol} portföyünüze eklendi.`, 'success');
       onClose();
     } catch (err: any) {
       addToast(err?.message || 'Portföye ekleme sırasında hata oluştu.', 'error');
@@ -96,24 +108,32 @@ export function WatchlistBuyBridgeModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/75 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#02041A]/60 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#0B1228] border border-slate-200/90 dark:border-[#5B80FF]/30 shadow-2xl"
+        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-xl bg-white dark:bg-[#070E24] border border-slate-200/90 dark:border-white/12 shadow-2xl font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-gradient-to-r from-[#02041A] via-[#040989] to-[#02041A] text-white">
-          <div className="flex items-center gap-3 min-w-0">
-            <StockLogo symbol={item.symbol} className="w-10 h-10 ring-2 ring-white/25 bg-white" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold tracking-tight flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-emerald-300" />
-                <span>{item.symbol} — Portföye Al</span>
+        {/* Editorial Header */}
+        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200/80 dark:border-white/10">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <StockLogo
+              symbol={item.symbol}
+              className="w-10 h-10 ring-1 ring-slate-200/90 dark:ring-white/15 shrink-0"
+            />
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <h2 className="text-xl font-medium font-clash tracking-tight text-[#0E1E38] dark:text-white leading-none">
+                  {item.symbol}
+                </h2>
+                <span className="text-slate-300 dark:text-slate-600 text-xs">·</span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Portföye Ekle
+                </span>
               </div>
-              <p className="text-[11px] text-[#D6E4FF]/80 truncate">
-                Takip listesinden portföye hızlı geçiş &amp; canlı sektör simülasyonu
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {item.displayName || item.symbol}
               </p>
             </div>
           </div>
@@ -121,19 +141,13 @@ export function WatchlistBuyBridgeModal({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-slate-400 hover:text-[#0E1E38] dark:hover:text-white transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#D6E4FF]/35 dark:bg-[#004BFA]/15 border border-[#004BFA]/20 text-xs text-[#040989] dark:text-[#D6E4FF]">
-            <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#004BFA]" />
-            <p className="leading-relaxed">
-              Onayladığınızda <strong>{item.symbol}</strong> portföyünüze işlenecek ve katı ayrım kuralı gereği takip listenizden otomatik olarak çıkarılacaktır.
-            </p>
-          </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
 
           {/* Transaction mode */}
           <div className="grid grid-cols-2 gap-2">

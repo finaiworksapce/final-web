@@ -103,20 +103,22 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const inFlightRefreshRef = useRef<boolean>(false);
   const authRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Reactive portfolio symbol set combining client myAssets + server response
+  // Reactive portfolio BIST stock symbol set combining client myAssets + server response
   const portfolioSymbolSet = useMemo(() => {
     const set = new Set<string>();
     for (const sym of serverPortfolioSymbols) {
       const clean = normalizeBistSymbol(sym);
-      if (clean) set.add(clean);
+      if (clean && /^[A-Z0-9]{3,6}$/.test(clean)) set.add(clean);
     }
     for (const asset of myAssets || []) {
       const qty = Number(asset.quantity) || 0;
+      const assetType = String(asset.type || '').toUpperCase();
       const clean = normalizeBistSymbol(asset.symbol || '');
       if (
         qty > 0 &&
-        asset.type !== 'CASH' &&
+        assetType === 'STOCK' &&
         clean &&
+        /^[A-Z0-9]{3,6}$/.test(clean) &&
         clean !== 'NAKİT' &&
         clean !== 'TRY_CASH'
       ) {
@@ -125,15 +127,6 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     }
     return set;
   }, [myAssets, serverPortfolioSymbols]);
-
-  // Keep client watchlist immediately consistent whenever a stock enters the portfolio
-  useEffect(() => {
-    if (portfolioSymbolSet.size === 0) return;
-    setItems((prev) => {
-      const filtered = prev.filter((item) => !portfolioSymbolSet.has(item.symbol));
-      return filtered.length === prev.length ? prev : filtered;
-    });
-  }, [portfolioSymbolSet]);
 
   const watchlistSymbolSet = useMemo(() => {
     const set = new Set<string>();
@@ -378,14 +371,6 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
 
       if (!isAuthenticated || !user?.id) {
         addToast('Hisse favorilemek için giriş yapmalısınız.', 'error');
-        return null;
-      }
-
-      if (portfolioSymbolSet.has(clean)) {
-        addToast(
-          `${clean} zaten portföyünüzde yer alıyor. Favoriler yalnızca portföy dışı takip içindir.`,
-          'error'
-        );
         return null;
       }
 

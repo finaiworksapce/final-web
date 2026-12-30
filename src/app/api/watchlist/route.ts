@@ -82,20 +82,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: err?.message || 'Veri alınamadı.' }, { status: 500 });
     }
 
-    const rawItems = (itemsRes.data || []).map(mapItemRow);
-
-    // Belt-and-suspenders strict separation: if any item is now in portfolio, remove it cleanly
-    const staleInPortfolio = rawItems.filter((item) => portfolioSet.has(item.symbol));
-    if (staleInPortfolio.length > 0) {
-      const idsToRemove = staleInPortfolio.map((i) => i.id);
-      await admin
-        .from('user_watchlist_items')
-        .delete()
-        .eq('user_id', user.id)
-        .in('id', idsToRemove);
-    }
-
-    const cleanItems = rawItems.filter((item) => !portfolioSet.has(item.symbol));
+    const cleanItems = (itemsRes.data || []).map(mapItemRow);
     const groups = (groupsRes.data || []).map(mapGroupRow);
 
     return NextResponse.json({
@@ -127,19 +114,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'Yalnızca geçerli BIST hisse senetleri favorilenebilir.' },
         { status: 400 }
-      );
-    }
-
-    // Strict Portfolio Separation: block adding if symbol is currently held in portfolio
-    const portfolioSet = await getUserActivePortfolioSymbols(user.id);
-    if (portfolioSet.has(symbol)) {
-      return NextResponse.json(
-        {
-          success: false,
-          code: 'IN_PORTFOLIO',
-          error: `${symbol} zaten portföyünüzde yer alıyor. Favoriler yalnızca portföy dışı takip içindir.`,
-        },
-        { status: 409 }
       );
     }
 

@@ -43,9 +43,9 @@ export function WatchlistTour({ className = '' }: WatchlistTourProps) {
     () => [
       {
         element: '#finai-watchlist-search',
-        title: 'Portföy Dışı Hızlı BIST Takibi',
+        title: 'Hızlı BIST Hisse Takibi',
         description:
-          'Portföyünde henüz bulunmayan BIST hisselerini buradan saniyeler içinde favorilere ekleyebilirsin. Zaten portföyünde olan hisseler "Portföyde" etiketiyle ayrıştırılır; böylece izleme listen her zaman saf fırsat radarı olarak kalır.',
+          'İstediğin tüm BIST hisselerini buradan saniyeler içinde favorilere veya özel listelerine ekleyebilirsin. Portföyündeki BIST hisseleri de otomatik olarak Tümü ve Portföyüm kapsamına dahil edilir.',
         placement: 'bottom',
       },
       {

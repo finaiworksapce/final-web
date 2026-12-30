@@ -126,10 +126,11 @@ function parseTurkishDateToIso(
 
 export function WatchlistPageClient() {
   const searchParams = useSearchParams();
-  const { prices = {}, globalNews = [] } = useUser();
+  const { myAssets = [], prices = {}, globalNews = [] } = useUser();
   const {
     items,
     groups,
+    portfolioSymbolSet,
     isLoading,
     migrationRequired,
     isFavorited,
@@ -185,27 +186,67 @@ export function WatchlistPageClient() {
   const [confirmDeleteSymbol, setConfirmDeleteSymbol] = useState<string | null>(null);
   const handledEditParamRef = useRef<string | null>(null);
 
+  // Birleşik takip listesi: Manuel favoriler + kullanıcının portföyündeki tüm BIST hisseleri
+  const allTrackedItems = useMemo<WatchlistItem[]>(() => {
+    const existingSet = new Set(items.map((i) => i.symbol));
+    const assetBySym = new Map<string, { avgCost?: number; dateAdded?: string }>();
+    for (const a of myAssets || []) {
+      const sym = normalizeBistSymbol(a.symbol || '');
+      if (sym && !assetBySym.has(sym)) {
+        assetBySym.set(sym, {
+          avgCost: Number(a.avgCost) > 0 ? Number(a.avgCost) : undefined,
+          dateAdded: a.dateAdded,
+        });
+      }
+    }
+
+    const virtualPortfolioItems: WatchlistItem[] = [];
+    const nowIso = new Date().toISOString();
+    for (const sym of Array.from(portfolioSymbolSet).sort()) {
+      if (existingSet.has(sym)) continue;
+      const meta = assetBySym.get(sym);
+      virtualPortfolioItems.push({
+        id: `portfolio-${sym}`,
+        userId: 'portfolio',
+        groupId: null,
+        symbol: sym,
+        displayName: sym,
+        addedPrice: meta?.avgCost ?? null,
+        targetBuyPrice: null,
+        targetBuyLow: null,
+        priority: 'medium',
+        thesisTags: [],
+        note: null,
+        sortOrder: 9999,
+        createdAt: meta?.dateAdded || nowIso,
+        updatedAt: meta?.dateAdded || nowIso,
+      });
+    }
+
+    return [...items, ...virtualPortfolioItems];
+  }, [items, portfolioSymbolSet, myAssets]);
+
   const symbolsKey = useMemo(
     () =>
-      items
+      allTrackedItems
         .map((i) => i.symbol)
         .sort()
         .join(','),
-    [items]
+    [allTrackedItems]
   );
 
   // Auto-open Edit modal when arriving via ?edit=SYMBOL from quick toast action
   useEffect(() => {
     const editSym = searchParams?.get('edit');
-    if (!editSym || items.length === 0) return;
+    if (!editSym || allTrackedItems.length === 0) return;
     const clean = normalizeBistSymbol(editSym);
     if (handledEditParamRef.current === clean) return;
-    const found = items.find((i) => i.symbol === clean);
+    const found = allTrackedItems.find((i) => i.symbol === clean);
     if (found) {
       handledEditParamRef.current = clean;
       setEditingItem(found);
     }
-  }, [searchParams, items]);
+  }, [searchParams, allTrackedItems]);
 
   // Clear inline delete confirmation after 4 seconds
   useEffect(() => {
@@ -495,10 +536,15 @@ export function WatchlistPageClient() {
   }, [groups, items, sessionCreatedGroupIds]);
 
   useEffect(() => {
-    if (selectedGroupId !== 'ALL' && !visibleGroups.some((g) => g.id === selectedGroupId)) {
+    if (selectedGroupId === 'ALL') return;
+    if (selectedGroupId === 'PORTFOLIO') {
+      if (portfolioSymbolSet.size === 0) setSelectedGroupId('ALL');
+      return;
+    }
+    if (!visibleGroups.some((g) => g.id === selectedGroupId)) {
       setSelectedGroupId('ALL');
     }
-  }, [selectedGroupId, visibleGroups]);
+  }, [selectedGroupId, visibleGroups, portfolioSymbolSet.size]);
 
   // Group lookup map
   const groupById = useMemo(() => {
@@ -508,15 +554,21 @@ export function WatchlistPageClient() {
   }, [groups]);
 
   const activeGroup = useMemo(
-    () => (selectedGroupId !== 'ALL' ? groupById.get(selectedGroupId) || null : null),
+    () =>
+      selectedGroupId !== 'ALL' && selectedGroupId !== 'PORTFOLIO'
+        ? groupById.get(selectedGroupId) || null
+        : null,
     [selectedGroupId, groupById]
   );
 
-  // Active group scope — consistently applies to KPI + ALL 4 TABS!
+  // Active group scope — consistently applies to ALL 4 TABS!
   const activeGroupItems = useMemo(() => {
-    if (selectedGroupId === 'ALL') return items;
-    return items.filter((i) => i.groupId === selectedGroupId);
-  }, [items, selectedGroupId]);
+    if (selectedGroupId === 'ALL') return allTrackedItems;
+    if (selectedGroupId === 'PORTFOLIO') {
+      return allTrackedItems.filter((i) => portfolioSymbolSet.has(i.symbol));
+    }
+    return allTrackedItems.filter((i) => i.groupId === selectedGroupId);
+  }, [allTrackedItems, selectedGroupId, portfolioSymbolSet]);
 
   const activeGroupSymbolSet = useMemo(() => {
     const set = new Set<string>();
@@ -688,18 +740,26 @@ export function WatchlistPageClient() {
 
   const handleQuickAdd = async (res: QuickSearchResult) => {
     const cleanSym = normalizeBistSymbol(res.symbol);
-    if (isInPortfolio(cleanSym)) {
-      addToast(`${cleanSym} zaten portföyünüzde yer alıyor.`, 'error');
-      return;
-    }
+    const targetGroupId =
+      selectedGroupId !== 'ALL' && selectedGroupId !== 'PORTFOLIO' ? selectedGroupId : null;
+
     if (isFavorited(cleanSym)) {
-      addToast(`${cleanSym} zaten takip listenizde.`, 'error');
+      const existing = items.find((i) => i.symbol === cleanSym);
+      if (existing && targetGroupId && existing.groupId !== targetGroupId) {
+        await updateFavorite(existing.id, { groupId: targetGroupId });
+        addToast(`${cleanSym} seçili listeye eklendi.`, 'success');
+      } else {
+        addToast(`${cleanSym} zaten takip listenizde.`, 'success');
+      }
+      setQuickQuery('');
+      setQuickOpen(false);
       return;
     }
+
     await addFavorite({
       symbol: cleanSym,
       displayName: res.shortname,
-      groupId: selectedGroupId !== 'ALL' ? selectedGroupId : null,
+      groupId: targetGroupId,
     });
     setQuickQuery('');
     setQuickOpen(false);
@@ -723,6 +783,9 @@ export function WatchlistPageClient() {
 
     const currentItem = filteredRows[index].item;
     const swapItem = filteredRows[targetIdx].item;
+    if (currentItem.id.startsWith('portfolio-') || swapItem.id.startsWith('portfolio-')) {
+      return;
+    }
     if (sortMode !== 'custom') setSortMode('custom');
 
     const newCurrentOrder = targetIdx;
@@ -734,7 +797,7 @@ export function WatchlistPageClient() {
   };
 
   const showInitialSkeleton =
-    isLoading || (items.length > 0 && intelLoading && Object.keys(quotes).length === 0);
+    isLoading || (allTrackedItems.length > 0 && intelLoading && Object.keys(quotes).length === 0);
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-white dark:bg-[#02041A] text-[#0E1E38] dark:text-[#F5F7FA] overflow-x-clip">
@@ -826,27 +889,28 @@ export function WatchlistPageClient() {
                         <button
                           key={sym}
                           type="button"
-                          disabled={inPort || inFav}
+                          disabled={inFav && !activeGroup}
                           onClick={() => handleQuickAdd(r)}
                           className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors text-left disabled:opacity-70 cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <StockLogo symbol={sym} className="w-6 h-6 shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[#0E1E38] dark:text-white">
-                                {sym}
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0E1E38] dark:text-white">
+                                <span>{sym}</span>
+                                {inPort && (
+                                  <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                                    · Portföyde
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[11px] text-slate-500 truncate max-w-[160px]">
                                 {r.shortname}
                               </div>
                             </div>
                           </div>
-                          {inPort ? (
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                              Portföyde
-                            </span>
-                          ) : inFav ? (
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                          {inFav && !activeGroup ? (
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300 shrink-0">
                               Takipte
                             </span>
                           ) : (
@@ -905,9 +969,33 @@ export function WatchlistPageClient() {
                 selectedGroupId === 'ALL' ? 'text-blue-200' : 'text-slate-400'
               )}
             >
-              {items.length}
+              {allTrackedItems.length}
             </span>
           </button>
+
+          {portfolioSymbolSet.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedGroupId('PORTFOLIO')}
+              className={cn(
+                'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors shrink-0 cursor-pointer',
+                selectedGroupId === 'PORTFOLIO'
+                  ? 'bg-[#0E1E38] text-white border-[#0E1E38] dark:bg-[#004BFA] dark:border-[#004BFA]'
+                  : 'bg-white text-slate-700 border-slate-200/80 hover:border-slate-300 dark:bg-white/[0.04] dark:text-slate-200 dark:border-white/10'
+              )}
+            >
+              <Briefcase className="w-3.5 h-3.5 shrink-0 opacity-80" />
+              <span>Portföyüm</span>
+              <span
+                className={cn(
+                  'text-[11px] font-mono',
+                  selectedGroupId === 'PORTFOLIO' ? 'text-blue-200' : 'text-slate-400'
+                )}
+              >
+                {portfolioSymbolSet.size}
+              </span>
+            </button>
+          )}
 
           {visibleGroups.map((grp) => {
             const count = items.filter((i) => i.groupId === grp.id).length;
@@ -1039,13 +1127,19 @@ export function WatchlistPageClient() {
 
             {selectedGroupId !== 'ALL' && (
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 pb-2 sm:pb-0">
-                Tüm sekmeler <strong className="text-[#0E1E38] dark:text-white">{groupById.get(selectedGroupId)?.name}</strong> listesine göre süzülüyor
+                Tüm sekmeler{' '}
+                <strong className="text-[#0E1E38] dark:text-white">
+                  {selectedGroupId === 'PORTFOLIO'
+                    ? 'Portföyüm'
+                    : groupById.get(selectedGroupId)?.name}
+                </strong>{' '}
+                kapsamına göre süzülüyor
               </span>
             )}
           </div>
 
-          {/* EMPTY STATE IF NO WATCHLIST ITEMS & NO CALENDAR FAVORITES AT ALL */}
-          {items.length === 0 && calendarFavorites.length === 0 && !isLoading ? (
+          {/* EMPTY STATE IF NO TRACKED STOCKS & NO CALENDAR FAVORITES AT ALL */}
+          {allTrackedItems.length === 0 && calendarFavorites.length === 0 && !isLoading ? (
             <div className="p-10 sm:p-14 text-center max-w-lg mx-auto space-y-4">
               <div className="w-12 h-12 mx-auto rounded-xl bg-[#040989]/10 dark:bg-[#004BFA]/15 border border-[#040989]/15 dark:border-[#5B80FF]/25 flex items-center justify-center">
                 <WatchlistFlagIcon filled className="w-5 h-5 text-[#040989] dark:text-[#5B80FF]" />
@@ -1290,6 +1384,11 @@ export function WatchlistPageClient() {
                                           >
                                             {item.symbol}
                                           </Link>
+                                          {isInPortfolio(item.symbol) && (
+                                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                              · Portföyde
+                                            </span>
+                                          )}
                                           {group && (
                                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                               <span
@@ -1486,24 +1585,26 @@ export function WatchlistPageClient() {
                                       >
                                         <Edit3 className="w-3.5 h-3.5" />
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleSafeRemove(item)}
-                                        title={
-                                          isConfirmingDel
-                                            ? 'Silmek için tekrar tıkla'
-                                            : 'Favorilerden çıkar'
-                                        }
-                                        aria-label={`${item.symbol} çıkar`}
-                                        className={cn(
-                                          'h-8 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer',
-                                          isConfirmingDel
-                                            ? 'px-2 bg-rose-600 text-white border-rose-600 text-[10px] font-semibold'
-                                            : 'w-8 border-slate-200/80 dark:border-white/10 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/15 text-slate-400'
-                                        )}
-                                      >
-                                        {isConfirmingDel ? 'Sil?' : <Trash2 className="w-3.5 h-3.5" />}
-                                      </button>
+                                      {!item.id.startsWith('portfolio-') && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSafeRemove(item)}
+                                          title={
+                                            isConfirmingDel
+                                              ? 'Silmek için tekrar tıkla'
+                                              : 'Favorilerden çıkar'
+                                          }
+                                          aria-label={`${item.symbol} çıkar`}
+                                          className={cn(
+                                            'h-8 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer',
+                                            isConfirmingDel
+                                              ? 'px-2 bg-rose-600 text-white border-rose-600 text-[10px] font-semibold'
+                                              : 'w-8 border-slate-200/80 dark:border-white/10 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/15 text-slate-400'
+                                          )}
+                                        >
+                                          {isConfirmingDel ? 'Sil?' : <Trash2 className="w-3.5 h-3.5" />}
+                                        </button>
+                                      )}
                                     </div>
                                   </td>
                                 </tr>
@@ -1549,6 +1650,11 @@ export function WatchlistPageClient() {
                                       >
                                         {item.symbol}
                                       </Link>
+                                      {isInPortfolio(item.symbol) && (
+                                        <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                          · Portföyde
+                                        </span>
+                                      )}
                                       {group && (
                                         <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                                           <span
@@ -1669,8 +1775,13 @@ export function WatchlistPageClient() {
                                 </div>
                               )}
 
-                              {/* Touch-Friendly Mobile Actions (3 columns, no VS) */}
-                              <div className="grid grid-cols-3 gap-2 pt-1">
+                              {/* Touch-Friendly Mobile Actions */}
+                              <div
+                                className={cn(
+                                  'grid gap-2 pt-1',
+                                  item.id.startsWith('portfolio-') ? 'grid-cols-2' : 'grid-cols-3'
+                                )}
+                              >
                                 <button
                                   type="button"
                                   onClick={() => setEditingItem(item)}
@@ -1687,19 +1798,21 @@ export function WatchlistPageClient() {
                                   <Briefcase className="w-3.5 h-3.5" />
                                   <span>Al</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleSafeRemove(item)}
-                                  aria-label={`${item.symbol} çıkar`}
-                                  className={cn(
-                                    'min-h-[40px] rounded-lg text-xs font-medium border flex items-center justify-center',
-                                    isConfirmingDel
-                                      ? 'bg-rose-600 text-white border-rose-600'
-                                      : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
-                                  )}
-                                >
-                                  {isConfirmingDel ? 'Sil?' : <Trash2 className="w-4 h-4" />}
-                                </button>
+                                {!item.id.startsWith('portfolio-') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSafeRemove(item)}
+                                    aria-label={`${item.symbol} çıkar`}
+                                    className={cn(
+                                      'min-h-[40px] rounded-lg text-xs font-medium border flex items-center justify-center',
+                                      isConfirmingDel
+                                        ? 'bg-rose-600 text-white border-rose-600'
+                                        : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
+                                    )}
+                                  >
+                                    {isConfirmingDel ? 'Sil?' : <Trash2 className="w-4 h-4" />}
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -2239,6 +2352,22 @@ export function WatchlistPageClient() {
         groups={visibleGroups}
         onClose={() => setEditingItem(null)}
         onSave={async (id, updates) => {
+          if (id.startsWith('portfolio-') && editingItem) {
+            const created = await addFavorite({
+              symbol: editingItem.symbol,
+              displayName: quotes[editingItem.symbol]?.name || editingItem.displayName || editingItem.symbol,
+              groupId: updates.groupId,
+              targetBuyPrice: updates.targetBuyPrice,
+              targetBuyLow: updates.targetBuyLow,
+              priority: updates.priority,
+              thesisTags: updates.thesisTags,
+              note: updates.note,
+            });
+            if (created) {
+              addToast(`${created.symbol} takip ayarları kaydedildi.`, 'success');
+            }
+            return;
+          }
           const res = await updateFavorite(id, updates);
           if (res) {
             addToast(`${res.symbol} takip ayarları kaydedildi.`, 'success');
@@ -2289,12 +2418,23 @@ export function WatchlistPageClient() {
       <WatchlistAddToGroupModal
         isOpen={Boolean(addToGroupTarget)}
         group={addToGroupTarget}
-        allItems={items}
+        allItems={allTrackedItems}
         isInPortfolio={isInPortfolio}
         onAddNewToGroup={async (symbol, displayName, groupId) => {
           await addFavorite({ symbol, displayName, groupId });
         }}
         onAssignExistingToGroup={async (itemId, groupId) => {
+          if (itemId.startsWith('portfolio-')) {
+            const sym = itemId.replace(/^portfolio-/, '');
+            if (groupId) {
+              await addFavorite({
+                symbol: sym,
+                displayName: quotes[sym]?.name || sym,
+                groupId,
+              });
+            }
+            return;
+          }
           await updateFavorite(itemId, { groupId });
         }}
         onClose={() => setAddToGroupTarget(null)}

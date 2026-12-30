@@ -73,7 +73,10 @@ export async function getUserActivePortfolioSymbols(userId: string): Promise<Set
     const qty = Number(row.quantity) || 0;
     const assetType = String(row.asset_type || '').toUpperCase();
     const clean = normalizeBistSymbol(String(row.symbol || ''));
-    if (qty > 0 && assetType !== 'CASH' && clean && clean !== 'NAKİT' && clean !== 'TRY_CASH') {
+    const isBistStock =
+      assetType === 'STOCK' &&
+      (BIST_CATALOG_MAP.has(clean) || Boolean(sectorMapping[clean]));
+    if (qty > 0 && isBistStock && clean && clean !== 'NAKİT' && clean !== 'TRY_CASH') {
       set.add(clean);
     }
   }
