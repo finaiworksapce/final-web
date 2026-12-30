@@ -20,8 +20,10 @@ import { EmergencyFundStudio } from "@/components/academy/EmergencyFundStudio";
 import {
   ACADEMY_PROFILE_UPDATED_EVENT,
   getAcademyProgressSnapshot,
+  getFirstIncompletePrerequisite,
   getFocusWidgetState,
   hydrateAcademyStateFromCloud,
+  isAcademyTopicUnlocked,
 } from "@/data/academy/academy-sync";
 import { useUser } from "@/components/providers/UserProvider";
 import { PageTour, type PageTourStep } from "@/components/tour/PageTour";
@@ -73,8 +75,11 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [completedTopics, setCompletedTopics] = useState<Record<string, boolean>>({});
   const [topicProgress, setTopicProgress] = useState<Record<string, number>>({});
+  const [hasCheckedLocal, setHasCheckedLocal] = useState(false);
+  const [isCloudChecking, setIsCloudChecking] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const syncSnapshot = () => {
       try {
         if (typeof window !== "undefined") {
@@ -87,25 +92,57 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
     };
 
     syncSnapshot();
+    setHasCheckedLocal(true);
 
     if (userCtx?.user?.id) {
       const userMeta = userCtx?.user?.user_metadata || userCtx?.userMetadata || {};
-      hydrateAcademyStateFromCloud(userCtx.user.id, userMeta).then((didHydrate) => {
-        if (didHydrate) {
-          syncSnapshot();
-        }
-      });
+      setIsCloudChecking(true);
+      hydrateAcademyStateFromCloud(userCtx.user.id, userMeta)
+        .then((didHydrate) => {
+          if (active && didHydrate) {
+            syncSnapshot();
+          }
+        })
+        .finally(() => {
+          if (active) setIsCloudChecking(false);
+        });
+    } else {
+      setIsCloudChecking(false);
     }
 
     if (typeof window !== "undefined") {
       window.addEventListener(ACADEMY_PROFILE_UPDATED_EVENT, syncSnapshot);
       window.addEventListener("storage", syncSnapshot);
       return () => {
+        active = false;
         window.removeEventListener(ACADEMY_PROFILE_UPDATED_EVENT, syncSnapshot);
         window.removeEventListener("storage", syncSnapshot);
       };
     }
+    return () => {
+      active = false;
+    };
   }, [userCtx?.user?.id, userCtx?.user?.user_metadata, userCtx?.userMetadata, selectedTopicId, isSimulatorOpen]);
+
+  const isSelectedTopicUnlocked = useMemo(() => {
+    if (!selectedTopicId) return true;
+    return isAcademyTopicUnlocked(selectedTopicId, completedTopics, topicProgress);
+  }, [selectedTopicId, completedTopics, topicProgress]);
+
+  const missingPrerequisite = useMemo(() => {
+    if (!selectedTopicId || isSelectedTopicUnlocked) return null;
+    return getFirstIncompletePrerequisite(selectedTopicId, completedTopics, topicProgress);
+  }, [selectedTopicId, isSelectedTopicUnlocked, completedTopics, topicProgress]);
+
+  const selectedTopicMeta = useMemo(
+    () => (selectedTopicId ? getAcademyTopicById(selectedTopicId) : null),
+    [selectedTopicId]
+  );
+
+  const isWaitingForLockCheck =
+    Boolean(selectedTopicId) &&
+    !isSelectedTopicUnlocked &&
+    (!hasCheckedLocal || userCtx?.authState === "INITIALIZING" || isCloudChecking);
 
   const focusWidget = useMemo(
     () => getFocusWidgetState(completedTopics),
@@ -292,14 +329,25 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
               {/* 12 HAFTALIK TÜM KONULAR */}
               <nav aria-label="12 haftalık müfredat" className="space-y-2 pt-2">
                 {UNIT_1_CONFIG.topics.map((topic) => {
-                  const isActive = topic.status === "active";
-                  const isCompleted = completedTopics[topic.id] === true || topicProgress[topic.id] === 100;
-                  const progress = topicProgress[topic.id] || 0;
+                  const isPublished = topic.status === "active";
+                  const isUnlocked = isAcademyTopicUnlocked(
+                    topic.id,
+                    completedTopics,
+                    topicProgress
+                  );
+                  const isCompleted =
+                    isUnlocked &&
+                    (completedTopics[topic.id] === true || topicProgress[topic.id] === 100);
+                  const progress = isUnlocked ? topicProgress[topic.id] || 0 : 0;
+                  const prereq =
+                    isPublished && !isUnlocked
+                      ? getFirstIncompletePrerequisite(topic.id, completedTopics, topicProgress)
+                      : null;
 
                   const itemClassName = `min-h-[46px] p-2.5 sm:p-3 rounded-xl border transition-all text-xs flex items-center justify-between gap-3 ${
                     isCompleted
                       ? "bg-emerald-950/20 border-emerald-500/40 text-white cursor-pointer hover:bg-emerald-950/30 hover:border-emerald-500/60 shadow-xs"
-                      : isActive
+                      : isUnlocked
                       ? "bg-[#004BFA]/25 border-[#004BFA]/70 text-white cursor-pointer hover:bg-[#004BFA]/35 hover:border-[#004BFA]"
                       : "bg-white/[0.02] border-white/5 text-white/40 cursor-not-allowed"
                   }`;
@@ -312,7 +360,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                             <div className="w-4 h-4 rounded-full bg-emerald-500/90 flex items-center justify-center text-white shadow-xs">
                               <Check className="w-2.5 h-2.5 stroke-[3] text-white" />
                             </div>
-                          ) : isActive ? (
+                          ) : isUnlocked ? (
                             <div className="w-4 h-4 rounded-full bg-[#004BFA] flex items-center justify-center text-white">
                               <Play className="w-2 h-2 fill-white text-white ml-0.5" />
                             </div>
@@ -323,12 +371,12 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                           )}
                         </div>
 
-                        <span className={`font-semibold truncate text-xs sm:text-sm ${isActive || isCompleted ? "text-white" : "text-white/60"}`}>
+                        <span className={`font-semibold truncate text-xs sm:text-sm ${isUnlocked ? "text-white" : "text-white/55"}`}>
                           {topic.shortTitle}
                         </span>
                       </div>
 
-                      {isCompleted || progress > 0 ? (
+                      {isUnlocked && (isCompleted || progress > 0) ? (
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-[10px] font-semibold text-emerald-400 hidden min-[420px]:inline">
                             {isCompleted ? "Tamamlandı" : "Devam Et"}
@@ -370,14 +418,18 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                           </div>
                         </div>
                       ) : (
-                        <span className={`text-[10px] shrink-0 font-medium whitespace-nowrap ${isActive ? "text-[#78B8F5] font-semibold" : "text-white/35"}`}>
-                          {isActive ? "Derse Başla" : topic.readTime}
+                        <span className={`text-[10px] shrink-0 font-medium whitespace-nowrap ${isUnlocked ? "text-[#78B8F5] font-semibold" : "text-white/35"}`}>
+                          {isUnlocked
+                            ? "Derse Başla"
+                            : prereq
+                            ? `Önce ${prereq.weekNumber}. Hafta`
+                            : topic.readTime}
                         </span>
                       )}
                     </>
                   );
 
-                  if (isActive) {
+                  if (isUnlocked) {
                     return (
                       <Link
                         key={topic.id}
@@ -393,6 +445,11 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                     <div
                       key={topic.id}
                       aria-disabled="true"
+                      title={
+                        prereq
+                          ? `Bu dersi açmak için önce ${prereq.weekNumber}. Haftayı %100 tamamlamalısın.`
+                          : "Bu hafta yakında açılacaktır."
+                      }
                       className={itemClassName}
                     >
                       {innerContent}
@@ -406,7 +463,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
             {/* Sağ Kolon Alt Bilgi */}
             <div className="relative z-10 pt-5 mt-5 border-t border-white/10">
               <p className="text-[11px] text-white/55 leading-relaxed">
-                Her hafta yeni bir kavram ve interaktif karar masası aktif hale gelir.
+                Her ders, önceki haftalar %100 tamamlandığında açılır ve verilerin sonraki haftalara otomatik aktarılır.
               </p>
             </div>
 
@@ -437,7 +494,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                 <span>Akademi Haritasına Dön</span>
               </Link>
 
-              {isSimulatorOpen && (
+              {isSimulatorOpen && isSelectedTopicUnlocked && (
                 <button
                   type="button"
                   onClick={() => setIsSimulatorOpen(false)}
@@ -449,8 +506,57 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
               )}
             </div>
 
-            {/* FAZ 1: DERS OKUMA EKRANI */}
-            {!isSimulatorOpen ? (
+            {/* SIRALI DERS KİLİDİ KORUMASI (Doğrudan URL veya ?ders= ile kilitli haftaya giriş engeli) */}
+            {isWaitingForLockCheck ? (
+              <div className="w-full max-w-2xl mx-auto my-12 p-8 rounded-2xl border border-slate-200 bg-slate-50/70 text-center space-y-2">
+                <p className="text-sm font-medium text-slate-600">
+                  Ders ilerlemen kontrol ediliyor...
+                </p>
+              </div>
+            ) : !isSelectedTopicUnlocked ? (
+              <div className="w-full max-w-2xl mx-auto my-8 sm:my-12 p-6 sm:p-8 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-5 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#004BFA] flex items-center justify-center mx-auto">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#004BFA] block">
+                    {selectedTopicMeta ? `${selectedTopicMeta.weekNumber}. Hafta Kilitli` : "Ders Kilitli"}
+                  </span>
+                  <h1 className="text-xl sm:text-2xl font-semibold text-[#0E1E38] clash-title">
+                    {selectedTopicMeta?.shortTitle || lessonContent.title}
+                  </h1>
+                  <p className="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
+                    {missingPrerequisite
+                      ? `FinAi Akademi'de her ders bir önceki haftanın gerçek verileri üzerine kurulur. Bu dersi açabilmek için önce ${missingPrerequisite.weekNumber}. Hafta (${missingPrerequisite.shortTitle}) dersini %100 tamamlaman gerekiyor.`
+                      : "Bu ders henüz yayına açılmadı."}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+                  {missingPrerequisite && (
+                    <Link
+                      href={`/akademi/${missingPrerequisite.slug}`}
+                      className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                    >
+                      <span>{missingPrerequisite.weekNumber}. Haftaya Git</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                  )}
+                  <Link
+                    href="/akademi"
+                    onClick={(e) => {
+                      if (!initialTopicId) {
+                        e.preventDefault();
+                        handleBackToOverview();
+                      }
+                    }}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>Akademi Haritasına Dön</span>
+                  </Link>
+                </div>
+              </div>
+            ) : !isSimulatorOpen ? (
               <article className="w-full space-y-10 py-2">
                 
                 {/* Tek ve Görünür H1 Başlık */}

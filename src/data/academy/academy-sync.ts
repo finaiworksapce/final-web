@@ -2267,6 +2267,52 @@ export function getAcademyProgressSnapshot(
   return { completedTopics, topicProgress };
 }
 
+/**
+ * Sıralı haftalık kilit kuralı:
+ * - Yalnızca yayında (`status === 'active'`) olan dersler açılabilir.
+ * - 1. Hafta (`1-1`) her kullanıcıya her zaman açıktır.
+ * - 2. Hafta ve sonrası, kendinden önceki TÜM haftalar %100 tamamlanmadan açılmaz.
+ */
+export function isAcademyTopicUnlocked(
+  topicId: string,
+  completedTopics: Record<string, boolean>,
+  topicProgress?: Record<string, number>
+): boolean {
+  const idx = UNIT_1_CONFIG.topics.findIndex((t) => t.id === topicId);
+  if (idx === -1) return false;
+  const target = UNIT_1_CONFIG.topics[idx];
+  if (target.status !== 'active') return false;
+  if (idx === 0) return true;
+
+  for (let i = 0; i < idx; i++) {
+    const prev = UNIT_1_CONFIG.topics[i];
+    const prevDone =
+      completedTopics[prev.id] === true || (topicProgress?.[prev.id] ?? 0) >= 100;
+    if (!prevDone) return false;
+  }
+  return true;
+}
+
+/**
+ * Kilitli bir derse erişmeye çalışan kullanıcı için tamamlaması gereken ilk eksik önceki haftayı döndürür.
+ */
+export function getFirstIncompletePrerequisite(
+  topicId: string,
+  completedTopics: Record<string, boolean>,
+  topicProgress?: Record<string, number>
+): AcademyTopic | null {
+  const idx = UNIT_1_CONFIG.topics.findIndex((t) => t.id === topicId);
+  if (idx <= 0) return null;
+
+  for (let i = 0; i < idx; i++) {
+    const prev = UNIT_1_CONFIG.topics[i];
+    const prevDone =
+      completedTopics[prev.id] === true || (topicProgress?.[prev.id] ?? 0) >= 100;
+    if (!prevDone) return prev;
+  }
+  return null;
+}
+
 export function getNextActiveTopic(currentTopicId: string): AcademyTopic | null {
   const idx = UNIT_1_CONFIG.topics.findIndex((t) => t.id === currentTopicId);
   if (idx === -1) return null;
