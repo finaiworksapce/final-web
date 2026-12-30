@@ -124,7 +124,60 @@ export interface EffectiveFinancialProfile {
   upstreamFingerprint: string;
   hasUpstreamDrift: boolean;
   detectedBudgetDebtExpenses: AcademyCashItem[];
+  /** Hafta 1-3 giderlerinden otomatik algılanan profil ipuçları (Hafta 5 "Eğer" kriz motoru için) */
+  hasRentExpense: boolean;
+  hasVehicleExpense: boolean;
+  activeExpenses: AcademyCashItem[];
   debtProfile: SavedWeek4DebtProfile | null;
+}
+
+export type EmergencyProfileRole = 'student' | 'employee' | 'business';
+export type EmergencyParkType = 'vadesiz' | 'vadeli' | 'ppf' | 'hisse';
+
+export interface SavedWeek5EmergencyPlan {
+  version: 1;
+  updatedAt: string;
+  upstreamFingerprint: string;
+  role: EmergencyProfileRole;
+  regularIncome: boolean;
+  singleEarner: boolean;
+  highDependents: boolean;
+  targetMonths: number;
+  targetAmount: number;
+  monthlyContribution: number;
+  currentEmergencyCash: number;
+  selectedPark: EmergencyParkType;
+  visitedSteps: number[];
+  isCompleted: boolean;
+}
+
+export interface PersonalizedCrisisScenario {
+  id: string;
+  title: string;
+  subtitle: string;
+  cost: number;
+  evening: boolean;
+  midBreak: boolean;
+  marketDrop: boolean;
+}
+
+export interface EmergencyTimelineMonthRow {
+  month: number;
+  fund: number;
+  investment: number;
+  debt: number;
+}
+
+export interface EmergencyTimelineResult {
+  crisis: PersonalizedCrisisScenario;
+  targetAmount: number;
+  preCrisisFund: number;
+  preCrisisInv: number;
+  usedFromInv: number;
+  burnedInterest: number;
+  marketDropLossOnFund: number;
+  crisisDebtAdded: number;
+  history: EmergencyTimelineMonthRow[];
 }
 
 export interface PayoffSimulationResult {
@@ -201,6 +254,10 @@ export const LESSON_3_ALT_DONE_KEY = 'finai_academy_1_3_completed';
 export const LESSON_4_DEBT_KEY = 'finai_academy_1_4_debt_profile';
 export const LESSON_4_DONE_KEY = 'finai_lesson_4_completed';
 export const LESSON_4_ALT_DONE_KEY = 'finai_academy_1_4_completed';
+
+export const LESSON_5_EMERGENCY_KEY = 'finai_academy_1_5_emergency_plan';
+export const LESSON_5_DONE_KEY = 'finai_lesson_5_completed';
+export const LESSON_5_ALT_DONE_KEY = 'finai_academy_1_5_emergency_completed';
 
 const DEFAULT_INCOMES: AcademyCashItem[] = [
   { id: 'inc-1', name: 'Aylık Maaş / Ana Gelir', amount: 35000 },
@@ -1184,6 +1241,13 @@ export function computeEffectiveFinancialProfile(
       savedW4.upstreamFingerprint !== currentFingerprint
   );
 
+  const hasRentExpense = activeExpenses.some((e) =>
+    /kira|barınma|konut|yurt|aidat/i.test(e.name || '')
+  );
+  const hasVehicleExpense = activeExpenses.some((e) =>
+    /araç|araba|yakıt|benzin|akaryakıt|ulaşım|otomobil|kasko|taşıt/i.test(e.name || '')
+  );
+
   return {
     source,
     totalIncome,
@@ -1205,8 +1269,434 @@ export function computeEffectiveFinancialProfile(
     upstreamFingerprint: currentFingerprint,
     hasUpstreamDrift,
     detectedBudgetDebtExpenses,
+    hasRentExpense,
+    hasVehicleExpense,
+    activeExpenses,
     debtProfile: savedW4,
   };
+}
+
+export const EMERGENCY_PARK_OPTIONS: Array<{
+  id: EmergencyParkType;
+  title: string;
+  shortNote: string;
+  monthlyRate: number;
+  breakPenalty: boolean;
+  waitDays: number;
+  dropPct: number;
+  recommended?: boolean;
+}> = [
+  {
+    id: 'vadesiz',
+    title: 'Vadesiz Hesap',
+    shortNote: '7/24 anında · %0 getiri',
+    monthlyRate: 0,
+    breakPenalty: false,
+    waitDays: 0,
+    dropPct: 0,
+  },
+  {
+    id: 'vadeli',
+    title: '32 Günlük Vadeli Hesap',
+    shortNote: 'Erken bozunca faiz yanar',
+    monthlyRate: 0.032,
+    breakPenalty: true,
+    waitDays: 0,
+    dropPct: 0,
+  },
+  {
+    id: 'ppf',
+    title: 'Günlük Kazandıran Fon',
+    shortNote: 'Aynı gün çekilir · Faiz yanmaz',
+    monthlyRate: 0.034,
+    breakPenalty: false,
+    waitDays: 0,
+    dropPct: 0,
+    recommended: true,
+  },
+  {
+    id: 'hisse',
+    title: 'Altın / Hisse Fonu',
+    shortNote: '2–3 iş günü bekleme · Düşüş riski',
+    monthlyRate: 0.038,
+    breakPenalty: false,
+    waitDays: 2,
+    dropPct: 0.25,
+  },
+];
+
+export function getRecommendedEmergencyMonths(params: {
+  role: EmergencyProfileRole;
+  regularIncome: boolean;
+  singleEarner: boolean;
+  highDependents: boolean;
+}): number {
+  let m = 3;
+  if (params.role === 'business') m += 2;
+  else if (params.role === 'employee') m += 1;
+  if (!params.regularIncome) m += 2;
+  if (params.singleEarner) m += 1;
+  if (params.highDependents) m += 1;
+  return Math.min(9, Math.max(3, m));
+}
+
+/**
+ * "Eğer" Kişiye Özel Kriz Motoru:
+ * Kullanıcının 1. adımda seçtiği yaşam profili + Hafta 1–3'teki gerçek gider kalemleri (kira/araç/tutar)
+ * esas alınarak o kişi için gerçekçi kriz senaryolarını üretir.
+ */
+export function buildPersonalizedCrisisScenarios(params: {
+  role: EmergencyProfileRole;
+  regularIncome: boolean;
+  monthlyMandatoryExpense: number;
+  hasRentExpense: boolean;
+  hasVehicleExpense: boolean;
+}): { badge: string; scenarios: PersonalizedCrisisScenario[] } {
+  const n = Math.max(5000, Math.round(Number(params.monthlyMandatoryExpense) || 20000));
+  const roundK = (v: number) => Math.max(5000, Math.round(v / 1000) * 1000);
+
+  if (params.role === 'student' || n <= 12000) {
+    return {
+      badge: 'Profiline Özel: Öğrenci / Yeni Başlayan',
+      scenarios: [
+        {
+          id: 'stu-tech',
+          title: 'Cuma Akşamı Bilgisayar / Telefon Arızası',
+          subtitle:
+            'Ders veya iş için kullandığın cihaz bozuldu, hafta sonu anında yenilemen gerekiyor.',
+          cost: roundK(Math.max(15000, n * 1.4)),
+          evening: true,
+          midBreak: true,
+          marketDrop: false,
+        },
+        {
+          id: 'stu-income',
+          title: 'Burs / Yarı Zamanlı Gelirde 2 Ay Kesinti',
+          subtitle: '2 ay boyunca gelir gelmiyor; temel yaşam giderlerin devam ediyor.',
+          cost: roundK(n * 2),
+          evening: false,
+          midBreak: false,
+          marketDrop: true,
+        },
+        {
+          id: 'stu-move',
+          title: params.hasRentExpense
+            ? '28. Günde Ev / Yurt Depozito & Taşınma'
+            : '28. Günde Ani Sağlık / Diş Masrafı',
+          subtitle: 'Vade bitimine günler kala beklenmedik tek seferlik ödeme çıktı.',
+          cost: roundK(n * 1.6),
+          evening: false,
+          midBreak: true,
+          marketDrop: false,
+        },
+      ],
+    };
+  }
+
+  if (params.role === 'business' || !params.regularIncome) {
+    return {
+      badge: 'Profiline Özel: Serbest Çalışan / İş Sahibi',
+      scenarios: [
+        {
+          id: 'biz-delay',
+          title: '28. Günde Büyük Müşteri Ödemesi Gecikti',
+          subtitle: 'Tahsilat 2 ay ertelendi ama kira, fatura ve temel giderlerin gününde ödenmeli.',
+          cost: roundK(n * 2.2),
+          evening: false,
+          midBreak: true,
+          marketDrop: false,
+        },
+        {
+          id: 'biz-slow',
+          title: '3 Ay Sektörel Durgunluk + Piyasa -%25',
+          subtitle: 'İşler 3 ay durgunlaştı, aynı dönemde borsa ve altın da %25 geriledi.',
+          cost: roundK(n * 3.2),
+          evening: false,
+          midBreak: false,
+          marketDrop: true,
+        },
+        {
+          id: 'biz-equip',
+          title: 'Cuma 19:00 Acil İş Ekipmanı / Vergi Ödemesi',
+          subtitle: 'İşini aksatmamak için hafta sonu acil nakit çıkışı gerekti.',
+          cost: roundK(n * 1.5),
+          evening: true,
+          midBreak: true,
+          marketDrop: false,
+        },
+      ],
+    };
+  }
+
+  const tags = [
+    params.hasVehicleExpense ? 'Araçlı' : null,
+    params.hasRentExpense ? 'Kiracı' : null,
+  ].filter(Boolean);
+
+  return {
+    badge: `Profiline Özel: Maaşlı Çalışan${tags.length ? ' · ' + tags.join(' · ') : ''}`,
+    scenarios: [
+      {
+        id: 'emp-car',
+        title: params.hasVehicleExpense
+          ? '28. Günde Büyük Araç / Motor Arızası'
+          : '28. Günde Ev / Kombi / Sağlık Masrafı',
+        subtitle: 'Vade dolmasına 4 gün kala beklenmedik tek seferlik fatura çıktı.',
+        cost: roundK(n * 1.8),
+        evening: false,
+        midBreak: true,
+        marketDrop: false,
+      },
+      {
+        id: 'emp-job',
+        title: 'İşten Çıkış & 3 Ay İş Arama + Piyasa -%25',
+        subtitle: 'Maaş 3 ay kesildi ve aynı dönemde piyasa %25 düştü.',
+        cost: roundK(n * 3),
+        evening: false,
+        midBreak: false,
+        marketDrop: true,
+      },
+      {
+        id: 'emp-rent',
+        title: params.hasRentExpense
+          ? 'Cuma 19:00 Evden Çıkış / Depozito + Sağlık'
+          : 'Cuma 19:00 Acil Sağlık / Aile Desteği',
+        subtitle: 'Hafta sonu girerken acil nakit ödeme gerekti.',
+        cost: roundK(n * 1.5),
+        evening: true,
+        midBreak: true,
+        marketDrop: false,
+      },
+    ],
+  };
+}
+
+export function simulateEmergencyTimeline(params: {
+  crisis: PersonalizedCrisisScenario;
+  targetAmount: number;
+  monthlySaveCapacity: number;
+  monthlyToFund: number;
+  startCash: number;
+  parkType: EmergencyParkType;
+  shockMonth?: number;
+}): EmergencyTimelineResult {
+  const park =
+    EMERGENCY_PARK_OPTIONS.find((p) => p.id === params.parkType) || EMERGENCY_PARK_OPTIONS[2];
+  const shockMonth = params.shockMonth ?? 8;
+  const ccR = 0.045 * TR_DEBT_TAX_MULTIPLIER;
+  const invR = 0.036;
+
+  let fund = Math.max(0, Number(params.startCash) || 0);
+  let inv = 0;
+  let debt = 0;
+  let preCrisisFund = 0;
+  let preCrisisInv = 0;
+  let usedFromInv = 0;
+  let burnedInterest = 0;
+  let marketDropLossOnFund = 0;
+  let crisisDebtAdded = 0;
+
+  const history: EmergencyTimelineMonthRow[] = [];
+
+  for (let m = 1; m <= 24; m++) {
+    if (debt > 0) debt *= 1 + ccR;
+    const fYield = fund * park.monthlyRate;
+    fund += fYield;
+    inv *= 1 + invR;
+
+    let avail = Math.max(0, Number(params.monthlySaveCapacity) || 0);
+    if (debt > 0) {
+      const pd = Math.min(debt, avail);
+      debt -= pd;
+      avail -= pd;
+    }
+
+    if (fund < params.targetAmount) {
+      const toF = Math.min(
+        params.targetAmount - fund,
+        Math.min(Math.max(0, params.monthlyToFund), avail)
+      );
+      fund += toF;
+      inv += Math.max(0, avail - toF);
+    } else {
+      inv += avail;
+    }
+
+    if (m === shockMonth) {
+      if (params.crisis.marketDrop) {
+        inv *= 0.75;
+        if (park.dropPct > 0) {
+          marketDropLossOnFund = Math.round(fund * park.dropPct);
+          fund -= marketDropLossOnFund;
+        }
+      }
+      if (park.breakPenalty && params.crisis.midBreak && fYield > 0) {
+        burnedInterest = Math.round(fYield);
+        fund -= burnedInterest;
+      }
+
+      preCrisisFund = Math.round(fund);
+      preCrisisInv = Math.round(inv);
+
+      let req = params.crisis.cost;
+      const fromF = Math.min(fund, req);
+      fund -= fromF;
+      req -= fromF;
+
+      if (req > 0 && inv > 0) {
+        usedFromInv = Math.round(Math.min(inv, req));
+        inv -= usedFromInv;
+        req -= usedFromInv;
+      }
+      if (req > 0) {
+        crisisDebtAdded = Math.round(req);
+        debt += crisisDebtAdded;
+      }
+    }
+
+    if (m === shockMonth + 3 && params.crisis.marketDrop) {
+      inv *= 1.25;
+    }
+
+    history.push({
+      month: m,
+      fund: Math.round(fund),
+      investment: Math.round(inv),
+      debt: Math.round(debt),
+    });
+  }
+
+  return {
+    crisis: params.crisis,
+    targetAmount: Math.round(params.targetAmount),
+    preCrisisFund,
+    preCrisisInv,
+    usedFromInv,
+    burnedInterest,
+    marketDropLossOnFund,
+    crisisDebtAdded,
+    history,
+  };
+}
+
+export function loadSavedWeek5EmergencyPlan(
+  userId?: string | null,
+  userMeta?: Record<string, any> | null
+): SavedWeek5EmergencyPlan | null {
+  if (typeof window === 'undefined') return null;
+
+  const normalize = (parsed: any): SavedWeek5EmergencyPlan | null => {
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (typeof parsed.targetMonths !== 'number' && !parsed.role) return null;
+    const role: EmergencyProfileRole =
+      parsed.role === 'student' || parsed.role === 'business' || parsed.role === 'employee'
+        ? parsed.role
+        : 'employee';
+    const selectedPark: EmergencyParkType =
+      parsed.selectedPark === 'vadesiz' ||
+      parsed.selectedPark === 'vadeli' ||
+      parsed.selectedPark === 'ppf' ||
+      parsed.selectedPark === 'hisse'
+        ? parsed.selectedPark
+        : 'ppf';
+
+    return {
+      version: 1,
+      updatedAt: String(parsed.updatedAt || new Date().toISOString()),
+      upstreamFingerprint: String(parsed.upstreamFingerprint || ''),
+      role,
+      regularIncome: parsed.regularIncome !== false,
+      singleEarner: Boolean(parsed.singleEarner),
+      highDependents: Boolean(parsed.highDependents),
+      targetMonths: Math.max(2, Math.min(12, Math.round(Number(parsed.targetMonths) || 5))),
+      targetAmount: Math.max(0, Math.round(Number(parsed.targetAmount) || 0)),
+      monthlyContribution: Math.max(0, Math.round(Number(parsed.monthlyContribution) || 0)),
+      currentEmergencyCash: Math.max(0, Math.round(Number(parsed.currentEmergencyCash) || 0)),
+      selectedPark,
+      visitedSteps: Array.isArray(parsed.visitedSteps)
+        ? parsed.visitedSteps
+            .map((n: unknown) => Math.round(Number(n)))
+            .filter((n: number) => n >= 1 && n <= 3)
+        : [1],
+      isCompleted: Boolean(parsed.isCompleted),
+    };
+  };
+
+  try {
+    const raw = readScopedStorage(LESSON_5_EMERGENCY_KEY, userId);
+    if (raw) {
+      const normalized = normalize(JSON.parse(raw));
+      if (normalized) return normalized;
+    }
+  } catch {
+    // ignore malformed storage
+  }
+
+  if (userMeta?.academy_lesson_5_emergency_plan) {
+    return normalize(userMeta.academy_lesson_5_emergency_plan);
+  }
+
+  return null;
+}
+
+export function persistWeek5EmergencyPlan(
+  plan: SavedWeek5EmergencyPlan,
+  userId?: string | null
+): void {
+  if (typeof window === 'undefined') return;
+
+  const cleanPlan: SavedWeek5EmergencyPlan = {
+    ...plan,
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    visitedSteps: Array.from(new Set((plan.visitedSteps || [1]).filter((n) => n >= 1 && n <= 3))).sort(),
+  };
+
+  try {
+    writeScopedStorage(LESSON_5_EMERGENCY_KEY, JSON.stringify(cleanPlan), userId);
+    if (cleanPlan.isCompleted) {
+      writeScopedStorage(LESSON_5_DONE_KEY, 'true', userId);
+      writeScopedStorage(LESSON_5_ALT_DONE_KEY, 'true', userId);
+    } else {
+      removeScopedStorage(LESSON_5_DONE_KEY, userId);
+      removeScopedStorage(LESSON_5_ALT_DONE_KEY, userId);
+    }
+  } catch (err) {
+    console.warn('Week 5 localStorage save error:', err);
+  }
+
+  if (userId) {
+    try {
+      const compactPlan = {
+        version: cleanPlan.version,
+        updatedAt: cleanPlan.updatedAt,
+        upstreamFingerprint: cleanPlan.upstreamFingerprint,
+        role: cleanPlan.role,
+        regularIncome: cleanPlan.regularIncome,
+        singleEarner: cleanPlan.singleEarner,
+        highDependents: cleanPlan.highDependents,
+        targetMonths: cleanPlan.targetMonths,
+        targetAmount: cleanPlan.targetAmount,
+        monthlyContribution: cleanPlan.monthlyContribution,
+        currentEmergencyCash: cleanPlan.currentEmergencyCash,
+        selectedPark: cleanPlan.selectedPark,
+        visitedSteps: cleanPlan.visitedSteps,
+        isCompleted: cleanPlan.isCompleted,
+      };
+      supabase.auth
+        .updateUser({
+          data: {
+            academy_lesson_5_emergency_plan: compactPlan,
+            academy_lesson_5_completed: cleanPlan.isCompleted,
+          },
+        })
+        .catch(() => {});
+    } catch {
+      // ignore network error
+    }
+  }
+
+  notifyAcademyProfileUpdated('week5');
 }
 
 export function syncLesson1ToSupabase(
@@ -1329,11 +1819,27 @@ export function getAcademyProgressSnapshot(
     }
   }
 
+  // Hafta 5 (1-5) — Kişiye Özel Güvenlik Yastığı İlerlemesi
+  const savedW5 = loadSavedWeek5EmergencyPlan(userId, meta);
+  const l5Done =
+    readScopedStorage(LESSON_5_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_5_ALT_DONE_KEY, userId) === 'true' ||
+    meta.academy_lesson_5_completed === true ||
+    savedW5?.isCompleted === true;
+  let p5 = l5Done ? 100 : 0;
+  if (!l5Done && savedW5) {
+    const visitedCount = Array.isArray(savedW5.visitedSteps) ? savedW5.visitedSteps.length : 0;
+    if (visitedCount > 0) {
+      p5 = visitedCount >= 3 ? 90 : Math.round((visitedCount / 3) * 90);
+    }
+  }
+
   const completedTopics: Record<string, boolean> = {
     '1-1': l1Done,
     '1-2': l2Done,
     '1-3': l3Done,
     '1-4': l4Done,
+    '1-5': l5Done,
   };
 
   const topicProgress: Record<string, number> = {
@@ -1341,11 +1847,12 @@ export function getAcademyProgressSnapshot(
     '1-2': p2,
     '1-3': p3,
     '1-4': p4,
+    '1-5': p5,
   };
 
-  // Gelecek haftalar (1-5 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
+  // Gelecek haftalar (1-6 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
   for (const topic of UNIT_1_CONFIG.topics) {
-    if (topic.weekNumber <= 4) continue;
+    if (topic.weekNumber <= 5) continue;
     const wk = topic.weekNumber;
     const idSlug = topic.id.replace('-', '_');
     const isDone =

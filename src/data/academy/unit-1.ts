@@ -69,9 +69,9 @@ export const UNIT_1_CONFIG: UnitConfig = {
       weekNumber: 5,
       title: 'Acil Durum Fonu (Güvenlik Yastığı): Yatırımdan Önceki İlk Zırh',
       shortTitle: 'Acil Durum Fonu (Güvenlik Yastığı)',
-      status: 'locked',
-      description: 'Borsada en dip fiyattan hisse satmamak için gereken nakit güvencesi.',
-      readTime: 'Hafta 5',
+      status: 'active',
+      description: 'Kriz anında yatırımını zararına satmamak ve yeniden borca düşmemek için gereken nakit güvencesi.',
+      readTime: '3 dk okuma + Acil Fon Planlayıcı',
     },
     {
       id: '1-6',
@@ -279,7 +279,44 @@ export const getLesson4Content = (userName?: string | null): LessonContent => {
   };
 };
 
+export const getLesson5Content = (userName?: string | null): LessonContent => {
+  const name = userName ? userName.split(' ')[0] : 'Öğrencimiz';
+
+  return {
+    id: '1-5',
+    title: 'Acil Durum Fonu (Güvenlik Yastığı): Yatırımdan Önceki İlk Zırh',
+    readTime: '3 dk okuma + Acil Fon Planlayıcı',
+    actionButtonText: 'Anlatımı Okudum, Acil Durum Planımı Oluşturmak İstiyorum',
+    paragraphs: [
+      `İlk dört haftada gelirini ve giderlerini netleştirdik, gereksiz harcamaları ayıkladık, 50/30/20 kuralıyla aylık birikim payını belirledik ve borçlarını gerçek maliyetine göre planladık ${name}. Şimdi yatırıma başlamadan önce çoğu kişinin atladığı ama eksikliğinde tüm planı bozan kritik adıma geliyoruz: Acil durum fonu. Birçok kişi bunu sadece "kenarda biraz para bulunsun" alışkanlığı sanır. Oysa Lusardi, Schneider ve Tufano’nun hanehalkı kırılganlığı araştırması çok net bir tablo ortaya koyar: Hazır acil parası olmayan kişiler beklenmedik bir masrafla karşılaştığında hep aynı pahalı sırayla hareket etmek zorunda kalır — önce uzun vadeli yatırımlarını en kötü zamanda zararına satarlar, yetmezse yüksek faizli kredi kartına veya krediye başvururlar. Yani acil durum fonunun asıl görevi, kriz anında yatırımını en dip fiyattan satmak zorunda kalmamanı ve yeniden kötü borca düşmemeni sağlamaktır.`,
+      `Burada en sık yapılan iki hata vardır. İlki, "herkesin 6 aylık gideri kadar acil fonu olmalı" kalıbını kendi hayatına uymadan uygulamaya çalışmaktır. Morgan Housel’ın da vurguladığı gibi herkesin gelir düzeni ve riski farklıdır: Aile desteği olan bir öğrenci, çift maaşlı bir çalışan ve tahsilatı aydan aya değişen bir serbest çalışanın ihtiyaç duyacağı süre aynı değildir. İkinci hata ise davranışsaldır. ABD Tüketici Finansal Koruma Bürosu’nun (CFPB) acil tasarruf araştırmasında iki temel engel öne çıkar: Acil para günlük harcama yaptığın vadesiz hesapla aynı yerde durduğunda farkında olmadan harcanır; öte yandan ilk günden "6 aylık dev bir tutar biriktireceğim" hedefi koymak göz korkuttuğu için başlamayı geciktirir. Bu yüzden en sağlıklı yöntem, acil fonu günlük hesabından ayırmak ve önce 1 aylık temel giderini tamamlayıp sonra kendi profiline uygun aya doğru adım adım büyütmektir.`,
+      `Çoğu kişinin bilmediği ve pratikte en çok para kaybettiren nokta ise şudur: Acil durum fonunda "ne kadar biriktirdiğin" kadar "parayı nerede tuttuğun" da belirleyicidir. Türkiye Sermaye Piyasaları Birliği (TSPB) ve SPK’nın yatırım fonu kuralları ile günlük bankacılık pratiği birlikte okunduğunda karşımıza çok net bir fark çıkar. Parayı vadesiz hesapta tutarsan istediğin an çekersin ama beklerken sıfır getiri alırsın. 32 günlük vadeli hesaba koyarsan, vade dolmasına birkaç gün kala ani bir tamir veya sağlık masrafı çıktığında hesabı erken bozman gerekir ve o dönemin birikmiş faizinin neredeyse tamamı yanar. Altın veya hisse senedi fonunda tutarsan iki sorun birden yaşarsın: Satıştan sonra paranın hesabına geçmesi için 2–3 iş günü beklemen gerekir ve tam paraya sıkıştığın gün piyasa düşüşteyse elindeki para azalmış olur. Buna karşılık günlük kazandıran fonlar (para piyasası fonları), SPK kuralları gereği çok kısa vadeli ve düşük dalgalanmalı araçlardan oluşur; getiri her gün hesabına işler, iş günü içinde bozduğunda önceki günlerin kazancı yanmaz ve paran aynı gün eline geçer. Acil durum fonunun doğru çalışması için üç temel kuralı bilmen gerekir:`,
+      `Unutma, acil durum fonu sadece "işten çıkarsam" ihtimali için değildir. Bir öğrenci için ders veya iş bilgisayarının hafta sonu bozulması, araç sahibi bir çalışan için ay sonunda çıkan büyük bir motor arızası, serbest çalışan bir iş sahibi için büyük bir müşteri ödemesinin 2 ay gecikmesi gerçek birer krizdir. Krizin adı kişiden kişiye değişir ama sonucu aynıdır: Hazır nakdin varsa o günü borçsuz ve yatırımına dokunmadan atlatırsın; yoksa aylarca emek vererek biriktirdiğin yatırımı zararına bozmak zorunda kalırsın.`,
+      `Şimdi aşağıdaki 3 adımlı Acil Durum Fonu Planlayıcısına geçelim. Önce 1. adımda çalışma şeklini, gelir düzenini ve hane sorumluluğunu seçerek kendine özel ay hedefini göreceksin. 2. adımda önceki haftalardaki zorunlu giderin ve birikim gücünle acil fon hedefini ve aylık katkı hızını ayarlayacaksın. 3. adımda ise paranı koyacağın yeri seçip, önceki haftalardaki giderlerine ve profiline göre senin için hazırlanmış kriz senaryolarında 24 aylık zaman çubuğunu sürükleyerek acil fonunun ve yatırımının nasıl etkilendiğini canlı test edeceksin.`,
+    ],
+    highlightInsertAfterIndex: 3,
+    highlightBullets: [
+      {
+        prefix: 'Doğru Park Yeri (Günlük Kazandıran Fon + Küçük Nakit):',
+        text: 'Acil fonunun büyük bölümünü erken bozma cezası olmayan, iş günü içinde nakde dönen günlük kazandıran fonda (para piyasası fonu) tutmak; Cuma akşamı veya hafta sonu çıkabilecek acil ödemeler için de yaklaşık %15–20’sini ayrı bir vadesiz hesapta el altında bırakmak en dengeli yapıdır.',
+      },
+      {
+        prefix: 'Yüksek Faizli Borç Varsa Sıra Kuralı (Hafta 4 Bağlantısı):',
+        text: 'ABD Sermaye Piyasası Kurulu’nun (SEC) temel ilkesine göre yüksek faizli kredi kartı veya tüketici borcun varken büyük bir acil fon biriktirmek için aylarca borç faizi ödemek zarar yazar. Önce 1 aylık küçük bir acil fon kurup yüksek faizli borcu kapatmak, borç bitince fonu tam hedefine tamamlamak gerekir.',
+      },
+      {
+        prefix: 'Fazla Nakit Sınırı (Hafta 6’ya Köprü):',
+        text: 'Acil durum fonu seni korur ama ihtiyacın çok üzerinde parayı (örneğin 10–12 aylık zorunlu giderin üstünü) sürekli nakitte bekletmek enflasyon karşısında alım gücünü eritir. Hedefin dolduğu gün, her ay ayırdığın birikimin tamamı artık uzun vadeli yatırıma yönelmelidir.',
+      },
+    ],
+    blocks: undefined,
+  };
+};
+
 export const getLessonContent = (topicId: string, userName?: string | null): LessonContent => {
+  if (topicId === '1-5') {
+    return getLesson5Content(userName);
+  }
   if (topicId === '1-4') {
     return getLesson4Content(userName);
   }

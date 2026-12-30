@@ -16,6 +16,7 @@ import { CashFlowSimulator } from "@/components/academy/CashFlowSimulator";
 import { ExpenseNegotiator } from "@/components/academy/ExpenseNegotiator";
 import { BudgetRuleBalancer } from "@/components/academy/BudgetRuleBalancer";
 import { DebtXRayTable } from "@/components/academy/DebtXRayTable";
+import { EmergencyFundStudio } from "@/components/academy/EmergencyFundStudio";
 import {
   ACADEMY_PROFILE_UPDATED_EVENT,
   getAcademyProgressSnapshot,
@@ -536,7 +537,9 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
             ) : (
               /* FAZ 2: SAF UYGULAMA MASASI */
               <div className="flex-1 flex flex-col space-y-6 animate-in fade-in duration-300 w-full">
-                {selectedTopicId === "1-4" ? (
+                {selectedTopicId === "1-5" ? (
+                  <EmergencyFundStudio />
+                ) : selectedTopicId === "1-4" ? (
                   <DebtXRayTable />
                 ) : selectedTopicId === "1-3" ? (
                   <BudgetRuleBalancer />
