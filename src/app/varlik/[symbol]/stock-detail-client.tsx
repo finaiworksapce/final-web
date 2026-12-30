@@ -1456,6 +1456,7 @@ export default function StockDetailClient({
                 />
               </div>
             )}
+            </div>
 
             {isKapRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isKapRoute && (
@@ -1766,7 +1767,8 @@ export default function StockDetailClient({
               </div>
             </div>
 
-            {/* HABER LİSTESİ — KUTUSUZ, SATIR SATIR EDİTORYAL AKIŞ */}
+            {/* HABER LİSTESİ — KUTUSUZ, SATIR SATIR EDİTORYAL AKIŞ (CLS=0 sabit minimum yükseklik) */}
+            <div className="min-h-[640px]">
             {newsLoading && newsList.length === 0 ? (
               <div className="divide-y divide-slate-200/75">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -1863,6 +1865,7 @@ export default function StockDetailClient({
                 )}
               </div>
             )}
+            </div>
 
             {isKapRoute && <RelatedSectorStocks currentSymbol={symbol} maxCount={8} variant="navy" />}
             {isKapRoute && (
