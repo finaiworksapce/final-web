@@ -991,7 +991,7 @@ export default function StockDetailClient({
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className="text-xl font-normal text-white tracking-tight truncate">{symbol}</div>
                   </div>
-                  <span className="text-xs font-normal text-white whitespace-nowrap bg-blue-900/60 px-2 py-0.5 rounded-lg border border-white/20">
+                  <span className="text-sm font-medium text-white whitespace-nowrap tabular-nums">
                     {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
                   </span>
                 </div>
