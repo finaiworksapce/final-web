@@ -138,9 +138,8 @@ export function SamplePortfolioWidget() {
         </div>
       </div>
 
-      {/* 3. Alt Açıklama / Link */}
-      <div className="pt-2 border-t border-[#D6E4FF]/50 dark:border-white/10 flex items-center justify-between text-[10px] clash-desc font-[225] text-[#040989]/70 dark:text-[#F5F7FA]/70">
-        <span>Wizard tercihleriniz doğrultusunda hazırlandı</span>
+      {/* 3. Alt Yönlendirme */}
+      <div className="pt-2 border-t border-[#D6E4FF]/50 dark:border-white/10 flex items-center justify-end text-[10px] clash-desc font-[225] text-[#040989]/70 dark:text-[#F5F7FA]/70">
         <span className="text-[#004BFA] dark:text-[#5B80FF] clash-subtitle font-[325] group-hover:underline">
           İncele →
         </span>

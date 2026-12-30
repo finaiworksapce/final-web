@@ -24,28 +24,42 @@ export function FinAiAkademiWidget({ expanded = false, banner = false }: FinAiAk
           : "h-full p-3 min-[360px]:p-4 sm:p-5 min-h-[220px] min-[360px]:min-h-[250px]"
       }`}
     >
-      {/* Ambient Background Gradient Circles (Toplam Varlık Kartı ile Birebir Aynı) */}
-      <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#004BFA]/15 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Subtle SVG Wave Background with Electric Sky Blue Line */}
+      {/* Akademi Özgün Mimari Arka Plan Motifi (Lacivert Palet Korunur, Dalgalı Borsa Çizgisi Yerine Geometrik Yörünge & Bilgi Basamakları) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <svg viewBox="0 0 500 160" className="w-full h-full opacity-40" preserveAspectRatio="none">
+        <svg viewBox="0 0 560 220" className="w-full h-full" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
           <defs>
-            <linearGradient id="akademiWaveLine" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#004BFA" stopOpacity="0.3" />
-              <stop offset="50%" stopColor="#5B80FF" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="#5B80FF" stopOpacity="0.95" />
+            <pattern id="akademiDotMatrix" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#93C5FD" fillOpacity="0.16" />
+            </pattern>
+            <radialGradient id="akademiGlowOrb" cx="85%" cy="50%" r="48%">
+              <stop offset="0%" stopColor="#5B80FF" stopOpacity="0.28" />
+              <stop offset="65%" stopColor="#004BFA" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#02041A" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="akademiStepFill" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#5B80FF" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#93C5FD" stopOpacity="0.24" />
             </linearGradient>
           </defs>
-          <path
-            d="M 0,118 C 60,130 90,125 140,112 C 190,99 220,118 270,103 C 320,88 360,95 400,72 C 430,55 465,38 500,24"
-            fill="none"
-            stroke="url(#akademiWaveLine)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <circle cx="499" cy="24" r="3.5" fill="#5B80FF" opacity="1" className="animate-pulse" />
+
+          {/* İnce Nokta Matrisi (Sağ Yarım Küre) */}
+          <rect x="240" y="0" width="320" height="220" fill="url(#akademiDotMatrix)" />
+          <rect x="0" y="0" width="560" height="220" fill="url(#akademiGlowOrb)" />
+
+          {/* Eş Merkezli Mimari Yörünge Yayları */}
+          <circle cx="485" cy="110" r="62" fill="none" stroke="#93C5FD" strokeOpacity="0.18" strokeWidth="1" />
+          <circle cx="485" cy="110" r="102" fill="none" stroke="#5B80FF" strokeOpacity="0.2" strokeWidth="1" strokeDasharray="4 6" />
+          <circle cx="485" cy="110" r="146" fill="none" stroke="#FFFFFF" strokeOpacity="0.1" strokeWidth="1" />
+
+          {/* Yükselen Bilgi / Ünite Basamakları */}
+          <rect x="386" y="138" width="22" height="58" rx="4" fill="url(#akademiStepFill)" stroke="#93C5FD" strokeOpacity="0.22" strokeWidth="1" />
+          <rect x="420" y="112" width="22" height="84" rx="4" fill="url(#akademiStepFill)" stroke="#93C5FD" strokeOpacity="0.26" strokeWidth="1" />
+          <rect x="454" y="84" width="22" height="112" rx="4" fill="url(#akademiStepFill)" stroke="#93C5FD" strokeOpacity="0.32" strokeWidth="1" />
+          <rect x="488" y="54" width="22" height="142" rx="4" fill="url(#akademiStepFill)" stroke="#FFFFFF" strokeOpacity="0.34" strokeWidth="1" />
+
+          {/* Köşe Çapraz Mimari Işın */}
+          <line x1="360" y1="196" x2="536" y2="28" stroke="#93C5FD" strokeOpacity="0.2" strokeWidth="1" />
+          <circle cx="500" cy="40" r="3" fill="#93C5FD" fillOpacity="0.7" />
         </svg>
       </div>
 

@@ -448,21 +448,24 @@ export function DailyAgendaWidget() {
                     </Link>
                 </div>
 
-                {/* Kategori Filtre Sekmeleri */}
-                <div className="flex items-center gap-1 min-[360px]:gap-1.5 overflow-x-auto py-2 min-[360px]:py-2.5 custom-scrollbar">
+                {/* Kategori Filtre Sekmeleri (Kutusuz Editoryal Alt Çizgi) */}
+                <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto border-b border-[#D6E4FF]/50 dark:border-white/10 pt-2 custom-scrollbar">
                     {CATEGORY_TABS.map((tab) => {
                         const isActive = activeCategory === tab.id;
                         return (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveCategory(tab.id)}
-                                className={`px-2 min-[360px]:px-3 py-1 text-[11px] min-[360px]:text-xs clash-subtitle font-[325] rounded-lg transition-all shrink-0 ${
+                                className={`relative pb-2 text-[11px] min-[360px]:text-xs clash-subtitle tracking-tight transition-colors shrink-0 cursor-pointer ${
                                     isActive
-                                        ? "bg-[#004BFA] text-white shadow-xs"
-                                        : "bg-[#D6E4FF]/30 text-[#040989]/75 hover:bg-slate-200/80"
+                                        ? "text-[#004BFA] dark:text-[#93C5FD] font-medium"
+                                        : "text-[#040989]/55 dark:text-[#D6E4FF]/55 hover:text-[#040989] dark:hover:text-white font-[325]"
                                 }`}
                             >
                                 {tab.label}
+                                {isActive && (
+                                    <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#004BFA] dark:bg-[#93C5FD]" />
+                                )}
                             </button>
                         );
                     })}
@@ -502,25 +505,27 @@ export function DailyAgendaWidget() {
                                     )}
                                 </div>
 
-                                {/* Orta: Başlık ve Yardımcı Değer */}
+                                {/* Orta: Başlık + Kutusuz Kategori & Önem Derecesi */}
                                 <div className="flex-1 min-w-0 pr-2">
-                                    <div className="text-xs clash-subtitle font-[325] text-[#040989] truncate group-hover/item:text-[#040989]">
+                                    <div className="text-xs clash-subtitle font-[325] text-[#040989] dark:text-[#F5F7FA] truncate group-hover/item:text-[#004BFA] transition-colors">
                                         {item.title}
                                     </div>
-                                    {item.auxiliaryText && (
-                                        <div className="text-[10px] clash-desc font-[225] text-[#040989]/60 truncate mt-0.5">
-                                            {item.auxiliaryText}
-                                        </div>
-                                    )}
+                                    <div className="flex items-center gap-2 mt-0.5">
+                                        <span className="text-[10px] clash-desc font-[225] text-[#040989]/60 dark:text-[#D6E4FF]/65">
+                                            {item.categoryLabel}
+                                        </span>
+                                        {renderImpactBars(item.impact)}
+                                    </div>
                                 </div>
 
-                                {/* Sağ: Etki + Kategori Badge */}
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                    {renderImpactBars(item.impact)}
-                                    <span className="text-[10px] clash-subtitle font-[325] px-2 py-0.5 rounded-md shrink-0 bg-[#D6E4FF]/30 text-[#040989] border border-[#D6E4FF]/60">
-                                        {item.categoryLabel}
-                                    </span>
-                                </div>
+                                {/* Sağ: Açıklanan / Beklenti Verisi */}
+                                {item.auxiliaryText && (
+                                    <div className="flex items-center shrink-0 text-right">
+                                        <span className="text-[11px] font-numbers font-medium text-[#040989] dark:text-[#F5F7FA] tabular-nums whitespace-nowrap">
+                                            {item.auxiliaryText}
+                                        </span>
+                                    </div>
+                                )}
                             </Link>
                         ))}
                     </div>
@@ -541,11 +546,7 @@ export function DailyAgendaWidget() {
             </div>
 
             {/* 3. Alt Bilgi & Yönlendirme */}
-            <div className="relative z-10 shrink-0 pt-2.5 border-t border-[#D6E4FF]/50 flex items-center justify-between text-xs">
-                <span className="text-[11px] font-numbers text-[#040989]/70 font-normal">
-                    ({todayFormattedDate})
-                </span>
-
+            <div className="relative z-10 shrink-0 pt-2.5 border-t border-[#D6E4FF]/50 flex items-center justify-end text-xs">
                 <Link
                     href={activeCategory !== 'all' ? `/dashboard/calendar?type=${activeCategory === 'dividends' ? 'dividend' : activeCategory}` : "/dashboard/calendar"}
                     className="text-[11px] clash-subtitle font-[325] text-[#040989] hover:text-[#040989]/80 transition-colors inline-flex items-center gap-1"

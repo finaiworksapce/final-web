@@ -185,53 +185,47 @@ export function PortfolioMoversWidget() {
           </Link>
         </div>
 
-        {/* Sekmeler: En Çok Yükselenler | En Çok Düşenler */}
-        <div className="flex items-center gap-1.5 py-1.5 overflow-x-auto custom-scrollbar">
+        {/* Sekmeler: En Çok Yükselenler | En Çok Düşenler (Kutusuz Editoryal Alt Çizgi) */}
+        <div className="flex items-center gap-5 pt-2 border-b border-[#D6E4FF]/50 dark:border-white/10 overflow-x-auto custom-scrollbar">
           <button
             type="button"
             onClick={() => setActiveTab("gainers")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] min-[360px]:text-xs clash-subtitle font-[325] rounded-lg transition-all shrink-0 cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 pb-2 text-[11px] min-[360px]:text-xs clash-subtitle tracking-tight transition-colors shrink-0 cursor-pointer ${
               activeTab === "gainers"
-                ? "bg-[#004BFA] text-white shadow-xs"
-                : "bg-[#D6E4FF]/30 dark:bg-white/10 text-[#040989]/75 dark:text-[#D6E4FF]/80 hover:bg-slate-200/80 dark:hover:bg-white/15"
+                ? "text-[#004BFA] dark:text-[#93C5FD] font-medium"
+                : "text-[#040989]/55 dark:text-[#D6E4FF]/55 hover:text-[#040989] dark:hover:text-white font-[325]"
             }`}
           >
-            <ArrowUpRight className="w-3 h-3" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>En Çok Yükselenler</span>
             {gainers.length > 0 && (
-              <span
-                className={`text-[10px] font-numbers px-1.5 rounded-full ${
-                  activeTab === "gainers"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#040989]/10 dark:bg-white/15 text-[#040989] dark:text-white"
-                }`}
-              >
-                {gainers.length}
+              <span className="text-[10px] font-numbers opacity-70">
+                ({gainers.length})
               </span>
+            )}
+            {activeTab === "gainers" && (
+              <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#004BFA] dark:bg-[#93C5FD]" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("losers")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] min-[360px]:text-xs clash-subtitle font-[325] rounded-lg transition-all shrink-0 cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 pb-2 text-[11px] min-[360px]:text-xs clash-subtitle tracking-tight transition-colors shrink-0 cursor-pointer ${
               activeTab === "losers"
-                ? "bg-[#004BFA] text-white shadow-xs"
-                : "bg-[#D6E4FF]/30 dark:bg-white/10 text-[#040989]/75 dark:text-[#D6E4FF]/80 hover:bg-slate-200/80 dark:hover:bg-white/15"
+                ? "text-[#004BFA] dark:text-[#93C5FD] font-medium"
+                : "text-[#040989]/55 dark:text-[#D6E4FF]/55 hover:text-[#040989] dark:hover:text-white font-[325]"
             }`}
           >
-            <ArrowDownRight className="w-3 h-3" />
+            <ArrowDownRight className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
             <span>En Çok Düşenler</span>
             {losers.length > 0 && (
-              <span
-                className={`text-[10px] font-numbers px-1.5 rounded-full ${
-                  activeTab === "losers"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#040989]/10 dark:bg-white/15 text-[#040989] dark:text-white"
-                }`}
-              >
-                {losers.length}
+              <span className="text-[10px] font-numbers opacity-70">
+                ({losers.length})
               </span>
+            )}
+            {activeTab === "losers" && (
+              <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#004BFA] dark:bg-[#93C5FD]" />
             )}
           </button>
         </div>

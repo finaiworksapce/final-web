@@ -241,24 +241,30 @@ export default function DashboardPage() {
                         </div>
                     )}
 
-                    {/* 2. İKİNCİ BÖLÜM: GÜNLÜK AJANDA (%42) & [ÜST: FİNAİ AKADEMİ / ALT: VARLIK DAĞILIMI + KAP AKIŞI] (%58) */}
+                    {/* 2. İKİNCİ BÖLÜM: GÜNLÜK AJANDA (%42) & SAĞ BLOK (%58) */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 xl:gap-6 items-stretch w-full">
                         <div id="finai-widget-agenda" className="flex flex-col min-w-0 lg:col-span-5">
                             <DailyAgendaWidget />
                         </div>
-                        <div className="flex flex-col gap-3.5 sm:gap-4 min-w-0 lg:col-span-7">
-                            <div id="finai-widget-academy" className="flex flex-col min-w-0 shrink-0">
-                                <FinAiAkademiWidget banner />
+                        {!hasActiveAssets ? (
+                            <div id="finai-widget-kap-feed" className="flex flex-col min-w-0 lg:col-span-7">
+                                <DashboardKapFeedWidget fullHeight />
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 flex-1 min-h-0 items-stretch">
-                                <div id="finai-widget-allocation" className="flex flex-col min-w-0">
-                                    <DynamicAssetAllocationContainer />
+                        ) : (
+                            <div className="flex flex-col gap-3.5 sm:gap-4 min-w-0 lg:col-span-7">
+                                <div id="finai-widget-academy" className="flex flex-col min-w-0 shrink-0">
+                                    <FinAiAkademiWidget banner />
                                 </div>
-                                <div id="finai-widget-kap-feed" className="flex flex-col min-w-0">
-                                    <DashboardKapFeedWidget compact />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 flex-1 min-h-0 items-stretch">
+                                    <div id="finai-widget-allocation" className="flex flex-col min-w-0">
+                                        <DynamicAssetAllocationContainer />
+                                    </div>
+                                    <div id="finai-widget-kap-feed" className="flex flex-col min-w-0">
+                                        <DashboardKapFeedWidget compact />
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </div>
 
                     {/* 3. ÜÇÜNCÜ BÖLÜM: SON HABERLER (%100) */}

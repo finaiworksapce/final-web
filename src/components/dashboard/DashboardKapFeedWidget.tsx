@@ -20,10 +20,12 @@ type KapTab = "all" | "portfolio" | "favorites";
 
 export interface DashboardKapFeedWidgetProps {
   compact?: boolean;
+  fullHeight?: boolean;
 }
 
 export function DashboardKapFeedWidget({
   compact = false,
+  fullHeight = false,
 }: DashboardKapFeedWidgetProps) {
   const {
     watchlistSymbolSet,
@@ -172,7 +174,9 @@ export function DashboardKapFeedWidget({
   return (
     <div
       className={`bg-transparent py-2 px-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden ${
-        compact
+        fullHeight
+          ? "h-[395px] lg:h-full lg:min-h-[430px]"
+          : compact
           ? "h-[250px] min-[360px]:h-[260px] xl:h-[270px] 2xl:h-[280px]"
           : "h-[380px] min-[360px]:h-[395px] xl:h-[420px] 2xl:h-[450px]"
       }`}
@@ -206,8 +210,8 @@ export function DashboardKapFeedWidget({
           </div>
         </div>
 
-        {/* Filtre Sekmeleri: Önemli KAP | Portföyüm | Favorilerim */}
-        <div className={`flex items-center gap-1 min-[360px]:gap-1.5 overflow-x-auto custom-scrollbar ${compact ? "py-1.5" : "py-2 min-[360px]:py-2.5"}`}>
+        {/* Filtre Sekmeleri: Önemli KAP | Portföyüm | Favorilerim (Kutusuz Editoryal Alt Çizgi) */}
+        <div className={`flex items-center gap-4 sm:gap-5 overflow-x-auto border-b border-[#D6E4FF]/50 dark:border-white/10 custom-scrollbar ${compact ? "pt-1.5" : "pt-2"}`}>
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -215,10 +219,10 @@ export function DashboardKapFeedWidget({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 min-[360px]:px-3 py-1 text-[11px] min-[360px]:text-xs clash-subtitle font-[325] rounded-lg transition-all shrink-0 cursor-pointer ${
+                className={`relative inline-flex items-center gap-1.5 pb-2 text-[11px] min-[360px]:text-xs clash-subtitle tracking-tight transition-colors shrink-0 cursor-pointer ${
                   isActive
-                    ? "bg-[#004BFA] text-white shadow-xs"
-                    : "bg-[#D6E4FF]/30 dark:bg-white/10 text-[#040989]/75 dark:text-[#D6E4FF]/80 hover:bg-slate-200/80 dark:hover:bg-white/15"
+                    ? "text-[#004BFA] dark:text-[#93C5FD] font-medium"
+                    : "text-[#040989]/55 dark:text-[#D6E4FF]/55 hover:text-[#040989] dark:hover:text-white font-[325]"
                 }`}
               >
                 {tab.id === "favorites" && (
@@ -226,22 +230,19 @@ export function DashboardKapFeedWidget({
                     filled={isActive}
                     className={`w-3 h-3 ${
                       isActive
-                        ? "text-white"
-                        : "text-[#040989] dark:text-[#93C5FD]"
+                        ? "text-[#004BFA] dark:text-[#93C5FD]"
+                        : "text-[#040989]/60 dark:text-[#93C5FD]/70"
                     }`}
                   />
                 )}
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && tab.count > 0 && (
-                  <span
-                    className={`text-[10px] font-numbers px-1.5 py-0.2 rounded-full ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-[#040989]/10 dark:bg-white/15 text-[#040989] dark:text-white"
-                    }`}
-                  >
-                    {tab.count}
+                  <span className="text-[10px] font-numbers opacity-70">
+                    ({tab.count})
                   </span>
+                )}
+                {isActive && (
+                  <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#004BFA] dark:bg-[#93C5FD]" />
                 )}
               </button>
             );
@@ -368,13 +369,7 @@ export function DashboardKapFeedWidget({
       </div>
 
       {/* 3. Alt Bilgi & Yönlendirme */}
-      <div className="relative z-10 shrink-0 pt-2.5 border-t border-[#D6E4FF]/50 dark:border-white/10 flex items-center justify-between text-xs">
-        <span className="text-[11px] font-numbers text-[#040989]/70 dark:text-[#D6E4FF]/70 font-normal">
-          {totalMaterial > 0
-            ? `${totalMaterial.toLocaleString("tr-TR")} önemli bildirim arşivde`
-            : "Resmi KAP Bildirim Akışı"}
-        </span>
-
+      <div className="relative z-10 shrink-0 pt-2.5 border-t border-[#D6E4FF]/50 dark:border-white/10 flex items-center justify-end text-xs">
         <Link
           href="/kap-haberleri"
           className="text-[11px] clash-subtitle font-[325] text-[#040989] dark:text-[#93C5FD] hover:text-[#004BFA] transition-colors inline-flex items-center gap-1"
