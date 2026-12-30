@@ -16,11 +16,12 @@ export async function GET(
   const sector = sectorMapping[symbol] || 'BIST Şirket';
 
   try {
-    // 1. Paralel olarak: (A) Otomatik tazelenen Supabase File Storage Resmi Mynet KAP Arşivi + (B) Google News RSS
+    // Arka planda arşiv tazeliğini tetikle (kullanıcıyı 2 saniye bekletmeden!)
+    void ensureKapArchiveFresh().catch(() => {});
+
+    // 1. Paralel olarak: (A) Supabase File Storage Resmi Mynet KAP Arşivi + (B) Google News RSS (hızlı timeout)
     const [kapResult, rssArticles] = await Promise.all([
-      ensureKapArchiveFresh()
-        .then(() => queryKapArchive({ symbol, onlyMaterial: false, page: 1, limit: 35 }))
-        .catch(() => ({
+      queryKapArchive({ symbol, onlyMaterial: false, page: 1, limit: 35 }).catch(() => ({
         items: [],
         total: 0,
         page: 1,
@@ -34,6 +35,7 @@ export async function GET(
           const url = `https://news.google.com/rss/search?q=${query}&hl=tr&gl=TR&ceid=TR:tr`;
           const res = await fetch(url, {
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+            signal: AbortSignal.timeout(1500),
             next: { revalidate: 180 },
           });
           if (!res.ok) return [];

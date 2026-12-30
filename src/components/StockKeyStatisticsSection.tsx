@@ -312,17 +312,17 @@ export default function StockKeyStatisticsSection({
       }}
     >
       {/* ========================================================================= */}
-      {/* FLOATING SECTOR SHOWCASE POPOVER — FİNAİ KURUMSAL LACİVERT (#0E1E38)      */}
+      {/* FLOATING SECTOR SHOWCASE POPOVER (MASAÜSTÜ HOVER — ROYAL NAVY GRADIENT)  */}
       {/* ========================================================================= */}
       <div
         className={cn(
-          "pointer-events-none absolute z-50 w-[260px] rounded-2xl shadow-2xl border border-blue-400/30 bg-[#0E1E38] text-white p-3.5 transition-all ease-out",
-          isVisible && activeRanking ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
+          "hidden lg:block pointer-events-none absolute z-50 w-[268px] rounded-2xl shadow-2xl border border-blue-400/25 bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-3.5 transition-all ease-out",
+          isVisible && !pinnedMetricKey && activeRanking ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
         )}
         style={{
           left: `${clampedX}px`,
           top: `${clampedY}px`,
-          transition: "opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1), scale 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.08s ease-out"
+          transition: "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), scale 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.08s ease-out"
         }}
       >
         {activeRanking && activeMetricDef && (
@@ -440,22 +440,30 @@ export default function StockKeyStatisticsSection({
       {/* ========================================================================= */}
       {/* PANEL BAŞLIĞI (YALNIZCA ÖNEMLİ RASYOLAR)                                  */}
       {/* ========================================================================= */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#5B80FF]/20 pb-4 mb-2">
-        <h3 className="text-base sm:text-lg font-bold text-[#0E1E38] dark:text-[#F5F7FA] tracking-tight">
-          Önemli Rasyolar
-        </h3>
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#5B80FF]/20 pb-3.5 mb-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="text-base sm:text-[17px] font-semibold text-[#0E1E38] dark:text-[#F5F7FA] tracking-tight truncate">
+            Önemli Rasyolar
+          </h3>
+          {sectorData?.sectorDisplayName && (
+            <span className="hidden sm:inline-block text-[11px] font-medium text-slate-400 truncate">
+              · {sectorData.sectorDisplayName}
+            </span>
+          )}
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {(loading || sectorLoading) && (
-            <span className="flex items-center gap-1 text-[11px] text-[#0E1E38] font-medium animate-pulse">
+            <span className="flex items-center gap-1 text-[11px] text-[#040989] font-medium animate-pulse">
               <RefreshCw className="w-3 h-3 animate-spin" />
-              Sektör Hesaplanıyor
+              Güncelleniyor
             </span>
           )}
           {pinnedMetricKey && (
             <button
+              type="button"
               onClick={() => setPinnedMetricKey(null)}
-              className="text-[10px] text-slate-500 hover:text-slate-800 bg-slate-100 px-2 py-0.5 rounded flex items-center gap-1 transition-colors"
+              className="text-[11px] text-slate-500 hover:text-[#0E1E38] px-2 py-0.5 rounded-lg hover:bg-slate-100 flex items-center gap-1 transition-colors"
             >
               <X className="w-3 h-3" />
               Kapat
@@ -463,6 +471,49 @@ export default function StockKeyStatisticsSection({
           )}
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* TABLET / MOBİL / SABİTLENMİŞ SEKTÖR KIYASLAMA PANELİ (DOKUNMATİK UYUMLU)  */}
+      {/* ========================================================================= */}
+      {pinnedMetricKey && activeRanking && activeMetricDef && (
+        <div className="mb-3 rounded-2xl bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white p-4 shadow-lg border border-blue-400/20">
+          <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-white/15">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-xs font-semibold text-white">{activeMetricDef.fullName}</h4>
+                {sectorData?.sectorDisplayName && (
+                  <span className="text-[10px] text-blue-200/80">{sectorData.sectorDisplayName}</span>
+                )}
+              </div>
+              <p className="text-[11px] text-blue-100/85 mt-0.5 leading-snug">{activeMetricDef.shortDesc}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPinnedMetricKey(null)}
+              className="text-blue-200 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors shrink-0"
+              aria-label="Sektör kıyaslamasını kapat"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+            <div className="bg-white/[0.08] rounded-xl px-3 py-2 border border-white/10">
+              <span className="text-[10px] text-blue-200/80 block truncate">{symbol.replace('.IS', '')} (Seçili)</span>
+              <span className="text-sm font-semibold text-white tabular-nums">{activeRanking.formattedCurrentValue}</span>
+              <span className="text-[10px] text-blue-200/70 block">
+                {activeRanking.currentRank ? `${activeRanking.currentRank}. sırada` : "—"}
+              </span>
+            </div>
+            <div className="bg-blue-500/20 rounded-xl px-3 py-2 border border-blue-400/25">
+              <span className="text-[10px] text-blue-200 block">Sektör Ort.</span>
+              <span className="text-sm font-semibold text-white tabular-nums">{activeRanking.formattedSectorAverage}</span>
+              <span className="text-[10px] text-blue-200/75 block">
+                {activeRanking.totalRanked ? `${activeRanking.totalRanked} şirket` : "Medyan"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* METRİK LİSTESİ: 2 SÜTUN (KUTUSUZ, DÜZ METİN VE SATIR ÇİZGİLERİ İLE) */}
@@ -491,26 +542,25 @@ export default function StockKeyStatisticsSection({
                   onClick={() => handleMetricClick(metric.key)}
                   className="group relative flex items-center justify-between py-2.5 sm:py-3 border-b border-slate-100 last:border-b-0 cursor-pointer transition-all"
                 >
-                  {/* Hover background highlight (Project-Showcase stili) */}
                   <div
                     className={cn(
-                      "absolute inset-0 -mx-2 px-2 bg-blue-50/70 dark:bg-[#004BFA]/20 rounded-xl transition-all duration-200 ease-out pointer-events-none",
-                      isHovered ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                      "absolute inset-0 -mx-2 px-2 bg-[#040989]/[0.05] dark:bg-[#004BFA]/20 rounded-xl transition-opacity duration-150 pointer-events-none",
+                      isHovered ? "opacity-100" : "opacity-0"
                     )}
                   />
 
-                  <div className="relative flex items-center gap-1.5 z-10">
+                  <div className="relative flex items-center gap-1.5 z-10 min-w-0">
                     <span
                       className={cn(
-                        "text-xs sm:text-sm font-semibold transition-colors",
-                        isHovered ? "text-[#0E1E38] font-bold" : "text-slate-800"
+                        "text-[13px] font-medium truncate transition-colors",
+                        isHovered ? "text-[#040989] font-semibold" : "text-slate-700"
                       )}
                     >
                       {metric.label}
                     </span>
                     <ChevronRight
                       className={cn(
-                        "w-3 h-3 text-[#0E1E38] transition-all duration-200",
+                        "w-3 h-3 text-[#040989] shrink-0 transition-all duration-150",
                         isHovered ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-1"
                       )}
                     />
@@ -518,12 +568,12 @@ export default function StockKeyStatisticsSection({
 
                   <span
                     className={cn(
-                      "relative z-10 text-xs sm:text-sm tracking-tight text-right transition-colors",
+                      "relative z-10 text-[13px] tracking-tight text-right tabular-nums whitespace-nowrap shrink-0 transition-colors",
                       isNotApplicable || isNull
-                        ? "text-slate-400 font-medium"
+                        ? "text-slate-400 font-normal"
                         : isNegative
-                          ? "text-rose-600 font-bold"
-                          : "text-[#0E1E38] font-bold"
+                          ? "text-rose-600 font-semibold"
+                          : "text-[#0E1E38] font-semibold"
                     )}
                   >
                     {formatted}

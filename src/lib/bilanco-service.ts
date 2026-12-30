@@ -324,9 +324,22 @@ export async function getSelfRenewingBilanco(
   }
 
   const sector = (sectorMapping as Record<string, string>)[symbol] || "BIST";
+  const skipLiveSync = Boolean(options?.skipLiveSync);
+
+  // Fast-path: When skipLiveSync is enabled (e.g., /api/finance/ratios),
+  // never block on remote earnings calendar lookups or multi-year live scraping.
+  const baselinePromise = skipLiveSync
+    ? Promise.race<BilancoArchiveData | null>([
+        loadBaselineArchive(symbol, options?.originUrl),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+      ])
+    : loadBaselineArchive(symbol, options?.originUrl);
+
   const [baseline, calendarWindow] = await Promise.all([
-    loadBaselineArchive(symbol, options?.originUrl),
-    getSymbolEarningsWindowStatus(symbol, 3)
+    baselinePromise,
+    skipLiveSync
+      ? Promise.resolve({ inWindow: false, scheduledDate: null as string | null })
+      : getSymbolEarningsWindowStatus(symbol, 3)
   ]);
   const effectiveCacheTtlMs = calendarWindow.inWindow
     ? 15 * 60 * 1000 // 15 minutes fast-capture during D..D+3 earnings window
@@ -340,7 +353,7 @@ export async function getSelfRenewingBilanco(
 
   // Case A: Baseline exists
   if (baseline) {
-    if (options?.skipLiveSync) {
+    if (skipLiveSync) {
       const result: BilancoServiceResult = {
         data: baseline,
         meta: {
@@ -444,6 +457,12 @@ export async function getSelfRenewingBilanco(
       expiresAt: now + Math.min(effectiveCacheTtlMs, 30 * 60 * 1000)
     });
     return fallbackResult;
+  }
+
+  // If caller explicitly disabled live sync (e.g., fast /api/finance/ratios path),
+  // do not fall through to multi-year live İş Yatırım scraping.
+  if (skipLiveSync) {
+    return null;
   }
 
   // Case B: Brand-new IPO or symbol missing from static archive -> Live discovery & full fetch

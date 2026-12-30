@@ -26,10 +26,17 @@ export async function GET(request: Request) {
         screenerRatios,
         origin
       );
-      return NextResponse.json({
-        success: true,
-        data: verifiedRatios
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          data: verifiedRatios
+        },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300'
+          }
+        }
+      );
     }
 
     // 2. Fallback: Local Fundamentals & Financial Ratio Engine if ticker not found on Turkey Screener

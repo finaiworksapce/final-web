@@ -324,9 +324,9 @@ export default function StockDetailClient({
   const [stockData, setStockData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // News feeds state & filters
-  const [newsList, setNewsList] = useState<any[]>([]);
-  const [newsLoading, setNewsLoading] = useState(false);
+  // News feeds state & filters (0ms instant hydrate from SWR cache if present)
+  const [newsList, setNewsList] = useState<any[]>(() => getCachedSync<any[]>(`stock:${symbol}:news`)?.data ?? []);
+  const [newsLoading, setNewsLoading] = useState<boolean>(() => !getCachedSync<any[]>(`stock:${symbol}:news`));
   const [selectedArticle, setSelectedArticle] = useState<any>(null);
   const [kapDetailData, setKapDetailData] = useState<any>(null);
   const [kapDetailLoading, setKapDetailLoading] = useState(false);
@@ -823,21 +823,30 @@ export default function StockDetailClient({
     }
   };
 
-  // Fetch live news feeds for symbol from FinAi News API
+  // Fetch live news feeds for symbol from FinAi News API (SWR cached for 0ms instant tab switch)
   const fetchNews = async () => {
-    setNewsLoading(true);
+    const cached = getCachedSync<any[]>(`stock:${symbol}:news`);
+    if (cached?.data) {
+      setNewsList(cached.data);
+      setNewsLoading(false);
+      if (cached.isFresh) return;
+    } else {
+      setNewsLoading(true);
+    }
     try {
-      const res = await fetch(`/api/finai/news/${symbol}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setNewsList(json.data);
-        } else if (json.articles) {
-          setNewsList(json.articles);
-        } else {
-          setNewsList([]);
-        }
-      }
+      const data = await fetchWithSwr<any[]>(
+        `stock:${symbol}:news`,
+        async () => {
+          const res = await fetch(`/api/finai/news/${symbol}`);
+          if (!res.ok) return [];
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data)) return json.data;
+          if (Array.isArray(json.articles)) return json.articles;
+          return [];
+        },
+        3 * 60 * 1000
+      );
+      if (Array.isArray(data)) setNewsList(data);
     } catch (e) {
       console.error("Failed to fetch stock news:", e);
     } finally {
@@ -989,13 +998,6 @@ export default function StockDetailClient({
                 <p className="text-xs font-normal text-white/90 truncate max-w-[150px] mt-0.5">{fullName}</p>
               </div>
             </div>
-            <FavoriteToggleButton
-              symbol={symbol}
-              displayName={fullName}
-              currentPrice={stockData?.currentPrice ?? BIST_REAL_PRICES[symbol]?.current}
-              variant="pill"
-              className="w-full justify-center"
-            />
           </div>
 
           {/* MODÜLER SEKME BUTONLARI (Public rotada Genel Bakış <-> Bilanço gerçek SEO Link'i olarak çalışır) */}
@@ -1272,25 +1274,19 @@ export default function StockDetailClient({
                   </div>
                 </div>
 
-                {/* CANLI FİYAT, GÜNLÜK DEĞİŞİM VE FAVORİLE BUTONU */}
-                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2.5 shrink-0 w-full sm:w-auto">
+                {/* CANLI FİYAT VE GÜNLÜK DEĞİŞİM */}
+                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0 w-full sm:w-auto">
                   <div className="text-left sm:text-right">
-                    <div className="text-2xl sm:text-3xl font-normal text-white tracking-tight">
+                    <div className="text-2xl sm:text-3xl font-normal text-white tracking-tight tabular-nums">
                       {stockData?.currentPrice ? `${stockData.currentPrice.toFixed(2)} ₺` : (BIST_REAL_PRICES[symbol]?.current ? `${BIST_REAL_PRICES[symbol].current.toFixed(2)} ₺` : "--- ₺")}
                     </div>
                     <div className={cn(
-                      "text-xs font-bold flex items-center sm:justify-end gap-1 mt-0.5",
+                      "text-xs font-bold flex items-center sm:justify-end gap-1 mt-0.5 tabular-nums",
                       (stockData?.changePercent || 0) >= 0 ? "text-emerald-300" : "text-rose-300"
                     )}>
                       {(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.change ? stockData.change.toFixed(2) : "0.00"} ₺ ({(stockData?.changePercent || 0) >= 0 ? "+" : ""}{stockData?.changePercent ? stockData.changePercent.toFixed(2) : "0.00"}%)
                     </div>
                   </div>
-                  <FavoriteToggleButton
-                    symbol={symbol}
-                    displayName={fullName}
-                    currentPrice={stockData?.currentPrice ?? BIST_REAL_PRICES[symbol]?.current}
-                    variant="pill"
-                  />
                 </div>
               </div>
 
@@ -1647,171 +1643,172 @@ export default function StockDetailClient({
         )}
 
         {/* ========================================================================= */}
-        {/* MODÜL 5: ÖZEL KAP & HABERLER STÜDYOSU (NEWS STUDIO) */}
+        {/* MODÜL 5: ÖZEL KAP & HABERLER STÜDYOSU (ELEGANT EDİTORYAL TASARIM) */}
         {/* ========================================================================= */}
         {activeNavTab === "news" && (
           <div id="kap" className="space-y-6 scroll-mt-24">
             
-            {/* HABER STÜDYOSU BAŞLIĞI VE CANLI DURUM */}
-            <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#0E1E38] text-white rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl border border-blue-900/60">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-blue-800/80 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white text-[#0E1E38] flex items-center justify-center font-normal text-xl shadow-md">
-                    <Newspaper className="w-6 h-6 text-[#0E1E38]" />
+            {/* HABER STÜDYOSU BAŞLIĞI — KURUMSAL LACİVERT GRADYAN & HİSSE LOGOSU */}
+            <div className="bg-gradient-to-br from-[#02041A] via-[#040989] to-[#02041A] text-white rounded-3xl px-6 py-6 md:px-8 md:py-7 space-y-5 shadow-xl border border-blue-400/15">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <StockLogo
+                    symbol={symbol}
+                    className="w-12 h-12 rounded-2xl bg-white p-1 border border-white/25 shadow-md shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight truncate">
+                      {symbol} KAP & Haberler
+                    </h2>
+                    <p className="text-xs text-blue-200/80 font-normal truncate mt-0.5">
+                      Kamuoyu Aydınlatma Platformu (KAP) Duyuruları ve Finansal Basın Akışı
+                    </p>
                   </div>
-                  <div>
-                    <h2 className="text-xl font-normal text-white tracking-tight">{symbol} KAP & Haberler Stüdyosu</h2>
-                    <p className="text-xs text-blue-200 font-medium">Kamuoyu Aydınlatma Platformu (KAP) Duyuruları ve Finansal Basın Akışı</p>
-                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                  <Link
-                    href="/kap-haberleri"
-                    className="text-xs font-normal px-3 py-1.5 rounded-xl bg-blue-900/80 hover:bg-blue-800 border border-blue-700 text-blue-100 flex items-center gap-1.5 transition-colors"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-blue-200" />
-                    Tüm KAP Akışı
-                  </Link>
-                  <span className="text-xs font-normal px-3 py-1.5 rounded-xl bg-blue-900/80 border border-blue-700 text-blue-100 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    Canlı Akış Aktif
-                  </span>
-                  <button 
-                    onClick={fetchNews}
-                    disabled={newsLoading}
-                    className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#0E1E38] text-xs font-normal transition-all flex items-center gap-1.5 shadow-md"
-                  >
-                    <RefreshCw className={cn("w-3.5 h-3.5 text-[#0E1E38]", newsLoading && "animate-spin")} />
-                    Yenile
-                  </button>
-                </div>
-              </div>
-
-              {/* FİLTRELEME VE ARAMA KONTROL BARI */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-                {/* Kategori Filtre Butonları */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                  {[
-                    { id: "all", label: "Tüm Haberler", count: newsCounts.all },
-                    { id: "kap", label: "KAP Bildirimleri", count: newsCounts.kap },
-                    { id: "analysis", label: "Bilanço & Finansal Analiz", count: newsCounts.analysis },
-                    { id: "other", label: "Genel Haberler", count: newsCounts.other },
-                  ].map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => setNewsCategoryFilter(cat.id)}
-                      className={cn(
-                        "px-3 py-1.5 text-xs font-normal rounded-xl transition-all border whitespace-nowrap flex items-center gap-1.5",
-                        newsCategoryFilter === cat.id
-                          ? "bg-white text-[#0E1E38] border-white shadow-md font-normal"
-                          : "bg-blue-950/60 text-blue-200 border-blue-800/60 hover:bg-blue-800/60 hover:text-white"
-                      )}
-                    >
-                      <span>{cat.label}</span>
-                      <span className={cn(
-                        "text-[9px] px-1.5 py-0.2 rounded-full font-bold",
-                        newsCategoryFilter === cat.id ? "bg-blue-100 text-[#0E1E38]" : "bg-blue-900 text-blue-300"
-                      )}>
-                        {cat.count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Arama Inputu */}
-                <div className="relative min-w-[240px]">
-                  <Search className="w-4 h-4 text-blue-300 absolute left-3 top-1/2 -translate-y-1/2" />
+                {/* Arama Inputu (Şık, minimal cam efekti) */}
+                <div className="relative w-full sm:w-64 shrink-0">
+                  <Search className="w-3.5 h-3.5 text-blue-200/70 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={newsSearchQuery}
                     onChange={(e) => setNewsSearchQuery(e.target.value)}
-                    placeholder="Haber veya duyuru ara..."
-                    className="w-full pl-9 pr-8 py-1.5 bg-blue-950/70 border border-blue-700/80 rounded-xl text-xs text-white placeholder-blue-300/70 focus:outline-none focus:ring-2 focus:ring-white/40 font-medium"
+                    placeholder="Duyuru veya haber ara..."
+                    className="w-full pl-9 pr-8 py-2 bg-white/[0.08] border border-white/15 rounded-xl text-xs text-white placeholder-blue-200/60 focus:outline-none focus:border-white/40 focus:bg-white/[0.12] transition-colors"
                   />
                   {newsSearchQuery && (
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => setNewsSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-300 hover:text-white"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-200 hover:text-white"
+                      aria-label="Aramayı temizle"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               </div>
+
+              {/* KUTUSUZ ELEGANT FİLTRE SEKMELERİ */}
+              <div className="flex items-center gap-6 overflow-x-auto scrollbar-none -mb-1">
+                {[
+                  { id: "all", label: "Tüm Haberler", count: newsCounts.all },
+                  { id: "kap", label: "KAP Bildirimleri", count: newsCounts.kap },
+                  { id: "analysis", label: "Bilanço & Finansal Analiz", count: newsCounts.analysis },
+                  { id: "other", label: "Genel Haberler", count: newsCounts.other },
+                ].map((cat) => {
+                  const isActive = newsCategoryFilter === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setNewsCategoryFilter(cat.id)}
+                      className={cn(
+                        "relative pb-2.5 text-xs whitespace-nowrap transition-colors flex items-center gap-1.5",
+                        isActive
+                          ? "text-white font-semibold after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-white"
+                          : "text-blue-200/75 hover:text-white font-normal"
+                      )}
+                    >
+                      <span>{cat.label}</span>
+                      <span className={cn(
+                        "text-[11px] tabular-nums",
+                        isActive ? "text-blue-200 font-semibold" : "text-blue-300/60"
+                      )}>
+                        {cat.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* HABER KARTLARI LİSTESİ */}
-            {newsLoading ? (
-              <div className="bg-white border border-slate-200/90 rounded-3xl p-12 flex flex-col items-center justify-center text-slate-400 font-bold text-xs gap-3 shadow-xl">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#0E1E38]" />
-                <span>{symbol} güncel haberleri ve KAP bildirimleri taranıyor...</span>
-              </div>
-            ) : filteredNews.length > 0 ? (
+            {/* HABER KARTLARI LİSTESİ — ELEGANT EDİTORYAL AKIŞ */}
+            {newsLoading && newsList.length === 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredNews.map((article) => (
-                  <div 
-                    key={article.id}
-                    className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-4 hover:border-[#78B8F5] hover:shadow-lg transition-all flex flex-col justify-between"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={cn(
-                          "text-[9px] font-normal px-2.5 py-0.5 rounded-md uppercase tracking-wider border",
-                          (article.category || "").includes("KAP")
-                            ? "bg-amber-50 text-amber-800 border-amber-200"
-                            : (article.category || "").includes("Analiz") || (article.category || "").includes("Finans")
-                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            : "bg-blue-50 text-[#0E1E38] border-blue-200"
-                        )}>
-                          {article.category || "Haber"}
-                        </span>
-                        <span className="text-[10px] font-bold text-slate-400">{article.pubDate}</span>
-                      </div>
-
-                      <h4 
-                        onClick={() => setSelectedArticle(article)}
-                        className="font-normal text-[#0E1E38] text-sm leading-snug hover:text-[#0E1E38] cursor-pointer transition-colors line-clamp-2"
-                      >
-                        {article.title}
-                      </h4>
-
-                      {(() => {
-                        const rawSummary = (article.summary || article.content || "").trim();
-                        const rawTitle = (article.title || "").trim();
-                        if (!rawSummary || rawSummary.toLowerCase() === rawTitle.toLowerCase()) return null;
-                        const cleaned = rawSummary.toLowerCase().startsWith(rawTitle.toLowerCase())
-                          ? rawSummary.slice(rawTitle.length).replace(/^[\s:–—-]+/, "")
-                          : rawSummary;
-                        if (!cleaned) return null;
-                        return (
-                          <p className="text-xs text-slate-500 font-medium line-clamp-3 leading-relaxed">
-                            {cleaned}
-                          </p>
-                        );
-                      })()}
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 animate-pulse">
+                    <div className="flex justify-between">
+                      <div className="h-3 w-24 bg-slate-100 rounded" />
+                      <div className="h-3 w-20 bg-slate-100 rounded" />
                     </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400 font-medium">BIST / KAP Akışı</span>
-                      <button 
-                        onClick={() => setSelectedArticle(article)}
-                        className="inline-flex items-center gap-1 text-xs font-normal text-[#0E1E38] hover:underline"
-                      >
-                        Haberi Detaylı Oku <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    <div className="h-4 w-5/6 bg-slate-100 rounded" />
+                    <div className="h-3 w-full bg-slate-100 rounded" />
                   </div>
                 ))}
               </div>
+            ) : filteredNews.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredNews.map((article) => {
+                  const rawCat = String(article.kapCategory || article.category || "Haber");
+                  const cleanCategory = rawCat.replace(/^KAP\s+Bildirimi\s*[·•:\-–—]\s*/i, "").trim() || "KAP";
+                  const isKap = String(article.category || "").includes("KAP") || Boolean(article.kapId);
+                  const isAnalysis = rawCat.includes("Analiz") || rawCat.includes("Finans");
+
+                  return (
+                    <article
+                      key={article.id}
+                      onClick={() => setSelectedArticle(article)}
+                      className="group cursor-pointer bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-[#040989]/35 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className={cn(
+                            "text-[11px] font-semibold uppercase tracking-wider",
+                            isKap
+                              ? "text-[#040989]"
+                              : isAnalysis
+                              ? "text-emerald-700"
+                              : "text-slate-600"
+                          )}>
+                            {cleanCategory}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-400 tabular-nums shrink-0">
+                            {article.pubDate}
+                          </span>
+                        </div>
+
+                        <h4 className="font-semibold text-[#0E1E38] group-hover:text-[#040989] text-[14.5px] leading-snug transition-colors line-clamp-2">
+                          {article.title}
+                        </h4>
+
+                        {(() => {
+                          const rawSummary = (article.summary || article.content || "").trim();
+                          const rawTitle = (article.title || "").trim();
+                          if (!rawSummary || rawSummary.toLowerCase() === rawTitle.toLowerCase()) return null;
+                          const cleaned = rawSummary.toLowerCase().startsWith(rawTitle.toLowerCase())
+                            ? rawSummary.slice(rawTitle.length).replace(/^[\s:–—-]+/, "")
+                            : rawSummary;
+                          if (!cleaned) return null;
+                          return (
+                            <p className="text-xs text-slate-500 font-normal line-clamp-2 leading-relaxed">
+                              {cleaned}
+                            </p>
+                          );
+                        })()}
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-400 font-normal">
+                          {isKap ? "KAP Resmi Akışı" : (article.source || "Finansal Basın")}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#040989] group-hover:translate-x-0.5 transition-transform">
+                          Detaylı Oku <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             ) : (
-              <div className="bg-white border border-slate-200/90 rounded-3xl p-12 text-center text-slate-400 font-bold text-xs shadow-xl space-y-2">
-                <p className="text-slate-600 font-normal text-sm">Arama kriterlerine uygun haber bulunamadı.</p>
+              <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center space-y-2">
+                <p className="text-[#0E1E38] font-medium text-sm">Arama kriterlerine uygun haber bulunamadı.</p>
                 <p className="text-slate-400 text-xs">Filtreleri sıfırlayarak tüm haber akışını görüntüleyebilirsiniz.</p>
                 {newsSearchQuery && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => { setNewsSearchQuery(""); setNewsCategoryFilter("all"); }}
-                    className="mt-3 px-4 py-1.5 rounded-xl bg-blue-50 text-[#0E1E38] text-xs font-normal border border-blue-200 inline-flex items-center gap-1"
+                    className="mt-3 px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0E1E38] text-xs font-medium inline-flex items-center gap-1 transition-colors"
                   >
                     Filtreleri Temizle
                   </button>
