@@ -9,7 +9,6 @@ import {
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useWebPush } from '@/lib/useWebPush';
-import { IosPwaPushBanner } from '@/components/notifications/IosPwaPushBanner';
 import { ECONOMIC_CALENDAR_CATALOG } from '@/lib/calendar-catalog';
 import { PageTour, type PageTourStep } from '@/components/tour/PageTour';
 
@@ -31,14 +30,7 @@ const NOTIFICATIONS_TOUR_STEPS: PageTourStep[] = [
 ];
 
 export default function NotificationsPage() {
-    const {
-        permissionStatus,
-        isSupported,
-        needsIosHomeScreen,
-        activeProvider,
-        registerAndSubscribe,
-        toggleFollowIndicator
-    } = useWebPush();
+    const { permissionStatus, registerAndSubscribe, toggleFollowIndicator } = useWebPush();
     const [activeTab, setActiveTab] = useState<'notifications' | 'followed' | 'settings'>('notifications');
 
     // Real Notification Logs History
@@ -263,14 +255,6 @@ export default function NotificationsPage() {
                 </div>
                 </div>
             </div>
-
-            <IosPwaPushBanner
-                permissionStatus={permissionStatus}
-                isSupported={isSupported}
-                needsIosHomeScreen={needsIosHomeScreen}
-                activeProvider={activeProvider}
-                onEnablePush={registerAndSubscribe}
-            />
 
             <div id="finai-notifications-content">
             {/* TAB 1: BİLDİRİM GEÇMİŞİ */}
