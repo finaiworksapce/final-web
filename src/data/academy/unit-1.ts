@@ -79,9 +79,9 @@ export const UNIT_1_CONFIG: UnitConfig = {
       weekNumber: 6,
       title: 'Enflasyon Nedir? Satın Alma Gücü ve Paranın Sessizce Erimesi',
       shortTitle: 'Enflasyon ve Satın Alma Gücü',
-      status: 'locked',
-      description: 'Parayı nakitte tutmanın neden kesin bir kayıp olduğunu görmek.',
-      readTime: 'Hafta 6',
+      status: 'active',
+      description: 'Ekrandaki rakam büyürken alım gücünün nasıl eriyebildiğini ve kendi kişisel enflasyon eşiğini görmek.',
+      readTime: '3 dk okuma + Gerçeklik Testi',
     },
     {
       id: '1-7',
@@ -313,7 +313,44 @@ export const getLesson5Content = (userName?: string | null): LessonContent => {
   };
 };
 
+export const getLesson6Content = (userName?: string | null): LessonContent => {
+  const name = userName ? userName.split(' ')[0] : 'Öğrencimiz';
+
+  return {
+    id: '1-6',
+    title: 'Enflasyon Nedir? Satın Alma Gücü ve Paranın Sessizce Erimesi',
+    readTime: '3 dk okuma + Gerçeklik Testi',
+    actionButtonText: 'Anlatımı Okudum, Kendi Enflasyon ve Alım Gücü Testime Geçmek İstiyorum',
+    paragraphs: [
+      `İlk beş haftada gelir-gider dengeni kurduk, borç planını netleştirdik ve geçen hafta acil durum fonunu güvenceye aldık ${name}. Önce önemli bir ayrımı netleştirelim: 5. Haftada kurduğun acil durum fonunun görevi seni zenginleştirmek değil, kriz gününde borca düşmeni ve yatırımını zararına satmanı önlemektir. Bu hafta inceleyeceğimiz konu ise acil fon hedefini doldurduktan sonra kenarda biriken fazlalık nakit ve her ay uzun vadeli ayırdığın yatırım payı içindir: Enflasyon ve gerçek alım gücü.`,
+      `Çoğu kişi enflasyonu yalnızca "etiketlerin pahalanması" olarak bilir ama parasıyla ilgili karar verirken tek bir yanılgıya düşer: Banka ekranındaki TL rakamının büyümesini zenginleşmek sanır. Lusardi ve Mitchell’ın uluslararası finansal okuryazarlık çalışmalarında "Para Yanılsaması" olarak adlandırılan bu durum çok basittir: Hesabındaki 100.000 ₺ yıl sonunda 136.000 ₺’ye çıkmışsa ekranda kâr ediyor gibi görünürsün; oysa aynı yıl aldığın ürün ve hizmetler %40 pahalandıysa elindeki parayla geçen yılki kadar bile alışveriş yapamazsın. ABD Sermaye Piyasası Kurulu (SEC) tam bu yüzden nakitte veya düşük getirili hesaplarda uzun süre beklemenin "risksiz" görünse de alım gücünü eriten gerçek bir risk olduğunu vurgular.`,
+      `Üstelik pratikte çoğu kişinin fark etmediği ve hesabını şaşırtan üç gerçek vardır. İlki, Türkiye Cumhuriyet Merkez Bankası’nın (TCMB) da özellikle anlattığı kişisel sepet farkıdır: Resmi enflasyon tüm ülkenin ortalama harcama sepetini ölçer; oysa kirada oturan veya bütçesinin büyük bölümü market ve gıdaya giden birinin kendi yaşam enflasyonu genel ortalamadan farklı çıkar. İkincisi, vergi ve enflasyonun birlikte yarattığı gizli kayıptır: Mevduat veya para piyasası fonundan kesilen vergi (stopaj), enflasyonun üstündeki kazançtan değil, brüt getirinin tamamından alınır. Örneğin 100.000 ₺ paranı yıllık brüt %42 faize koyduğunda, enflasyon %40 ise kâğıt üzerinde öndeymişsin gibi görünür; ama örnek %15 vergi kesildiğinde eline yaklaşık 136.000 ₺ geçer ve %40 pahalanan sepete göre bugünkü parayla alım gücün yaklaşık 97.000 ₺’ye düşer. Üçüncüsü ise yüksek enflasyonda düz çıkarma yanılgısıdır (Nasip Bolatoğlu’nun Türkiye üzerine Fisher Etkisi çalışması): Net getirin %50, enflasyon %40 olduğunda çoğu kişi "50’den 40 çıktı, %10 reel kazandım" sanır; oysa fiyatlar da büyüdüğü için gerçek alım gücü artışın yaklaşık %7’dir. Bu tabloyu net okumak için üç temel kuralı aklında tut:`,
+      `Elbette faiz veya sabit getirili araçlar her dönem enflasyonun altında kalmaz; ekonominin dönemine göre vergi sonrası net getiri bazen enflasyonu geçip alım gücünü koruyabilir, bazen de altında kalıp kaybettirebilir. Kritik olan, ekranda yazan brüt orana bakıp karar vermek yerine her zaman "vergi kesildikten ve benim kişisel enflasyonum düştükten sonra elimde gerçekte ne kalıyor?" sorusunu sormaktır.`,
+      `Şimdi aşağıdaki 2 Perdeli Sade Gerçeklik Testi’ne geçelim. 1. Perdede Hafta 1–3’teki gerçek harcama ağırlıkların karşına hazır gelecek; kendi hissettiğin fiyat artışlarını kaydırarak resmi ortalamaya kıyasla kendi kişisel enflasyon eşiğini göreceksin. 2. Perdede ise çıkan bu kişisel enflasyonla kendi birikimini (veya tek tıkla 100.000 ₺ sade örneği) yan yana Banka Ekranı ve Bugünkü Parayla Gerçek Alım Gücü aynasında 1’den 5 yıla kadar canlı test edeceksin.`,
+    ],
+    highlightInsertAfterIndex: 3,
+    highlightBullets: [
+      {
+        prefix: 'Senin Enflasyonun Ortalamadan Farklıdır (TCMB):',
+        text: 'Genel enflasyon ülke ortalamasını gösterir. Kendi bütçende kira, gıda veya ulaşımın payı ne kadar yüksekse, paranı korumak için aşman gereken eşik de o harcamaların artışına göre değişir.',
+      },
+      {
+        prefix: 'Enflasyonun Düşmesi Fiyatların Ucuzlaması Değildir (Dezenflasyon):',
+        text: 'Yıllık enflasyonun %50’den %30’a inmesi etiketlerin geri gelmesi değil, fiyatların daha yavaş artmaya devam etmesidir. Bu yüzden nakitte bekleyen para, enflasyon düşerken de her yıl alım gücünü kaybetmeye devam eder.',
+      },
+      {
+        prefix: 'Önemli Olan Brüt Rakam Değil, Vergi Sonrası Gerçek Alım Gücüdür:',
+        text: 'Vergi (stopaj) getirinin tamamından kesildiği için brüt oran enflasyonun biraz üstünde olsa bile net kazanç geride kalabilir. Uzun vadeli birikimini (acil fonun üstündeki parayı) enflasyonun üstünde tutmak, önümüzdeki haftalarda inceleyeceğimiz yatırım kararının ana nedenidir.',
+      },
+    ],
+    blocks: undefined,
+  };
+};
+
 export const getLessonContent = (topicId: string, userName?: string | null): LessonContent => {
+  if (topicId === '1-6') {
+    return getLesson6Content(userName);
+  }
   if (topicId === '1-5') {
     return getLesson5Content(userName);
   }

@@ -255,9 +255,52 @@ export const LESSON_4_DEBT_KEY = 'finai_academy_1_4_debt_profile';
 export const LESSON_4_DONE_KEY = 'finai_lesson_4_completed';
 export const LESSON_4_ALT_DONE_KEY = 'finai_academy_1_4_completed';
 
+export type InflationExpenseGroupId = 'housing' | 'food' | 'transport' | 'social';
+export type InflationScenarioId = 'cash' | 'tax_trap' | 'dezenf' | 'beat';
+
+export interface InflationExpenseGroup {
+  id: InflationExpenseGroupId;
+  name: string;
+  amount: number;
+  inflationPct: number;
+}
+
+export interface SavedWeek6InflationPlan {
+  version: 1;
+  updatedAt: string;
+  upstreamFingerprint: string;
+  groupInflationRates: Record<InflationExpenseGroupId, number>;
+  personalInflationPct: number;
+  taxPct: number;
+  selectedScenario: InflationScenarioId;
+  grossReturnPct: number;
+  years: number;
+  useRoundSample: boolean;
+  visitedCurtains: number[];
+  isCompleted: boolean;
+}
+
+export interface InflationSimulationResult {
+  principal: number;
+  nominalEnd: number;
+  realEnd: number;
+  realDiff: number;
+  realPct: number;
+  netAnnualPct: number;
+  cumInflationFactor: number;
+  inflationPath: number[];
+  breakevenGrossPct: number;
+  startMonthsCovered: number;
+  endMonthsCovered: number;
+}
+
 export const LESSON_5_EMERGENCY_KEY = 'finai_academy_1_5_emergency_plan';
 export const LESSON_5_DONE_KEY = 'finai_lesson_5_completed';
 export const LESSON_5_ALT_DONE_KEY = 'finai_academy_1_5_emergency_completed';
+
+export const LESSON_6_INFLATION_KEY = 'finai_academy_1_6_state_v1';
+export const LESSON_6_DONE_KEY = 'finai_lesson_6_completed';
+export const LESSON_6_ALT_DONE_KEY = 'finai_academy_1_6_completed';
 
 const DEFAULT_INCOMES: AcademyCashItem[] = [
   { id: 'inc-1', name: 'Aylık Maaş / Ana Gelir', amount: 35000 },
@@ -1646,9 +1689,217 @@ function parseIsoMs(value: unknown): number {
   return Number.isFinite(ts) ? ts : 0;
 }
 
+export const DEFAULT_GROUP_INFLATION_RATES: Record<InflationExpenseGroupId, number> = {
+  housing: 55,
+  food: 42,
+  transport: 34,
+  social: 38,
+};
+
+export function classifyExpenseToInflationGroup(name: string): InflationExpenseGroupId {
+  const lower = (name || '').toLowerCase();
+  if (/kira|barınma|konut|yurt|aidat|mortgage|ev taksiti|emlak/i.test(lower)) {
+    return 'housing';
+  }
+  if (/market|mutfak|gıda|pazar|bakkal|manav|yemek|kahve|restoran|kafe/i.test(lower)) {
+    return 'food';
+  }
+  if (
+    /ulaşım|araç|araba|yakıt|benzin|akaryakıt|otobüs|metro|fatura|elektrik|su|doğalgaz|gaz|internet|telefon|kasko|sigorta|sağlık|eğitim|okul/i.test(
+      lower
+    )
+  ) {
+    return 'transport';
+  }
+  return 'social';
+}
+
+/**
+ * Hafta 1–3 gider kalemlerini 4 sade enflasyon grubuna otomatik eşler.
+ * Az kalemli (ör. 1–2 giderli) kullanıcılarda boş gruplar 0 ₺ (%0 ağırlık) olarak kalır ve
+ * aktif gruplar otomatik %100'e oranlanır.
+ */
+export function buildPersonalInflationGroups(
+  expenses: AcademyCashItem[],
+  ratesOverride?: Partial<Record<InflationExpenseGroupId, number>> | null
+): InflationExpenseGroup[] {
+  const totals: Record<InflationExpenseGroupId, number> = {
+    housing: 0,
+    food: 0,
+    transport: 0,
+    social: 0,
+  };
+
+  for (const exp of expenses || []) {
+    const amt = Math.max(0, Number(exp?.amount) || 0);
+    if (amt <= 0) continue;
+    const grp = classifyExpenseToInflationGroup(exp.name);
+    totals[grp] += amt;
+  }
+
+  // Tüm giderler sıfırsa güvenli varsayılan dağılım
+  const grandTotal = totals.housing + totals.food + totals.transport + totals.social;
+  if (grandTotal <= 0) {
+    totals.housing = 12000;
+    totals.food = 6000;
+    totals.transport = 4500;
+    totals.social = 3500;
+  }
+
+  const rates: Record<InflationExpenseGroupId, number> = {
+    housing: Math.max(5, Math.min(120, Math.round(Number(ratesOverride?.housing ?? DEFAULT_GROUP_INFLATION_RATES.housing)))),
+    food: Math.max(5, Math.min(120, Math.round(Number(ratesOverride?.food ?? DEFAULT_GROUP_INFLATION_RATES.food)))),
+    transport: Math.max(5, Math.min(120, Math.round(Number(ratesOverride?.transport ?? DEFAULT_GROUP_INFLATION_RATES.transport)))),
+    social: Math.max(5, Math.min(120, Math.round(Number(ratesOverride?.social ?? DEFAULT_GROUP_INFLATION_RATES.social)))),
+  };
+
+  return [
+    { id: 'housing', name: 'Barınma / Kira & Aidat', amount: Math.round(totals.housing), inflationPct: rates.housing },
+    { id: 'food', name: 'Gıda & Market', amount: Math.round(totals.food), inflationPct: rates.food },
+    { id: 'transport', name: 'Ulaşım & Faturalar', amount: Math.round(totals.transport), inflationPct: rates.transport },
+    { id: 'social', name: 'Sosyal Yaşam & Diğer', amount: Math.round(totals.social), inflationPct: rates.social },
+  ];
+}
+
+export function calculatePersonalInflation(groups: InflationExpenseGroup[]): {
+  totalExpense: number;
+  personalInflationPct: number;
+  activeGroupCount: number;
+} {
+  const active = groups.filter((g) => g.amount > 0);
+  const totalExpense = active.reduce((s, g) => s + g.amount, 0);
+  if (totalExpense <= 0) {
+    return { totalExpense: 0, personalInflationPct: 38, activeGroupCount: 0 };
+  }
+  const weighted = active.reduce((s, g) => s + (g.amount / totalExpense) * g.inflationPct, 0);
+  return {
+    totalExpense: Math.round(totalExpense),
+    personalInflationPct: Math.round(weighted * 10) / 10,
+    activeGroupCount: active.length,
+  };
+}
+
+export function getDisinflationPath(baseInflationPct: number, years: number): number[] {
+  const drops = [0, 10, 18, 24, 28];
+  const n = Math.max(1, Math.min(5, Math.round(years)));
+  return Array.from({ length: n }, (_, i) =>
+    Math.max(12, Math.round(baseInflationPct - (drops[i] ?? 28)))
+  );
+}
+
+/**
+ * Kesin Fisher Denklemi + Ayarlanabilir Vergi (Stopaj) + Dezenflasyon Simülasyonu
+ * Kaynak: Bolatoğlu (2006), TCMB Herkes İçin Ekonomi, ABD SEC, Lusardi & Mitchell (2014).
+ */
+export function simulateInflationOutcome(params: {
+  principal: number;
+  monthlyExpenseBasis: number;
+  personalInflationPct: number;
+  grossReturnPct: number;
+  taxPct: number;
+  taxable: boolean;
+  years: number;
+  isDisinflation: boolean;
+}): InflationSimulationResult {
+  const P = Math.max(1000, Math.round(Number(params.principal) || 100000));
+  const monthlyBasis = Math.max(5000, Math.round(Number(params.monthlyExpenseBasis) || 20000));
+  const inf = Math.max(5, Math.min(120, Number(params.personalInflationPct) || 40));
+  const gross = Math.max(0, Math.min(120, Number(params.grossReturnPct) || 0));
+  const effTax = params.taxable ? Math.max(0, Math.min(40, Number(params.taxPct) || 0)) / 100 : 0;
+  const years = Math.max(1, Math.min(5, Math.round(Number(params.years) || 1)));
+
+  const netAnnual = (gross / 100) * (1 - effTax);
+  const netAnnualPct = Math.round(netAnnual * 1000) / 10;
+  const nominalEnd = P * Math.pow(1 + netAnnual, years);
+
+  const inflationPath = params.isDisinflation
+    ? getDisinflationPath(inf, years)
+    : Array.from({ length: years }, () => inf);
+
+  let cumInflationFactor = 1;
+  for (const p of inflationPath) {
+    cumInflationFactor *= 1 + p / 100;
+  }
+
+  const realEnd = nominalEnd / cumInflationFactor;
+  const realDiff = realEnd - P;
+  const realPct = Math.round(((realEnd / P) - 1) * 1000) / 10;
+  const breakevenGrossPct =
+    params.taxable && effTax < 1 ? Math.round((inf / (1 - effTax)) * 10) / 10 : inf;
+
+  return {
+    principal: P,
+    nominalEnd: Math.round(nominalEnd),
+    realEnd: Math.round(realEnd),
+    realDiff: Math.round(realDiff),
+    realPct,
+    netAnnualPct,
+    cumInflationFactor,
+    inflationPath,
+    breakevenGrossPct,
+    startMonthsCovered: Math.round((P / monthlyBasis) * 10) / 10,
+    endMonthsCovered: Math.round((realEnd / monthlyBasis) * 10) / 10,
+  };
+}
+
+export function loadSavedWeek6InflationPlan(
+  userId?: string | null
+): SavedWeek6InflationPlan | null {
+  const raw = loadGenericAcademyWeekState<any>(LESSON_6_INFLATION_KEY, userId);
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.personalInflationPct !== 'number' && !raw.groupInflationRates) return null;
+
+  const rates = raw.groupInflationRates || {};
+  const selectedScenario: InflationScenarioId =
+    raw.selectedScenario === 'cash' ||
+    raw.selectedScenario === 'tax_trap' ||
+    raw.selectedScenario === 'dezenf' ||
+    raw.selectedScenario === 'beat'
+      ? raw.selectedScenario
+      : 'tax_trap';
+
+  return {
+    version: 1,
+    updatedAt: String(raw.updatedAt || new Date().toISOString()),
+    upstreamFingerprint: String(raw.upstreamFingerprint || ''),
+    groupInflationRates: {
+      housing: Math.max(5, Math.min(120, Math.round(Number(rates.housing ?? DEFAULT_GROUP_INFLATION_RATES.housing)))),
+      food: Math.max(5, Math.min(120, Math.round(Number(rates.food ?? DEFAULT_GROUP_INFLATION_RATES.food)))),
+      transport: Math.max(5, Math.min(120, Math.round(Number(rates.transport ?? DEFAULT_GROUP_INFLATION_RATES.transport)))),
+      social: Math.max(5, Math.min(120, Math.round(Number(rates.social ?? DEFAULT_GROUP_INFLATION_RATES.social)))),
+    },
+    personalInflationPct: Math.max(5, Math.min(120, Math.round(Number(raw.personalInflationPct || 40) * 10) / 10)),
+    taxPct: Math.max(0, Math.min(30, Math.round(Number(raw.taxPct ?? 15)))),
+    selectedScenario,
+    grossReturnPct: Math.max(0, Math.min(85, Math.round(Number(raw.grossReturnPct ?? 46)))),
+    years: Math.max(1, Math.min(5, Math.round(Number(raw.years ?? 1)))),
+    useRoundSample: Boolean(raw.useRoundSample),
+    visitedCurtains: Array.isArray(raw.visitedCurtains)
+      ? raw.visitedCurtains.map((n: unknown) => Math.round(Number(n))).filter((n: number) => n === 1 || n === 2)
+      : [1],
+    isCompleted: Boolean(raw.isCompleted),
+  };
+}
+
+export function persistWeek6InflationPlan(
+  plan: SavedWeek6InflationPlan,
+  userId?: string | null
+): void {
+  const cleanPlan: SavedWeek6InflationPlan = {
+    ...plan,
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    visitedCurtains: Array.from(
+      new Set((plan.visitedCurtains || [1]).filter((n) => n === 1 || n === 2))
+    ).sort(),
+  };
+  persistAcademyWeekState('1-6', LESSON_6_INFLATION_KEY, cleanPlan, cleanPlan.isCompleted, userId);
+}
+
 export function buildLivingProfileSnapshot(userId?: string | null): Record<string, any> {
   const eff = computeEffectiveFinancialProfile(userId);
   const w5 = loadSavedWeek5EmergencyPlan(userId);
+  const w6 = loadSavedWeek6InflationPlan(userId);
   return {
     updatedAt: new Date().toISOString(),
     source: eff.source,
@@ -1667,6 +1918,7 @@ export function buildLivingProfileSnapshot(userId?: string | null): Record<strin
     emergencyTargetMonths: w5?.targetMonths ?? null,
     emergencyTargetAmount: w5?.targetAmount ?? null,
     emergencySelectedPark: w5?.selectedPark ?? null,
+    personalInflationPct: w6?.personalInflationPct ?? null,
     upstreamFingerprint: eff.upstreamFingerprint,
   };
 }
@@ -2235,12 +2487,28 @@ export function getAcademyProgressSnapshot(
     }
   }
 
+  // Hafta 6 (1-6) — Kişisel Enflasyon & Gerçek Alım Gücü İlerlemesi
+  const savedW6 = loadSavedWeek6InflationPlan(userId);
+  const l6Done =
+    readScopedStorage(LESSON_6_DONE_KEY, userId) === 'true' ||
+    readScopedStorage(LESSON_6_ALT_DONE_KEY, userId) === 'true' ||
+    meta.academy_lesson_6_completed === true ||
+    savedW6?.isCompleted === true;
+  let p6 = l6Done ? 100 : 0;
+  if (!l6Done && savedW6) {
+    const visitedCount = Array.isArray(savedW6.visitedCurtains) ? savedW6.visitedCurtains.length : 0;
+    if (visitedCount > 0) {
+      p6 = visitedCount >= 2 ? 90 : 50;
+    }
+  }
+
   const completedTopics: Record<string, boolean> = {
     '1-1': l1Done,
     '1-2': l2Done,
     '1-3': l3Done,
     '1-4': l4Done,
     '1-5': l5Done,
+    '1-6': l6Done,
   };
 
   const topicProgress: Record<string, number> = {
@@ -2249,11 +2517,12 @@ export function getAcademyProgressSnapshot(
     '1-3': p3,
     '1-4': p4,
     '1-5': p5,
+    '1-6': p6,
   };
 
-  // Gelecek haftalar (1-6 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
+  // Gelecek haftalar (1-7 .. 1-12) için kendi kendini yenileyen genel anahtar taraması
   for (const topic of UNIT_1_CONFIG.topics) {
-    if (topic.weekNumber <= 5) continue;
+    if (topic.weekNumber <= 6) continue;
     const wk = topic.weekNumber;
     const idSlug = topic.id.replace('-', '_');
     const isDone =
