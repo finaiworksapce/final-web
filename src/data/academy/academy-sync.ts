@@ -2269,7 +2269,7 @@ export function getAcademyProgressSnapshot(
 
 /**
  * Sıralı haftalık kilit kuralı:
- * - Yalnızca yayında (`status === 'active'`) olan dersler açılabilir.
+ * - Zaman / "gelecek hafta" kilidi yoktur; tüm haftalar yalnızca sıralı tamamlama kilidine tabidir.
  * - 1. Hafta (`1-1`) her kullanıcıya her zaman açıktır.
  * - 2. Hafta ve sonrası, kendinden önceki TÜM haftalar %100 tamamlanmadan açılmaz.
  */
@@ -2280,8 +2280,6 @@ export function isAcademyTopicUnlocked(
 ): boolean {
   const idx = UNIT_1_CONFIG.topics.findIndex((t) => t.id === topicId);
   if (idx === -1) return false;
-  const target = UNIT_1_CONFIG.topics[idx];
-  if (target.status !== 'active') return false;
   if (idx === 0) return true;
 
   for (let i = 0; i < idx; i++) {
@@ -2316,11 +2314,7 @@ export function getFirstIncompletePrerequisite(
 export function getNextActiveTopic(currentTopicId: string): AcademyTopic | null {
   const idx = UNIT_1_CONFIG.topics.findIndex((t) => t.id === currentTopicId);
   if (idx === -1) return null;
-  const next = UNIT_1_CONFIG.topics[idx + 1];
-  if (next && next.status === 'active') {
-    return next;
-  }
-  return null;
+  return UNIT_1_CONFIG.topics[idx + 1] || null;
 }
 
 export function getFocusWidgetState(completedTopics: Record<string, boolean>): {
@@ -2357,12 +2351,14 @@ export function getFocusWidgetState(completedTopics: Record<string, boolean>): {
     };
   }
 
+  const nextUpcoming = UNIT_1_CONFIG.topics[activeTopics.length] || lastActive;
+
   return {
-    targetTopicId: lastActive.id,
+    targetTopicId: nextUpcoming.id,
     title: `İlk ${activeTopics.length} Haftayı Başarıyla Tamamladın!`,
     description:
-      'Açık olan tüm karar masalarını tamamladın ve bütçe kurallarını kilitledin. Yeni haftalık ders aktif olana kadar tablolarını dilediğin zaman güncelleyebilirsin.',
-    buttonLabel: 'Son Dersi İncele',
+      `Yayındaki tüm dersleri %100 tamamladın. ${nextUpcoming.weekNumber}. Hafta (${nextUpcoming.shortTitle}) çok yakında eklenecek; o zamana kadar önceki haftalardaki planlarını dilediğin zaman güncelleyebilirsin.`,
+    buttonLabel: `${nextUpcoming.weekNumber}. Haftaya Bak`,
     allActiveCompleted: true,
   };
 }

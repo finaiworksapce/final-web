@@ -1950,7 +1950,7 @@ export function DebtXRayTable() {
                 </button>
               ) : isLessonCompleted ? (
                 <span className="text-xs font-medium text-slate-500 text-center sm:text-right">
-                  Sıradaki ders haftaya Pazartesi gelecektir.
+                  1. Ünite dersini tamamladın.
                 </span>
               ) : null}
             </div>

@@ -823,7 +823,7 @@ export function CashFlowSimulator() {
               {!nextActiveTopic && (
                 <div className="pt-1">
                   <p className="text-emerald-300 font-semibold text-sm sm:text-base">
-                    Sıradaki ders haftaya Pazartesi gelecektir.
+                    1. Ünite dersini tamamladın.
                   </p>
                 </div>
               )}

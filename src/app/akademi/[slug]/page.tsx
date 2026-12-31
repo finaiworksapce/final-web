@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AdaptiveAppShell } from "@/components/layout/AdaptiveAppShell";
 import AkademiPageClient from "@/components/academy/AkademiPageClient";
 import {
-  getActiveAcademyTopics,
+  UNIT_1_CONFIG,
   getAcademyTopicBySlug,
   getLessonContent,
 } from "@/data/academy/unit-1";
@@ -13,7 +13,7 @@ export const revalidate = 3600;
 const baseUrl = "https://finaiworkspace.com";
 
 export function generateStaticParams() {
-  return getActiveAcademyTopics().map((topic) => ({ slug: topic.slug }));
+  return UNIT_1_CONFIG.topics.map((topic) => ({ slug: topic.slug }));
 }
 
 export async function generateMetadata({
@@ -23,18 +23,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const topic = getAcademyTopicBySlug(slug);
-  if (!topic || topic.status !== "active") {
+  if (!topic) {
     return { title: "FinAi Akademi | Finansal Okuryazarlık" };
   }
 
   const canonical = `${baseUrl}/akademi/${topic.slug}`;
-  const title = topic.title;
-  const description = `${topic.description} FinAi Akademi ${topic.weekNumber}. Hafta interaktif finansal okuryazarlık dersi.`.slice(0, 155);
+  const isComingSoon = topic.status !== "active";
+  const title = isComingSoon ? `${topic.shortTitle} (Çok Yakında)` : topic.title;
+  const description = isComingSoon
+    ? `FinAi Akademi ${topic.weekNumber}. Hafta (${topic.shortTitle}) dersi çok yakında burada olacak.`
+    : `${topic.description} FinAi Akademi ${topic.weekNumber}. Hafta interaktif finansal okuryazarlık dersi.`.slice(0, 155);
 
   return {
     title,
     description,
     alternates: { canonical },
+    ...(isComingSoon ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${title} | FinAI`,
       description,
@@ -60,23 +64,27 @@ export default async function AkademiLessonPage({
 }) {
   const { slug } = await params;
   const topic = getAcademyTopicBySlug(slug);
-  if (!topic || topic.status !== "active") {
+  if (!topic) {
     notFound();
   }
 
-  const lesson = getLessonContent(topic.id, null);
+  const isPublished = topic.status === "active";
+  const lesson = isPublished ? getLessonContent(topic.id, null) : null;
 
-  const articleSchema = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: topic.title,
-    description: topic.description,
-    url: `${baseUrl}/akademi/${topic.slug}`,
-    inLanguage: "tr-TR",
-    author: { "@type": "Organization", name: "FinAI Workspace", url: baseUrl },
-    publisher: { "@type": "Organization", name: "FinAI", url: baseUrl },
-    articleBody: (lesson.paragraphs || []).join(" ").slice(0, 1200),
-  };
+  const articleSchema =
+    isPublished && lesson
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: topic.title,
+          description: topic.description,
+          url: `${baseUrl}/akademi/${topic.slug}`,
+          inLanguage: "tr-TR",
+          author: { "@type": "Organization", name: "FinAI Workspace", url: baseUrl },
+          publisher: { "@type": "Organization", name: "FinAI", url: baseUrl },
+          articleBody: (lesson.paragraphs || []).join(" ").slice(0, 1200),
+        }
+      : null;
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -90,10 +98,12 @@ export default async function AkademiLessonPage({
 
   return (
     <AdaptiveAppShell>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
-      />
+      {articleSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}

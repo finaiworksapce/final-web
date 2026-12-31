@@ -9,7 +9,8 @@ import {
   ArrowRight, 
   Play, 
   BookOpen,
-  Check
+  Check,
+  Clock
 } from "lucide-react";
 import { UNIT_1_CONFIG, getLessonContent, getAcademyTopicById } from "@/data/academy/unit-1";
 import { CashFlowSimulator } from "@/components/academy/CashFlowSimulator";
@@ -60,7 +61,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
       const qsTopic = new URLSearchParams(window.location.search).get("ders");
       if (qsTopic) {
         const matched = getAcademyTopicById(qsTopic);
-        if (matched && matched.status === "active") {
+        if (matched) {
           setSelectedTopicId(matched.id);
         }
       }
@@ -337,12 +338,12 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                   );
                   const isCompleted =
                     isUnlocked &&
+                    isPublished &&
                     (completedTopics[topic.id] === true || topicProgress[topic.id] === 100);
-                  const progress = isUnlocked ? topicProgress[topic.id] || 0 : 0;
-                  const prereq =
-                    isPublished && !isUnlocked
-                      ? getFirstIncompletePrerequisite(topic.id, completedTopics, topicProgress)
-                      : null;
+                  const progress = isUnlocked && isPublished ? topicProgress[topic.id] || 0 : 0;
+                  const prereq = !isUnlocked
+                    ? getFirstIncompletePrerequisite(topic.id, completedTopics, topicProgress)
+                    : null;
 
                   const itemClassName = `min-h-[46px] p-2.5 sm:p-3 rounded-xl border transition-all text-xs flex items-center justify-between gap-3 ${
                     isCompleted
@@ -362,7 +363,11 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                             </div>
                           ) : isUnlocked ? (
                             <div className="w-4 h-4 rounded-full bg-[#004BFA] flex items-center justify-center text-white">
-                              <Play className="w-2 h-2 fill-white text-white ml-0.5" />
+                              {isPublished ? (
+                                <Play className="w-2 h-2 fill-white text-white ml-0.5" />
+                              ) : (
+                                <Clock className="w-2.5 h-2.5 text-white" />
+                              )}
                             </div>
                           ) : (
                             <div className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-white/40">
@@ -376,7 +381,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                         </span>
                       </div>
 
-                      {isUnlocked && (isCompleted || progress > 0) ? (
+                      {isUnlocked && isPublished && (isCompleted || progress > 0) ? (
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-[10px] font-semibold text-emerald-400 hidden min-[420px]:inline">
                             {isCompleted ? "Tamamlandı" : "Devam Et"}
@@ -420,7 +425,9 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                       ) : (
                         <span className={`text-[10px] shrink-0 font-medium whitespace-nowrap ${isUnlocked ? "text-[#78B8F5] font-semibold" : "text-white/35"}`}>
                           {isUnlocked
-                            ? "Derse Başla"
+                            ? isPublished
+                              ? "Derse Başla"
+                              : "Çok yakında"
                             : prereq
                             ? `Önce ${prereq.weekNumber}. Hafta`
                             : topic.readTime}
@@ -448,7 +455,7 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                       title={
                         prereq
                           ? `Bu dersi açmak için önce ${prereq.weekNumber}. Haftayı %100 tamamlamalısın.`
-                          : "Bu hafta yakında açılacaktır."
+                          : "Önceki dersleri tamamladığında açılır."
                       }
                       className={itemClassName}
                     >
@@ -552,6 +559,47 @@ function AkademiContent({ initialTopicId }: { initialTopicId?: string }) {
                     }}
                     className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
                   >
+                    <span>Akademi Haritasına Dön</span>
+                  </Link>
+                </div>
+              </div>
+            ) : selectedTopicMeta && selectedTopicMeta.status !== "active" ? (
+              /* HENÜZ HAZIRLANAN HAFTALAR (6–12. Hafta): "Çok yakında..." EKRANI */
+              <div className="w-full max-w-2xl mx-auto my-8 sm:my-12 p-6 sm:p-10 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-6 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#004BFA] flex items-center justify-center mx-auto">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div className="space-y-2.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-[#004BFA]">
+                    {selectedTopicMeta.weekNumber}. Hafta · Çok Yakında
+                  </span>
+                  <h1 className="text-xl sm:text-3xl font-semibold text-[#0E1E38] clash-title tracking-tight">
+                    {selectedTopicMeta.title}
+                  </h1>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto">
+                    Çok yakında... Bu haftanın ders anlatımı ve kendi verilerinle çalışan etkileşimli
+                    karar masası şu an hazırlanıyor. Yayına alındığında önceki haftalardaki verilerin
+                    buraya otomatik olarak aktarılacak.
+                  </p>
+                  {selectedTopicMeta.description && (
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto pt-1">
+                      <strong>Bu derste seni ne bekliyor?</strong> {selectedTopicMeta.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+                  <Link
+                    href="/akademi"
+                    onClick={(e) => {
+                      if (!initialTopicId) {
+                        e.preventDefault();
+                        handleBackToOverview();
+                      }
+                    }}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#004BFA] hover:bg-[#003ad1] text-white text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
                     <span>Akademi Haritasına Dön</span>
                   </Link>
                 </div>
